@@ -516,279 +516,6 @@
     }
   },
   {
-    "id": "photo-478-d76a507d",
-    "type": "latest_photo",
-    "title": "最新写真：長崎県/五島市",
-    "url": "https://data.pokefuta.com/manholes/478/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "478",
-      "title": "長崎県/五島市",
-      "pref": "長崎県",
-      "city": "五島",
-      "pokemon": "デンリュウ",
-      "pokemon_list": [
-        "デンリュウ",
-        "メリープ",
-        "モココ"
-      ],
-      "created_at": "2026-11-23T08:15:51.213436+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/ff3a772a-9940-43e4-b931-c5ef3183251d.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-479-4a3fbc4d",
-    "type": "latest_photo",
-    "title": "最新写真：長崎県/西海市",
-    "url": "https://data.pokefuta.com/manholes/479/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "479",
-      "title": "長崎県/西海市",
-      "pref": "長崎県",
-      "city": "西海",
-      "pokemon": "タイカイデン",
-      "pokemon_list": [
-        "タイカイデン",
-        "デンリュウ",
-        "トリトドン"
-      ],
-      "created_at": "2026-11-23T08:15:51.762034+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/716c565a-f848-4219-9aa6-7866dd206a42.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-183-94016efe",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/椎葉村",
-    "url": "https://data.pokefuta.com/manholes/183/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "183",
-      "title": "宮崎県/椎葉村",
-      "pref": "宮崎県",
-      "city": "椎葉",
-      "pokemon": "シンボラー",
-      "pokemon_list": [
-        "シンボラー",
-        "ナッシー"
-      ],
-      "created_at": "2026-11-23T08:23:59.538914+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/bac47b73-f424-4b86-ba03-9a32e533c41a.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-170-46e85bc9",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/門川町",
-    "url": "https://data.pokefuta.com/manholes/170/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "170",
-      "title": "宮崎県/門川町",
-      "pref": "宮崎県",
-      "city": "門川",
-      "pokemon": "アローラナッシー",
-      "pokemon_list": [
-        "アローラナッシー",
-        "マケンカニ"
-      ],
-      "created_at": "2026-11-23T08:24:00.853417+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/0b1069ac-1cc5-4fc9-9f7d-60032a374919.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-116-c35a8db2",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/日向市",
-    "url": "https://data.pokefuta.com/manholes/116/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "116",
-      "title": "宮崎県/日向市",
-      "pref": "宮崎県",
-      "city": "日向",
-      "pokemon": "オドリドリ",
-      "pokemon_list": [
-        "オドリドリ",
-        "ナッシー"
-      ],
-      "created_at": "2026-11-23T08:24:00.889615+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/cc661d72-64ab-4b67-9572-1ca9522dbe2b.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-169-0bd086b7",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/都農町",
-    "url": "https://data.pokefuta.com/manholes/169/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "169",
-      "title": "宮崎県/都農町",
-      "pref": "宮崎県",
-      "city": "都農",
-      "pokemon": "アローラナッシー",
-      "pokemon_list": [
-        "アローラナッシー",
-        "ブイゼル"
-      ],
-      "created_at": "2026-11-23T08:24:01.553593+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/6291c6a7-cc36-4704-b583-fd550de1994a.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-117-51e74115",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/串間市",
-    "url": "https://data.pokefuta.com/manholes/117/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "117",
-      "title": "宮崎県/串間市",
-      "pref": "宮崎県",
-      "city": "串間",
-      "pokemon": "ガラルポニータ",
-      "pokemon_list": [
-        "ガラルポニータ",
-        "ナッシー"
-      ],
-      "created_at": "2026-11-23T08:24:05.874538+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/fcb983b5-478c-4a44-900c-34a8269773c9.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-114-4b27e386",
-    "type": "latest_photo",
-    "title": "最新写真：宮崎県/日南市",
-    "url": "https://data.pokefuta.com/manholes/114/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "114",
-      "title": "宮崎県/日南市",
-      "pref": "宮崎県",
-      "city": "日南",
-      "pokemon": "アローラナッシー",
-      "pokemon_list": [
-        "アローラナッシー",
-        "ダイノーズ"
-      ],
-      "created_at": "2026-11-23T08:43:17.571766+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/952be2d0-a8dc-4245-b0f1-20d38dfea23f.jpg",
-      "display_name": "z011989",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-491-91cf676c",
-    "type": "latest_photo",
-    "title": "最新写真：高知県/土佐市",
-    "url": "https://data.pokefuta.com/manholes/491/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "491",
-      "title": "高知県/土佐市",
-      "pref": "高知県",
-      "city": "土佐",
-      "pokemon": "ジジーロン",
-      "pokemon_list": [
-        "ジジーロン",
-        "ヌオー"
-      ],
-      "created_at": "2026-11-23T09:30:37.932876+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/244679ec-d5c1-402d-9cbf-fe55362bbcfd.jpg",
-      "display_name": "MAKOTO",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-477-b2d2008e",
-    "type": "latest_photo",
-    "title": "最新写真：長崎県/対馬市",
-    "url": "https://data.pokefuta.com/manholes/477/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "477",
-      "title": "長崎県/対馬市",
-      "pref": "長崎県",
-      "city": "対馬",
-      "pokemon": "キノガッサ",
-      "pokemon_list": [
-        "キノガッサ",
-        "デンリュウ",
-        "レパルダス"
-      ],
-      "created_at": "2026-11-23T23:21:59.304091+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/6f12adec-82e3-4dc0-8531-af2926fd7172.jpg",
-      "display_name": "松原哲也",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-428-f19f8c25",
     "type": "latest_photo",
     "title": "最新写真：長崎県/壱岐市",
@@ -817,10 +544,10 @@
     }
   },
   {
-    "id": "photo-499-1442b22e",
+    "id": "photo-415-87a08230",
     "type": "latest_photo",
-    "title": "最新写真：群馬県/下仁田町",
-    "url": "https://data.pokefuta.com/manholes/499/",
+    "title": "最新写真：三重県/鈴鹿市",
+    "url": "https://data.pokefuta.com/manholes/415/",
     "hashtags": [
       "#ポケふた",
       "#ポケモンマンホール"
@@ -828,19 +555,288 @@
     "imageType": "latest_photo",
     "source": "photos",
     "raw_data": {
-      "manhole_id": "499",
-      "title": "群馬県/下仁田町",
-      "pref": "群馬県",
-      "city": "下仁田",
-      "pokemon": "カモネギ",
+      "manhole_id": "415",
+      "title": "三重県/鈴鹿市",
+      "pref": "三重県",
+      "city": "鈴鹿",
+      "pokemon": "ミジュマル",
       "pokemon_list": [
-        "カモネギ",
-        "ガラルカモネギ",
-        "ネギガナイト"
+        "ミジュマル"
       ],
-      "created_at": "2026-11-24T00:59:26.623528+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/3fea3109-2904-4d07-9939-c994624d0b38.jpg",
-      "display_name": "横坂守",
+      "created_at": "2026-11-24T04:55:02.886023+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/f2b6d32c-f9e4-4704-b367-be14277ed2d7.jpg",
+      "display_name": "ちゃんぴー",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-500-e559fb56",
+    "type": "latest_photo",
+    "title": "最新写真：群馬県/長野原町",
+    "url": "https://data.pokefuta.com/manholes/500/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "500",
+      "title": "群馬県/長野原町",
+      "pref": "群馬県",
+      "city": "長野原",
+      "pokemon": "アズマオウ",
+      "pokemon_list": [
+        "アズマオウ",
+        "パルスワン",
+        "メルタン"
+      ],
+      "created_at": "2026-11-25T13:56:02.836716+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/0670372f-9f87-459a-abac-358b5c00bf9b.jpg",
+      "display_name": "R",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-185-a20940dd",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/日之影町",
+    "url": "https://data.pokefuta.com/manholes/185/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "185",
+      "title": "宮崎県/日之影町",
+      "pref": "宮崎県",
+      "city": "日之影",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "レジスチル"
+      ],
+      "created_at": "2026-11-27T01:09:45.299704+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/7a378dd8-5c4b-43a7-831b-2324e4733989.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-184-27638476",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/高千穂町",
+    "url": "https://data.pokefuta.com/manholes/184/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "184",
+      "title": "宮崎県/高千穂町",
+      "pref": "宮崎県",
+      "city": "高千穂",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "レジギガス"
+      ],
+      "created_at": "2026-11-27T01:10:59.366876+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/5c36b7e5-52e2-4aca-b01a-0ba066916efd.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-183-1f8ca6d5",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/椎葉村",
+    "url": "https://data.pokefuta.com/manholes/183/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "183",
+      "title": "宮崎県/椎葉村",
+      "pref": "宮崎県",
+      "city": "椎葉",
+      "pokemon": "シンボラー",
+      "pokemon_list": [
+        "シンボラー",
+        "ナッシー"
+      ],
+      "created_at": "2026-11-27T01:13:02.163026+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/17a428fe-ea01-4bc2-995f-1ea515f11e84.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-182-6017fffd",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/諸塚村",
+    "url": "https://data.pokefuta.com/manholes/182/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "182",
+      "title": "宮崎県/諸塚村",
+      "pref": "宮崎県",
+      "city": "諸塚",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "レジロック"
+      ],
+      "created_at": "2026-11-27T01:14:26.531224+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/f7fc7988-d651-4505-9c12-9c75ad8d2fca.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-181-bf196ce2",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/西米良村",
+    "url": "https://data.pokefuta.com/manholes/181/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "181",
+      "title": "宮崎県/西米良村",
+      "pref": "宮崎県",
+      "city": "西米良",
+      "pokemon": "アローラナッシー",
+      "pokemon_list": [
+        "アローラナッシー",
+        "ゴルーグ"
+      ],
+      "created_at": "2026-11-27T01:15:13.600272+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/449f8df8-a5a3-459a-90fe-6146e1a4deab.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-171-db8141ea",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/美郷町",
+    "url": "https://data.pokefuta.com/manholes/171/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "171",
+      "title": "宮崎県/美郷町",
+      "pref": "宮崎県",
+      "city": "美郷",
+      "pokemon": "タマタマ",
+      "pokemon_list": [
+        "タマタマ",
+        "ナッシー"
+      ],
+      "created_at": "2026-11-27T01:17:08.126363+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/c2c3e60d-9146-4598-b22e-6d458ca20131.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-170-d7964f47",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/門川町",
+    "url": "https://data.pokefuta.com/manholes/170/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "170",
+      "title": "宮崎県/門川町",
+      "pref": "宮崎県",
+      "city": "門川",
+      "pokemon": "アローラナッシー",
+      "pokemon_list": [
+        "アローラナッシー",
+        "マケンカニ"
+      ],
+      "created_at": "2026-11-27T01:17:46.942104+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/2adfaef9-a6ef-4cfd-843b-3bbb3d1ec60d.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-168-08c663a9",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/川南町",
+    "url": "https://data.pokefuta.com/manholes/168/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "168",
+      "title": "宮崎県/川南町",
+      "pref": "宮崎県",
+      "city": "川南",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "ヌマクロー"
+      ],
+      "created_at": "2026-11-27T01:18:55.189191+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/174e6fc8-f0d5-4cea-be3f-0c30a3dbc87a.jpg",
+      "display_name": "Shino",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-167-a3da1c73",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/木城町",
+    "url": "https://data.pokefuta.com/manholes/167/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "167",
+      "title": "宮崎県/木城町",
+      "pref": "宮崎県",
+      "city": "木城",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "メタモン"
+      ],
+      "created_at": "2026-11-27T01:20:07.512599+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/4a7f3711-f0d8-4ef7-99e6-52a8b987e504.jpg",
+      "display_name": "Shino",
       "photo_rank": "first_ever"
     }
   },
