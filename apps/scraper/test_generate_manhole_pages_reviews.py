@@ -89,6 +89,19 @@ class ReviewsSectionTests(unittest.TestCase):
         self.assertNotIn("<script>alert(1)", html)
         self.assertIn("&lt;script&gt;", html)
 
+    def test_location_and_reviews_come_before_ad_and_gallery(self):
+        # ヒーロー → 設置場所 → 訪れた人のひとこと → 広告 → みんなの写真（写真館の蓋ページと同じく、現地の案内を写真の一覧より先に）
+        html = _generate([_review("駅前")])
+        body = html[html.index("<body"):]
+        order = [
+            body.index('<div class="hero-card">'),
+            body.index("<section class='location-section"),
+            body.index("id='reviews'"),
+            body.index("<!-- adsense:manhole -->"),
+            body.index("<section class='gallery-section"),
+        ]
+        self.assertEqual(order, sorted(order))
+
     def test_preinstall_has_no_review_section(self):
         html = _generate([_review("駅前")], manhole=_manhole(installed=False), photo=None)
         self.assertNotIn("id='reviews'", html)
