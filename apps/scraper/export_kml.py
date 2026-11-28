@@ -166,14 +166,8 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
     if head:
         blocks.append(head)
 
-    titles = [t for t in record.get("titles") or [] if isinstance(t, dict) and t.get("label")]
-    if titles:
-        blocks.append([f"{t.get('emoji') or ''} {t['label']}".strip() for t in titles])
-
-    if pokemons:
-        meta = pokemon_meta or {}
-        blocks.append(["【登場ポケモン】"] + [_pokemon_line(p, meta) for p in pokemons])
-
+    # 並びは現地で使う順：設置場所（移設中のお知らせ）→ 経路案内などのリンク → 登場ポケモン → 称号。
+    # ポケモン名は吹き出しの名前にも入っているので、詳しい情報と称号は下に回す
     place: List[str] = []
     building = landmark_label(record, municipality_label(record))
     detail = str(record.get("place_detail") or "")
@@ -190,11 +184,11 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
         blocks.append(["【設置場所】"] + place)
 
     links: List[str] = []
-    if mid:
-        links += ["▶ 詳しく見る（ポケふた図鑑）", f"{SITE_URL}manholes/{quote(mid, safe='')}/"]
     maps = google_maps_url(record)
     if maps:
         links += ["▶ 経路案内（Google マップ）", maps]
+    if mid:
+        links += ["▶ 詳しく見る（ポケふた図鑑）", f"{SITE_URL}manholes/{quote(mid, safe='')}/"]
     if mid and not record.get("provisional"):
         links += ["▶ みんなの写真（ポケふた写真館）", f"https://pokefuta.com/manhole/{quote(mid, safe='')}"]
     official = str(record.get("detail_url") or "").replace("?is_modal=1", "")
@@ -202,6 +196,14 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
         links += ["▶ 公式サイト", official]
     if links:
         blocks.append(links)
+
+    if pokemons:
+        meta = pokemon_meta or {}
+        blocks.append(["【登場ポケモン】"] + [_pokemon_line(p, meta) for p in pokemons])
+
+    titles = [t for t in record.get("titles") or [] if isinstance(t, dict) and t.get("label")]
+    if titles:
+        blocks.append([f"{t.get('emoji') or ''} {t['label']}".strip() for t in titles])
 
     body = "<br><br>".join("<br>".join(escape(line) for line in block) for block in blocks)
     if photo_url:

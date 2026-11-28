@@ -129,6 +129,14 @@ class RichDescriptionTest(unittest.TestCase):
         self.assertIn("【設置場所】<br>", desc)
         self.assertIn("【設置場所】<br>吟松付近の歩道<br>鹿児島県指宿市湊1丁目1-1", desc)
 
+    def test_blocks_are_ordered_by_importance(self) -> None:
+        # 現地で使う順：設置場所 → 経路案内 → 詳細 → 登場ポケモン → 称号（いちばん下）
+        desc = self._desc(record(pokemons=["シャワーズ"], titles=[{"emoji": "⭐", "label": "称号"}]),
+                          pokemon_meta=self.META)
+        order = ["【設置場所】", "▶ 経路案内", "▶ 詳しく見る", "【登場ポケモン】", "⭐ 称号"]
+        self.assertEqual(order, sorted(order, key=desc.index))
+        self.assertTrue(desc.endswith("⭐ 称号"))
+
     def test_text_only_for_my_maps(self) -> None:
         # マイマップは <br> 以外の HTML を外すので、<img> 以外のタグは <br> だけにする
         import re
