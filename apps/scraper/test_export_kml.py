@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -96,23 +97,74 @@ class FormatNameTest(unittest.TestCase):
         self.assertEqual("鹿児島県/指宿市", MODULE._format_name(record(pokemons=[])))
 
 
-class FormatDescriptionTest(unittest.TestCase):
-    def test_includes_address(self) -> None:
-        self.assertIn("Address: 鹿児島県指宿市湊1丁目1-1", MODULE._format_description(record()))
+class RichDescriptionTest(unittest.TestCase):
+    """吹き出しは図鑑の詳細ページ（ヒーロー写真・称号・登場ポケモン・設置場所・リンク）に揃える。"""
+
+    META = {"シャワーズ": {"names": {"ja": "シャワーズ", "en": "Vaporeon"},
+                         "types": [{"ja": "みず"}], "generation": 1}}
+
+    def _desc(self, rec, **kwargs):
+        return MODULE._format_rich_description(rec, **kwargs)
+
+    def test_photo_credit_and_comment(self) -> None:
+        photo = {"display_name": "ちょび", "shot_at": "2026-10-30T03:00:00Z", "comment": "  砂むし  の前 "}
+        desc = self._desc(record(), photo_url="https://data.pokefuta.com/manhole/image/1_latest.jpeg", photo=photo)
+        self.assertIn("<img src='https://data.pokefuta.com/manhole/image/1_latest.jpeg'", desc)
+        self.assertIn("写真: ちょび · 2026年10月30日", desc)
+        self.assertIn("「砂むし の前」", desc)
+
+    def test_no_photo_no_img(self) -> None:
+        self.assertNotIn("<img", self._desc(record()))
+
+    def test_long_comment_is_truncated(self) -> None:
+        desc = self._desc(record(), photo_url="https://x/1.jpeg", photo={"comment": "あ" * 150})
+        self.assertIn("あ" * 97 + "…」", desc)
+
+    def test_titles_pokemon_meta_and_location(self) -> None:
+        rec = record(pokemons=["シャワーズ"], place_detail="吟松付近の歩道",
+                     titles=[{"emoji": "⭐", "label": "シャワーズは全国でここだけ"}])
+        desc = self._desc(rec, pokemon_meta=self.META)
+        self.assertIn("⭐ シャワーズは全国でここだけ", desc)
+        self.assertIn("<b>シャワーズ</b> <small>(Vaporeon / タイプ: みず / 第1世代)</small>", desc)
+        self.assertIn("<td valign='top' nowrap>住所</td><td>鹿児島県指宿市湊1丁目1-1</td>", desc)
+        self.assertIn("吟松付近の歩道", desc)
 
     def test_falls_back_to_address_norm(self) -> None:
-        desc = MODULE._format_description(
-            record(address="", address_norm="新潟県小千谷市城内1-8-22")
-        )
-        self.assertIn("Address: 新潟県小千谷市城内1-8-22", desc)
+        desc = self._desc(record(address="", address_norm="新潟県小千谷市城内1-8-22"))
+        self.assertIn("新潟県小千谷市城内1-8-22", desc)
 
-    def test_omits_absent_fields(self) -> None:
-        desc = MODULE._format_description({"id": "1", "prefecture": "沖縄県"})
-        self.assertEqual("Prefecture: 沖縄県", desc)
+    def test_links(self) -> None:
+        desc = self._desc(record(detail_url="https://local.pokemon.jp/manhole/desc/1/?is_modal=1"))
+        self.assertIn("href='https://data.pokefuta.com/manholes/1/'", desc)
+        self.assertIn("href='https://www.google.com/maps/search/?api=1&amp;query=31.237194,130.642861'>経路案内", desc)
+        self.assertIn("href='https://pokefuta.com/manhole/1'", desc)
+        self.assertIn("href='https://local.pokemon.jp/manhole/desc/1/'>公式サイト", desc)
 
-    def test_renders_tag_list(self) -> None:
-        desc = MODULE._format_description(record(tags=["station_front", "tourism"]))
-        self.assertIn("Tags: station_front, tourism", desc)
+    def test_provisional_has_no_photo_studio_link(self) -> None:
+        self.assertNotIn("pokefuta.com/manhole/", self._desc(record(provisional=True)))
+
+    def test_preinstall_note(self) -> None:
+        desc = self._desc(record(installed=False, installation_note="2027年春に設置"))
+        self.assertIn("設置前のポケふたです（2027年春に設置）", desc)
+        self.assertNotIn("お知らせ", desc)
+
+    def test_escapes_scraped_text(self) -> None:
+        desc = self._desc(record(address="<script>x</script>"))
+        self.assertNotIn("<script>", desc)
+        self.assertIn("&lt;script&gt;", desc)
+
+
+class LoadPokemonMetadataTest(unittest.TestCase):
+    def test_keys_by_japanese_name_and_skips_forms(self) -> None:
+        path = Path(tempfile.mkdtemp()) / "meta.json"
+        path.write_text(json.dumps([
+            {"names": {"ja": "ロコン", "en": "Vulpix"}, "form": None},
+            {"names": {"ja": "ロコン", "en": "Vulpix (Alola)"}, "form": "alola"},
+        ], ensure_ascii=False), encoding="utf-8")
+        self.assertEqual("Vulpix", MODULE.load_pokemon_metadata(path)["ロコン"]["names"]["en"])
+
+    def test_missing_file_is_empty(self) -> None:
+        self.assertEqual({}, MODULE.load_pokemon_metadata(Path(tempfile.mkdtemp()) / "nope.json"))
 
 
 class BuildKmlTest(unittest.TestCase):
@@ -181,6 +233,29 @@ class ImageIconTest(unittest.TestCase):
                 anchor = point.find("kml:Style/kml:IconStyle/kml:hotSpot", NS)
                 self.assertEqual("0.5", anchor.get("y"))
             self.assertIsNone(points[2].find("kml:Style", NS))
+
+    def test_balloon_photo_extended_data_and_element_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            images = Path(tmp)
+            for name in ("1_lid.jpeg", "1_latest.jpeg"):
+                (images / name).touch()
+            tree = MODULE.build_kml(
+                [record(id="1"), record(id="2")], include_deleted=False, document_name="Trip",
+                image_dir=images, photos={"1": {"display_name": "ちょび"}},
+            )
+            first, second = placemarks(tree)
+            photo = MODULE.SITE_URL + "manhole/image/1_latest.jpeg"
+            self.assertIn(f"<img src='{photo}'", text_of(first, "description"))
+            self.assertIn("写真: ちょび", text_of(first, "description"))
+            data = {d.get("name"): d.find("kml:value", NS).text
+                    for d in first.findall("kml:ExtendedData/kml:Data", NS)}
+            self.assertEqual(photo, data["gx_media_links"])
+            self.assertEqual(MODULE.SITE_URL + "manholes/1/", data["detail_page"])
+            # KML の Feature は Style → ExtendedData → Point の順でないと Google Earth が読み飛ばす
+            self.assertEqual(["name", "description", "Style", "ExtendedData", "Point"],
+                             [c.tag.split("}")[1] for c in first])
+            self.assertNotIn("<img", text_of(second, "description"))
+            self.assertNotIn("gx_media_links", ET.tostring(second, encoding="unicode"))
 
     def test_generated_icon_is_transparent_png_and_matches_kml(self):
         from PIL import Image

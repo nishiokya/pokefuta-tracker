@@ -5,16 +5,23 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from html import escape
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, str(Path(__file__).parent))
 from site_terms import term  # noqa: E402
 from manhole_tile_image import tile_image_url  # noqa: E402
+from display_names import landmark_label, municipality_label  # noqa: E402
+from manhole_records import google_maps_url, load_photos  # noqa: E402
+from photo_caption import format_display_name, format_photo_date  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE_DIR = ROOT / "dataset" / "manhole" / "image"
-ICON_BASE_URL = "https://data.pokefuta.com/manhole/kml-icons/"
+SITE_URL = "https://data.pokefuta.com/"
+ICON_BASE_URL = SITE_URL + "manhole/kml-icons/"
+COMMENT_MAX_CHARS = 100
 
 KML_NS = "http://www.opengis.net/kml/2.2"
 ET.register_namespace("", KML_NS)
@@ -35,6 +42,14 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--icon-output-dir", type=Path,
         help="Generate circular PNG icons here (used by the Pages build)",
+    )
+    parser.add_argument(
+        "--photos", type=Path, default=ROOT / "docs" / "latest-manhole-photos.json",
+        help="Representative photo metadata (credit and comment in the balloon)",
+    )
+    parser.add_argument(
+        "--pokemon-metadata", type=Path, default=ROOT / "docs" / "pokemon_metadata.json",
+        help="Pokémon names/types shown in the balloon",
     )
     parser.add_argument(
         "--include-deleted",
@@ -89,31 +104,118 @@ def _format_name(record: Dict[str, Any]) -> str:
     return title or fallback
 
 
-def _format_description(record: Dict[str, Any]) -> str:
-    pieces: List[str] = []
-    if record.get("prefecture"):
-        pieces.append(f"Prefecture: {record['prefecture']}")
-    if record.get("city"):
-        pieces.append(f"City: {record['city']}")
-    if record.get("address"):
-        pieces.append(f"Address: {record['address']}")
-    elif record.get("address_norm"):
-        pieces.append(f"Address: {record['address_norm']}")
+def load_pokemon_metadata(path: Path) -> Dict[str, Dict[str, Any]]:
+    """pokemon_metadata.json（配列）を日本語名で引ける辞書にする。無ければ空。"""
+    try:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    meta: Dict[str, Dict[str, Any]] = {}
+    for row in rows if isinstance(rows, list) else []:
+        ja = ((row or {}).get("names") or {}).get("ja") if isinstance(row, dict) else None
+        if ja and not row.get("form"):
+            meta.setdefault(ja, row)
+    return meta
+
+
+def _pokemon_line(name: str, meta: Dict[str, Dict[str, Any]]) -> str:
+    row = meta.get(name) or {}
+    en = (row.get("names") or {}).get("en", "")
+    types = "・".join(t.get("ja", "") for t in row.get("types") or [] if isinstance(t, dict) and t.get("ja"))
+    extra = " / ".join(x for x in (en, f"タイプ: {types}" if types else "",
+                                   f"第{row['generation']}世代" if row.get("generation") else "") if x)
+    head = f"<b>{escape(name)}</b>"
+    return head + (f" <small>({escape(extra)})</small>" if extra else "")
+
+
+def _row(label: str, value: str) -> str:
+    return f"<tr><td valign='top' nowrap>{escape(label)}</td><td>{value}</td></tr>"
+
+
+def _link(href: str, label: str) -> str:
+    return f"<a href='{escape(href, quote=True)}'>{escape(label)}</a>"
+
+
+def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
+                             photo: Optional[Dict[str, Any]] = None,
+                             pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+    """吹き出しの HTML。図鑑の詳細ページ（/manholes/{id}/）のヒーローと「設置場所」欄に合わせる。
+
+    KML はサイトの外（Google マイマップ・Google Earth）で開くので、CSS に頼らず素の HTML で書き、
+    画像とリンクは絶対 URL にする。500 件分が1ファイルに入るので、インラインの style は付けない。
+    """
+    mid = str(record.get("id", "")).strip()
+    pokemons = [str(p) for p in record.get("pokemons") or [] if p]
+    prefecture = str(record.get("prefecture") or "")
+    city = str(record.get("city") or "")
+    parts: List[str] = ["<div style='max-width:320px'>"]
+
+    if photo_url:
+        parts.append(f"<img src='{escape(photo_url, quote=True)}' width='300' alt=''>")
+        credit = []
+        if photo:
+            name = format_display_name(photo.get("display_name"))
+            if name:
+                credit.append(f"写真: {name}")
+            shot = format_photo_date(photo.get("shot_at") or photo.get("created_at"), "ja", with_year=True)
+            if shot:
+                credit.append(shot)
+        if credit:
+            parts.append(f"<br><small>{escape(' · '.join(credit))}</small>")
+        comment = " ".join(str((photo or {}).get("comment") or "").split())
+        if comment:
+            if len(comment) > COMMENT_MAX_CHARS:
+                comment = comment[:COMMENT_MAX_CHARS - 3] + "…"
+            parts.append(f"<p>「{escape(comment)}」</p>")
+
+    titles = [t for t in record.get("titles") or [] if isinstance(t, dict) and t.get("label")]
+    if titles:
+        parts.append("<p>" + "<br>".join(
+            escape(f"{t.get('emoji') or ''} {t['label']}".strip()) for t in titles) + "</p>")
+
+    if record.get("installed") is False:
+        note = str(record.get("installation_note") or "設置予定")
+        parts.append(f"<p>🚧 設置前のポケふたです（{escape(note)}）</p>")
+
+    if pokemons:
+        meta = pokemon_meta or {}
+        parts.append("<p><b>登場ポケモン</b><br>"
+                     + "<br>".join(_pokemon_line(p, meta) for p in pokemons) + "</p>")
+
+    rows = []
+    if prefecture:
+        rows.append(_row("都道府県", escape(prefecture)))
+    if city:
+        rows.append(_row("市区町村", escape(city)))
+    building = landmark_label(record, municipality_label(record))
+    if building:
+        rows.append(_row("施設・場所", escape(building)))
     if record.get("place_detail"):
-        pieces.append(f"Place Detail: {record['place_detail']}")
-    if record.get("building"):
-        pieces.append(f"Building: {record['building']}")
-    if record.get("tags"):
-        tags = record['tags']
-        if isinstance(tags, list) and tags:
-            pieces.append("Tags: " + ", ".join(str(tag) for tag in tags if tag))
-    if record.get("detail_url"):
-        pieces.append(f"Detail: {record['detail_url']}")
-    if record.get("last_updated"):
-        pieces.append(f"Last Updated: {record['last_updated']}")
-    if record.get("status"):
-        pieces.append(f"Status: {record['status']}")
-    return "\n".join(pieces)
+        rows.append(_row("設置場所", escape(str(record["place_detail"]))))
+    address = record.get("address") or record.get("address_norm")
+    if address:
+        rows.append(_row("住所", escape(str(address))))
+    if record.get("installed") is not False and record.get("installation_note"):
+        rows.append(_row("お知らせ", escape(str(record["installation_note"]))))
+    if rows:
+        parts.append("<p><b>設置場所</b></p><table>" + "".join(rows) + "</table>")
+
+    links = []
+    if mid:
+        links.append(_link(f"{SITE_URL}manholes/{quote(mid, safe='')}/", "詳細ページ（ポケふた図鑑）"))
+    maps = google_maps_url(record)
+    if maps:
+        links.append(_link(maps, "経路案内（Google マップ）"))
+    if mid and not record.get("provisional"):
+        links.append(_link(f"https://pokefuta.com/manhole/{quote(mid, safe='')}", "みんなの写真（ポケふた写真館）"))
+    official = str(record.get("detail_url") or "").replace("?is_modal=1", "")
+    if official.startswith("https://"):
+        links.append(_link(official, "公式サイト"))
+    if links:
+        parts.append("<p>" + "<br>".join(links) + "</p>")
+
+    parts.append("</div>")
+    return "".join(parts)
 
 
 def _indent(elem: ET.Element, level: int = 0) -> None:
@@ -134,7 +236,9 @@ def _indent(elem: ET.Element, level: int = 0) -> None:
 
 
 def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_name: str,
-              image_dir: Path = IMAGE_DIR, icon_output_dir: Optional[Path] = None) -> ET.ElementTree:
+              image_dir: Path = IMAGE_DIR, icon_output_dir: Optional[Path] = None,
+              photos: Optional[Dict[str, Dict[str, Any]]] = None,
+              pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> ET.ElementTree:
     kml = ET.Element(f"{{{KML_NS}}}kml")
     document = ET.SubElement(kml, f"{{{KML_NS}}}Document")
     name_elem = ET.SubElement(document, f"{{{KML_NS}}}name")
@@ -160,12 +264,35 @@ def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_
         name = ET.SubElement(placemark, f"{{{KML_NS}}}name")
         name.text = _format_name(record)
 
+        mid = str(record.get("id", "")).strip()
+        # 吹き出しの写真は詳細ページのヒーローと同じ 720px の代表写真（無ければ写真なし）
+        photo_url = (f"{SITE_URL}manhole/image/{quote(mid, safe='')}_latest.jpeg"
+                     if mid and (image_dir / f"{mid}_latest.jpeg").exists() else "")
         description = ET.SubElement(placemark, f"{{{KML_NS}}}description")
-        description.text = _format_description(record)
+        description.text = _format_rich_description(
+            record, photo_url=photo_url, photo=(photos or {}).get(mid), pokemon_meta=pokemon_meta,
+        )
+
+        # 表の列（マイマップのデータ表・Google Earth の属性）と、マイマップの写真欄（gx_media_links）
+        # KML の並び順は Style の後ろ・Point の前（下で placemark に足す）
+        extended = ET.Element(f"{{{KML_NS}}}ExtendedData")
+        fields = {
+            "id": mid,
+            "prefecture": record.get("prefecture") or "",
+            "city": record.get("city") or "",
+            "pokemons": ", ".join(str(p) for p in record.get("pokemons") or [] if p),
+            "address": record.get("address") or record.get("address_norm") or "",
+            "detail_page": f"{SITE_URL}manholes/{quote(mid, safe='')}/" if mid else "",
+            "gx_media_links": photo_url,
+        }
+        for key, value in fields.items():
+            if value:
+                data = ET.SubElement(extended, f"{{{KML_NS}}}Data", {"name": key})
+                ET.SubElement(data, f"{{{KML_NS}}}value").text = str(value)
 
         # KML is opened outside our site: use public, absolute URLs and PNG
         # transparency rather than relying on the map's CSS circle clipping.
-        image_url = tile_image_url(str(record.get("id", "")), image_dir)
+        image_url = tile_image_url(mid, image_dir)
         if image_url:
             icon_name = Path(image_url).stem + ".png"
             if icon_output_dir is not None:
@@ -179,6 +306,8 @@ def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_
                 "x": "0.5", "y": "0.5", "xunits": "fraction", "yunits": "fraction",
             })
 
+        if len(extended):
+            placemark.append(extended)
         point = ET.SubElement(placemark, f"{{{KML_NS}}}Point")
         coordinates = ET.SubElement(point, f"{{{KML_NS}}}coordinates")
         coordinates.text = f"{lng},{lat},0"
@@ -211,7 +340,8 @@ def main() -> None:
 
     records = _load_records(input_path)
     tree = build_kml(records, include_deleted=args.include_deleted, document_name=args.document_name,
-                     icon_output_dir=args.icon_output_dir)
+                     icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos),
+                     pokemon_meta=load_pokemon_metadata(args.pokemon_metadata))
     tree.write(output_path, encoding="utf-8", xml_declaration=True)
     print(f"Wrote {output_path}")
 
