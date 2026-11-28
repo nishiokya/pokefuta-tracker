@@ -16,6 +16,8 @@ from manhole_tile_image import tile_image_url  # noqa: E402
 from display_names import landmark_label, municipality_label  # noqa: E402
 from manhole_records import google_maps_url, load_photos  # noqa: E402
 from photo_caption import format_display_name, format_photo_date  # noqa: E402
+from generate_pokemon_pages import _normalize_katakana  # noqa: E402
+from generate_pokemon_pages import load_pokemon_metadata as _load_pokemon_metadata_with_forms  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE_DIR = ROOT / "dataset" / "manhole" / "image"
@@ -43,9 +45,11 @@ def _parse_args() -> argparse.Namespace:
         "--icon-output-dir", type=Path,
         help="Generate circular PNG icons here (used by the Pages build)",
     )
+    # 撮影者名・ひとことは利用者の情報なので、コミットされる docs/pokefuta.kml には入れない。
+    # 渡すのは公開用の配布物を作る pages-deploy.yml だけ（AGENTS.md の公開範囲の決まり）
     parser.add_argument(
-        "--photos", type=Path, default=ROOT / "docs" / "latest-manhole-photos.json",
-        help="Representative photo metadata (credit and comment in the balloon)",
+        "--photos", type=Path,
+        help="Representative photo metadata for the credit and comment (deploy output only)",
     )
     parser.add_argument(
         "--pokemon-metadata", type=Path, default=ROOT / "docs" / "pokemon_metadata.json",
@@ -105,21 +109,15 @@ def _format_name(record: Dict[str, Any]) -> str:
 
 
 def load_pokemon_metadata(path: Path) -> Dict[str, Dict[str, Any]]:
-    """pokemon_metadata.json（配列）を日本語名で引ける辞書にする。無ければ空。"""
+    """詳細ページと同じ読み方（アローラロコンなど地域名付きの名前も引ける）。読めなければ空。"""
     try:
-        rows = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+        return _load_pokemon_metadata_with_forms(path)
+    except (OSError, ValueError):
         return {}
-    meta: Dict[str, Dict[str, Any]] = {}
-    for row in rows if isinstance(rows, list) else []:
-        ja = ((row or {}).get("names") or {}).get("ja") if isinstance(row, dict) else None
-        if ja and not row.get("form"):
-            meta.setdefault(ja, row)
-    return meta
 
 
 def _pokemon_line(name: str, meta: Dict[str, Dict[str, Any]]) -> str:
-    row = meta.get(name) or {}
+    row = meta.get(name) or meta.get(_normalize_katakana(name)) or {}
     en = (row.get("names") or {}).get("en", "")
     types = "・".join(t.get("ja", "") for t in row.get("types") or [] if isinstance(t, dict) and t.get("ja"))
     extra = " / ".join(x for x in (en, f"タイプ: {types}" if types else "",
@@ -340,7 +338,7 @@ def main() -> None:
 
     records = _load_records(input_path)
     tree = build_kml(records, include_deleted=args.include_deleted, document_name=args.document_name,
-                     icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos),
+                     icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos) if args.photos else None,
                      pokemon_meta=load_pokemon_metadata(args.pokemon_metadata))
     tree.write(output_path, encoding="utf-8", xml_declaration=True)
     print(f"Wrote {output_path}")

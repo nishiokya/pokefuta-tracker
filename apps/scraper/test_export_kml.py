@@ -155,16 +155,28 @@ class RichDescriptionTest(unittest.TestCase):
 
 
 class LoadPokemonMetadataTest(unittest.TestCase):
-    def test_keys_by_japanese_name_and_skips_forms(self) -> None:
+    def test_base_form_and_regional_prefix_both_resolve(self) -> None:
         path = Path(tempfile.mkdtemp()) / "meta.json"
         path.write_text(json.dumps([
             {"names": {"ja": "ロコン", "en": "Vulpix"}, "form": None},
-            {"names": {"ja": "ロコン", "en": "Vulpix (Alola)"}, "form": "alola"},
+            {"names": {"ja": "ロコン", "en": "Vulpix"}, "form": "alola", "types": [{"ja": "こおり"}]},
         ], ensure_ascii=False), encoding="utf-8")
-        self.assertEqual("Vulpix", MODULE.load_pokemon_metadata(path)["ロコン"]["names"]["en"])
+        meta = MODULE.load_pokemon_metadata(path)
+        self.assertIsNone(meta["ロコン"]["form"])
+        self.assertIn("タイプ: こおり", MODULE._pokemon_line("アローラロコン", meta))
 
-    def test_missing_file_is_empty(self) -> None:
-        self.assertEqual({}, MODULE.load_pokemon_metadata(Path(tempfile.mkdtemp()) / "nope.json"))
+    def test_missing_or_broken_file_is_empty(self) -> None:
+        tmp = Path(tempfile.mkdtemp())
+        (tmp / "broken.json").write_text("{", encoding="utf-8")
+        self.assertEqual({}, MODULE.load_pokemon_metadata(tmp / "nope.json"))
+        self.assertEqual({}, MODULE.load_pokemon_metadata(tmp / "broken.json"))
+
+
+class PhotoCreditArgTest(unittest.TestCase):
+    def test_photo_credit_is_off_unless_photos_is_passed(self) -> None:
+        # update-pokefuta.yml はこの既定のまま docs/pokefuta.kml をコミットする。撮影者名を入れない
+        with unittest.mock.patch.object(sys, "argv", ["export_kml.py"]):
+            self.assertIsNone(MODULE._parse_args().photos)
 
 
 class BuildKmlTest(unittest.TestCase):
