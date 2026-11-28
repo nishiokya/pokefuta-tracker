@@ -1583,3 +1583,23 @@ body.pokefuta-map-page {
 .pokefuta-photo-marker:hover img {
   transform: scale(1.08);
 }
+
+/* 吹き出しの最下段の広告（楽天トラベル）。ボタンより弱く見せる */
+.pokefuta-map-page .travel-popup-pr {
+  display: block;
+  margin: 8px 0 0;
+  color: #6b5f52;
+  font-size: .74rem;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.pokefuta-map-page .travel-popup-pr:hover { text-decoration: underline; }
+.pokefuta-map-page .travel-popup-pr-label {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 5px;
+  border: 1px solid #cfc4b5;
+  border-radius: 4px;
+  font-size: .66rem;
+  letter-spacing: .04em;
+}

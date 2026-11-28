@@ -343,7 +343,7 @@
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
   <link rel="stylesheet" href="./assets/theme.css" />
   <link rel="stylesheet" href="./assets/map.css" />
-  <link rel="stylesheet" href="./assets/pokefuta-map.css?v=20261104-compact-sheet" />
+  <link rel="stylesheet" href="./assets/pokefuta-map.css?v=20261128-rakuten-pr" />
   <link rel="icon" href="./assets/pokefuta-marker.svg" type="image/svg+xml" />
   <!-- Google Analytics -->
   <script src="./assets/tag-meta.js"></script>
@@ -750,6 +750,15 @@
 
     // 初期テキストは既に HTML に記述しているため updateUIText は不要
     function updateUIText() { /* no-op (多言語削除) */ }
+
+    // 楽天トラベル（県の宿）のアフィリエイトリンク。ID と表示パラメータは apps/scraper/rakuten_affiliate.py と同じ
+    // （test_rakuten_affiliate.py が両方の一致を見る）
+    const RAKUTEN_AFFILIATE_ID = '59e54b6b.42820fd9.59e54b6c.866c5f88';
+    const RAKUTEN_LINK_SUFFIX = '&link_type=text&ut=eyJwYWdlIjoidXJsIiwidHlwZSI6InRleHQiLCJjb2wiOjF9';
+    function rakutenHotelLink(prefSlug) {
+      const url = `https://travel.rakuten.co.jp/yado/${prefSlug}/`;
+      return `https://hb.afl.rakuten.co.jp/hgc/${RAKUTEN_AFFILIATE_ID}/_RTLink159064?pc=${encodeURIComponent(url)}${RAKUTEN_LINK_SUFFIX}`;
+    }
 
     function escapeHtml(value) {
       return String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -1192,6 +1201,13 @@
               onclick="if(window.trackEvent){window.trackEvent('popup_click_google_maps',{surface:'map_popup',${eventParams}});}">経路案内</a>`
         : '';
 
+      // 広告は経路案内・詳細のボタンと張り合わないよう、ボタンにせず最下段の1行の文字リンクにする。設置前の蓋には出さない
+      const rakutenSlug = window.PREFECTURE_SLUG_MAP[prefecture];
+      const rakutenLine = rakutenSlug && !isPreinstall
+        ? `<a href="${escapeHtml(rakutenHotelLink(rakutenSlug))}" target="_blank" rel="nofollow sponsored noopener" class="travel-popup-pr"
+              onclick="if(window.trackEvent){window.trackEvent('map_affiliate_click',{surface:'map_popup',destination:'rakuten_hotel',${eventParams}});}"><span class="travel-popup-pr-label">PR</span>楽天トラベルで${escapeHtml(prefecture)}の宿を探す ›</a>`
+        : '';
+
       return `
         <div class="popup-box popup-box--photo travel-popup-card">
           ${photoBlock}
@@ -1210,6 +1226,7 @@
               ${mapsAction}
               ${detailLink}
             </div>
+            ${rakutenLine}
           </div>
         </div>
       `;
