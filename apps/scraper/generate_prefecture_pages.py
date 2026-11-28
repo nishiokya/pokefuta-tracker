@@ -21,10 +21,12 @@ except ModuleNotFoundError as exc:
 
 try:
     from apps.scraper.zukan_cards import CARD_CSS, card_image, card_open
+    from apps.scraper import rakuten_affiliate as rakuten
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     from zukan_cards import CARD_CSS, card_image, card_open
+    import rakuten_affiliate as rakuten
 
 try:
     from apps.scraper.visit_durations import DEFAULT_DURATIONS, duration_html, load_durations
@@ -2875,6 +2877,12 @@ def build_page(
         else ""
     )
 
+    # 広告・楽天トラベル（県の宿・レンタカー）。市町村・旅のページと同じ枠を、地図と回り方の案内の後ろに置く
+    affiliate_html = rakuten.block_html(
+        f"{prefecture}のポケふためぐりに", event="prefecture_affiliate_click", surface="prefecture",
+        prefecture=prefecture, pref_slug=slug,
+    )
+
     if records:
         # 地図をヒーローのすぐ下に置く。県ページで押されるのは地図のピン（利用者の38%）と
         # そこからの経路案内なので、1画面目に地図が見えるようにする。市町村の案内は地図の後ろ
@@ -2893,6 +2901,8 @@ def build_page(
     </section>
 
     {wanted_html}{municipality_guide_html}
+
+    {affiliate_html}
 
     <!-- adsense:prefecture -->
 
@@ -2974,7 +2984,7 @@ def build_page(
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script type="application/ld+json">{json_for_script(json_ld)}</script>
   <style>
-{PAGE_CSS}  </style>
+{PAGE_CSS}{rakuten.CSS}  </style>
 </head>
 <body>
   <main class="page">

@@ -27,6 +27,7 @@ from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
 from generate_pokemon_pages import _FORM_PREFIX, _normalize_katakana  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as load_pokemon_metadata_with_forms  # noqa: E402
 from manhole_page_css import PAGE_CSS  # noqa: E402
+import rakuten_affiliate as rakuten  # noqa: E402
 from poster_identity import avatar_html, tier_badge_html  # noqa: E402
 from manhole_reviews import display_reviews, extract_tips, load_reviews, missing_tip_prompt, REVIEW_MAX_CHARS  # noqa: E402
 from manhole_tile_image import small_image_url  # noqa: E402
@@ -1256,6 +1257,13 @@ def generate_html(
             is_provisional=is_provisional, prefecture=prefecture,
         )
 
+    # 広告・楽天トラベル（県の宿・レンタカー）。設置場所とひとことの後ろに置き、上の写真・経路案内とは張り合わない。
+    # 設置前の蓋は行っても会えないので出さない
+    affiliate_html = "" if is_preinstall or not pref_slug else rakuten.block_html(
+        f"{city or prefecture}のポケふたに会いに行くなら", event="manhole_affiliate_click", surface="manhole",
+        prefecture=prefecture, pref_slug=pref_slug,
+    )
+
     # JSON-LD structured data
     jsonld = {
         "@context": "https://schema.org",
@@ -1620,6 +1628,17 @@ def generate_html(
       pokemon_count: {len(pokemons)},
       has_photo: {has_photo_js}
     }});
+    // 楽天の枠のクリック。このページは data-track を一括で拾っていないので、枠の中だけを見る
+    document.addEventListener('click', function(e) {{
+      var a = e.target.closest && e.target.closest('.rakuten-affiliate a[data-track]');
+      if (!a) return;
+      trackEvent(a.dataset.track, {{
+        surface: a.dataset.surface,
+        destination: a.dataset.destination,
+        manhole_id: {manhole_id_js},
+        prefecture: {prefecture_js}
+      }});
+    }});
 
     function shareManhole() {{
       var _sp = {{
@@ -1653,7 +1672,7 @@ def generate_html(
   </script>
 
   <style>
-{PAGE_CSS}  </style>
+{PAGE_CSS}{rakuten.CSS}  </style>
 </head>
 <body>
   {_SVG_DEFS}
@@ -1663,6 +1682,8 @@ def generate_html(
     {provisional_html}
 
     {location_html}
+
+    {affiliate_html}
 
     <!-- adsense:manhole -->
 
