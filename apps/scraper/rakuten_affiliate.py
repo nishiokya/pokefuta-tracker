@@ -1,6 +1,7 @@
-"""楽天トラベル（宿・レンタカー）のアフィリエイトリンク。
+"""楽天トラベル（宿・レンタカー）と楽天ブックス（ポケモンのぬいぐるみ）のアフィリエイトリンク。
 
-/trip/ と /municipalities/ のページで使う。リンク形式・ID は /trip/ 一覧の既存リンク（#904）と同じ。
+楽天トラベルは /trip/ と /municipalities/、楽天ブックスはポケモンのページ（日本語、アクセスの多いものだけ。
+dataset/pokemon_plush_links.json）で使う。リンク形式・ID は /trip/ 一覧の既存リンク（#904）と同じ。
 """
 
 from __future__ import annotations
@@ -90,6 +91,11 @@ CSS = """
 
 def link(url: str) -> str:
     return f"https://hb.afl.rakuten.co.jp/hgc/{AFFILIATE_ID}/_RTLink159064?pc={quote(url, safe='')}{LINK_SUFFIX}"
+
+
+def books_search_url(query: str) -> str:
+    """楽天ブックスの検索結果。楽天市場より転売・非公式品が混ざりにくい（楽天の直販）。"""
+    return f"https://books.rakuten.co.jp/search?sitem={quote(query, safe='')}"
 
 
 def hotel_url(pref_slug: str, area: str = "") -> str:

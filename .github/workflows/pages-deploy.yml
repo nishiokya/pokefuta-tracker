@@ -49,7 +49,8 @@ on:
       - 'apps/scraper/visit_durations.py' # measured visit-time text (prefecture + municipality pages)
       - 'dataset/visit_durations.json' # measured visit times, built by apps/tools/build_visit_durations.py
       - 'apps/scraper/generate_trip_pages.py' # /trip/ feature page + per-area trip pages
-      - 'apps/scraper/rakuten_affiliate.py' # Rakuten Travel hotel/car links (/trip/ + /municipalities/)
+      - 'apps/scraper/rakuten_affiliate.py' # Rakuten Travel hotel/car links (/trip/ + /municipalities/) and Rakuten Books plush search (Pokemon LP)
+      - 'dataset/pokemon_plush_links.json' # hand-picked Pokemon LPs that show the Rakuten Books plush search link
       - 'dataset/trip_areas.json' # hand-registered trip areas (manhole id sets)
       - 'apps/scraper/features.py' # /features/ data loader (shared with summary + sitemap)
       - 'apps/scraper/generate_feature_pages.py' # /features/ index + per-feature pages
@@ -237,7 +238,7 @@ jobs:
           echo "[dist] Forward provisional manhole pages that now have an official ID"
           python3 apps/scraper/provisional_manholes.py --redirects-dir dist
           echo "[dist] Test Pokemon LP page content"
-          python3 -m unittest apps.scraper.test_generate_pokemon_pages_ja_seo apps.scraper.test_generate_pokemon_pages_hero
+          python3 -m unittest apps.scraper.test_generate_pokemon_pages_ja_seo apps.scraper.test_generate_pokemon_pages_hero apps.scraper.test_generate_pokemon_pages_plush
           echo "[dist] Generate static Pokemon LP pages"
           python3 apps/scraper/generate_pokemon_pages.py --manholes build/pokefuta_with_provisional.ndjson --photos build/latest-manhole-photos.json
           echo "[dist] Test Pokemon index page generation"
