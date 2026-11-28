@@ -336,7 +336,7 @@ jobs:
           python3 apps/scraper/export_kml.py \
             --input docs/pokefuta.ndjson --output dist/pokefuta.kml \
             --icon-output-dir dist/manhole/kml-icons \
-            --photos docs/latest-manhole-photos.json
+            --photos docs/latest-manhole-photos.json --photo-credit
           cp docs/gmanhole.ndjson dist/gmanhole.ndjson || true
           cp docs/character_manholes.ndjson dist/character_manholes.ndjson
           cp docs/design_manholes.ndjson dist/design_manholes.ndjson

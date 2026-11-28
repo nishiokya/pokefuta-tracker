@@ -45,11 +45,17 @@ def _parse_args() -> argparse.Namespace:
         "--icon-output-dir", type=Path,
         help="Generate circular PNG icons here (used by the Pages build)",
     )
-    # 撮影者名・ひとことは利用者の情報なので、コミットされる docs/pokefuta.kml には入れない。
-    # 渡すのは公開用の配布物を作る pages-deploy.yml だけ（AGENTS.md の公開範囲の決まり）
+    # 吹き出しの写真は、いま公開されている代表写真（このファイルに ID がある蓋）だけに出す。
+    # 非公開にされても {id}_latest.jpeg は消えずに残るので、ファイルの有無だけでは決めない
     parser.add_argument(
-        "--photos", type=Path,
-        help="Representative photo metadata for the credit and comment (deploy output only)",
+        "--photos", type=Path, default=ROOT / "docs" / "latest-manhole-photos.json",
+        help="Currently public representative photos; only these get a balloon photo",
+    )
+    # 撮影者名・ひとことは利用者の情報なので、コミットされる docs/pokefuta.kml には入れない。
+    # 付けるのは公開用の配布物を作る pages-deploy.yml だけ（AGENTS.md の公開範囲の決まり）
+    parser.add_argument(
+        "--photo-credit", action="store_true",
+        help="Include the photographer name and comment (deploy output only)",
     )
     parser.add_argument(
         "--pokemon-metadata", type=Path, default=ROOT / "docs" / "pokemon_metadata.json",
@@ -235,7 +241,7 @@ def _indent(elem: ET.Element, level: int = 0) -> None:
 
 def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_name: str,
               image_dir: Path = IMAGE_DIR, icon_output_dir: Optional[Path] = None,
-              photos: Optional[Dict[str, Dict[str, Any]]] = None,
+              photos: Optional[Dict[str, Dict[str, Any]]] = None, photo_credit: bool = False,
               pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> ET.ElementTree:
     kml = ET.Element(f"{{{KML_NS}}}kml")
     document = ET.SubElement(kml, f"{{{KML_NS}}}Document")
@@ -264,11 +270,13 @@ def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_
 
         mid = str(record.get("id", "")).strip()
         # 吹き出しの写真は詳細ページのヒーローと同じ 720px の代表写真（無ければ写真なし）
+        # photos を渡したときは、そこに ID がある（いま公開されている）蓋だけ
+        photo_public = photos is None or mid in photos
         photo_url = (f"{SITE_URL}manhole/image/{quote(mid, safe='')}_latest.jpeg"
-                     if mid and (image_dir / f"{mid}_latest.jpeg").exists() else "")
+                     if mid and photo_public and (image_dir / f"{mid}_latest.jpeg").exists() else "")
         description = ET.SubElement(placemark, f"{{{KML_NS}}}description")
         description.text = _format_rich_description(
-            record, photo_url=photo_url, photo=(photos or {}).get(mid), pokemon_meta=pokemon_meta,
+            record, photo_url=photo_url, photo=(photos or {}).get(mid) if photo_credit else None, pokemon_meta=pokemon_meta,
         )
 
         # 表の列（マイマップのデータ表・Google Earth の属性）と、マイマップの写真欄（gx_media_links）
@@ -338,7 +346,8 @@ def main() -> None:
 
     records = _load_records(input_path)
     tree = build_kml(records, include_deleted=args.include_deleted, document_name=args.document_name,
-                     icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos) if args.photos else None,
+                     icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos),
+                     photo_credit=args.photo_credit,
                      pokemon_meta=load_pokemon_metadata(args.pokemon_metadata))
     tree.write(output_path, encoding="utf-8", xml_declaration=True)
     print(f"Wrote {output_path}")

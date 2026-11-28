@@ -173,10 +173,10 @@ class LoadPokemonMetadataTest(unittest.TestCase):
 
 
 class PhotoCreditArgTest(unittest.TestCase):
-    def test_photo_credit_is_off_unless_photos_is_passed(self) -> None:
+    def test_photo_credit_is_off_by_default(self) -> None:
         # update-pokefuta.yml はこの既定のまま docs/pokefuta.kml をコミットする。撮影者名を入れない
         with unittest.mock.patch.object(sys, "argv", ["export_kml.py"]):
-            self.assertIsNone(MODULE._parse_args().photos)
+            self.assertFalse(MODULE._parse_args().photo_credit)
 
 
 class BuildKmlTest(unittest.TestCase):
@@ -253,7 +253,7 @@ class ImageIconTest(unittest.TestCase):
                 (images / name).touch()
             tree = MODULE.build_kml(
                 [record(id="1"), record(id="2")], include_deleted=False, document_name="Trip",
-                image_dir=images, photos={"1": {"display_name": "ちょび"}},
+                image_dir=images, photos={"1": {"display_name": "ちょび"}}, photo_credit=True,
             )
             first, second = placemarks(tree)
             photo = MODULE.SITE_URL + "manhole/image/1_latest.jpeg"
@@ -266,6 +266,22 @@ class ImageIconTest(unittest.TestCase):
             # KML の Feature は Style → ExtendedData → Point の順でないと Google Earth が読み飛ばす
             self.assertEqual(["name", "description", "Style", "ExtendedData", "Point"],
                              [c.tag.split("}")[1] for c in first])
+            self.assertNotIn("<img", text_of(second, "description"))
+            self.assertNotIn("gx_media_links", ET.tostring(second, encoding="unicode"))
+
+    def test_private_photo_and_credit_flag(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            images = Path(tmp)
+            for mid in ("1", "2"):
+                (images / f"{mid}_latest.jpeg").touch()
+            photos = {"1": {"display_name": "ちょび"}}
+            # 2 は代表写真が非公開になって photos から消えたが、_latest.jpeg が残っている
+            first, second = placemarks(MODULE.build_kml(
+                [record(id="1"), record(id="2")], include_deleted=False, document_name="Trip",
+                image_dir=images, photos=photos,
+            ))
+            self.assertIn("<img", text_of(first, "description"))
+            self.assertNotIn("ちょび", text_of(first, "description"))
             self.assertNotIn("<img", text_of(second, "description"))
             self.assertNotIn("gx_media_links", ET.tostring(second, encoding="unicode"))
 
