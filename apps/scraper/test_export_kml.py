@@ -110,7 +110,7 @@ class RichDescriptionTest(unittest.TestCase):
         photo = {"display_name": "ちょび", "shot_at": "2026-10-30T03:00:00Z", "comment": "  砂むし  の前 "}
         desc = self._desc(record(), photo_url="https://data.pokefuta.com/manhole/image/1_latest.jpeg", photo=photo)
         self.assertIn("<img src='https://data.pokefuta.com/manhole/image/1_latest.jpeg'", desc)
-        self.assertIn("写真: ちょび · 2026年10月30日", desc)
+        self.assertIn("📷 ちょび さん・2026年10月30日", desc)
         self.assertIn("「砂むし の前」", desc)
 
     def test_no_photo_no_img(self) -> None:
@@ -125,9 +125,18 @@ class RichDescriptionTest(unittest.TestCase):
                      titles=[{"emoji": "⭐", "label": "シャワーズは全国でここだけ"}])
         desc = self._desc(rec, pokemon_meta=self.META)
         self.assertIn("⭐ シャワーズは全国でここだけ", desc)
-        self.assertIn("<b>シャワーズ</b> <small>(Vaporeon / タイプ: みず / 第1世代)</small>", desc)
-        self.assertIn("<td valign='top' nowrap>住所</td><td>鹿児島県指宿市湊1丁目1-1</td>", desc)
-        self.assertIn("吟松付近の歩道", desc)
+        self.assertIn("【登場ポケモン】<br>シャワーズ（Vaporeon・みず・第1世代）", desc)
+        self.assertIn("【設置場所】<br>", desc)
+        self.assertIn("【設置場所】<br>吟松付近の歩道<br>鹿児島県指宿市湊1丁目1-1", desc)
+
+    def test_text_only_for_my_maps(self) -> None:
+        # マイマップは <br> 以外の HTML を外すので、<img> 以外のタグは <br> だけにする
+        import re
+        desc = self._desc(record(titles=[{"emoji": "⭐", "label": "x"}], place_detail="歩道",
+                                 detail_url="https://local.pokemon.jp/manhole/desc/1/"),
+                          photo_url="https://x/1.jpeg", photo={"display_name": "a"}, pokemon_meta=self.META)
+        self.assertEqual({"img", "br"}, set(re.findall(r"<([a-z]+)", desc)))
+        self.assertIn("<br><br>", desc)
 
     def test_falls_back_to_address_norm(self) -> None:
         desc = self._desc(record(address="", address_norm="新潟県小千谷市城内1-8-22"))
@@ -135,10 +144,10 @@ class RichDescriptionTest(unittest.TestCase):
 
     def test_links(self) -> None:
         desc = self._desc(record(detail_url="https://local.pokemon.jp/manhole/desc/1/?is_modal=1"))
-        self.assertIn("href='https://data.pokefuta.com/manholes/1/'", desc)
-        self.assertIn("href='https://www.google.com/maps/search/?api=1&amp;query=31.237194,130.642861'>経路案内", desc)
-        self.assertIn("href='https://pokefuta.com/manhole/1'", desc)
-        self.assertIn("href='https://local.pokemon.jp/manhole/desc/1/'>公式サイト", desc)
+        self.assertIn("▶ 詳しく見る（ポケふた図鑑）<br>https://data.pokefuta.com/manholes/1/", desc)
+        self.assertIn("▶ 経路案内（Google マップ）<br>https://www.google.com/maps/search/?api=1&amp;query=31.237194,130.642861", desc)
+        self.assertIn("<br>https://pokefuta.com/manhole/1", desc)
+        self.assertIn("▶ 公式サイト<br>https://local.pokemon.jp/manhole/desc/1/", desc)
 
     def test_provisional_has_no_photo_studio_link(self) -> None:
         self.assertNotIn("pokefuta.com/manhole/", self._desc(record(provisional=True)))
@@ -163,7 +172,7 @@ class LoadPokemonMetadataTest(unittest.TestCase):
         ], ensure_ascii=False), encoding="utf-8")
         meta = MODULE.load_pokemon_metadata(path)
         self.assertIsNone(meta["ロコン"]["form"])
-        self.assertIn("タイプ: こおり", MODULE._pokemon_line("アローラロコン", meta))
+        self.assertEqual("アローラロコン（Vulpix・こおり）", MODULE._pokemon_line("アローラロコン", meta))
 
     def test_missing_or_broken_file_is_empty(self) -> None:
         tmp = Path(tempfile.mkdtemp())
@@ -258,11 +267,11 @@ class ImageIconTest(unittest.TestCase):
             first, second = placemarks(tree)
             photo = MODULE.SITE_URL + "manhole/image/1_latest.jpeg"
             self.assertIn(f"<img src='{photo}'", text_of(first, "description"))
-            self.assertIn("写真: ちょび", text_of(first, "description"))
+            self.assertIn("📷 ちょび さん", text_of(first, "description"))
             data = {d.get("name"): d.find("kml:value", NS).text
                     for d in first.findall("kml:ExtendedData/kml:Data", NS)}
             self.assertEqual(photo, data["gx_media_links"])
-            self.assertEqual(MODULE.SITE_URL + "manholes/1/", data["detail_page"])
+            self.assertEqual({"番号": "1", "都道府県": "鹿児島県", "ポケモン": "イーブイ", "gx_media_links": photo}, data)
             # KML の Feature は Style → ExtendedData → Point の順でないと Google Earth が読み飛ばす
             self.assertEqual(["name", "description", "Style", "ExtendedData", "Point"],
                              [c.tag.split("}")[1] for c in first])
