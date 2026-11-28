@@ -123,103 +123,90 @@ def load_pokemon_metadata(path: Path) -> Dict[str, Dict[str, Any]]:
 
 
 def _pokemon_line(name: str, meta: Dict[str, Dict[str, Any]]) -> str:
+    """「シャワーズ（Vaporeon・みず・第1世代）」。情報が無ければ名前だけ。"""
     row = meta.get(name) or meta.get(_normalize_katakana(name)) or {}
     en = (row.get("names") or {}).get("en", "")
     types = "・".join(t.get("ja", "") for t in row.get("types") or [] if isinstance(t, dict) and t.get("ja"))
-    extra = " / ".join(x for x in (en, f"タイプ: {types}" if types else "",
-                                   f"第{row['generation']}世代" if row.get("generation") else "") if x)
-    head = f"<b>{escape(name)}</b>"
-    return head + (f" <small>({escape(extra)})</small>" if extra else "")
-
-
-def _row(label: str, value: str) -> str:
-    return f"<tr><td valign='top' nowrap>{escape(label)}</td><td>{value}</td></tr>"
-
-
-def _link(href: str, label: str) -> str:
-    return f"<a href='{escape(href, quote=True)}'>{escape(label)}</a>"
+    extra = "・".join(x for x in (en, types, f"第{row['generation']}世代" if row.get("generation") else "") if x)
+    return f"{name}（{extra}）" if extra else name
 
 
 def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
                              photo: Optional[Dict[str, Any]] = None,
                              pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
-    """吹き出しの HTML。図鑑の詳細ページ（/manholes/{id}/）のヒーローと「設置場所」欄に合わせる。
+    """吹き出しの中身。図鑑の詳細ページ（/manholes/{id}/）と同じ情報を、文字だけで読める形にする。
 
-    KML はサイトの外（Google マイマップ・Google Earth）で開くので、CSS に頼らず素の HTML で書き、
-    画像とリンクは絶対 URL にする。500 件分が1ファイルに入るので、インラインの style は付けない。
+    Google マイマップは説明の HTML をほぼすべて外し、<br> を改行に、<a> を「文字 (URL)」に変える
+    （2026-11-28 に取り込んで確かめた）。表や太字に頼らず、【見出し】と空行で区切り、
+    URL は行に1つだけ素のまま置く（マイマップも Google Earth も自動でリンクにする）。
+    写真はマイマップでは gx_media_links（ExtendedData）が上に大きく出すので、<img> は Google Earth 向け。
     """
     mid = str(record.get("id", "")).strip()
     pokemons = [str(p) for p in record.get("pokemons") or [] if p]
-    prefecture = str(record.get("prefecture") or "")
-    city = str(record.get("city") or "")
-    parts: List[str] = ["<div style='max-width:320px'>"]
+    blocks: List[List[str]] = []
 
-    if photo_url:
-        parts.append(f"<img src='{escape(photo_url, quote=True)}' width='300' alt=''>")
+    head: List[str] = []
+    if photo:
         credit = []
-        if photo:
-            name = format_display_name(photo.get("display_name"))
-            if name:
-                credit.append(f"写真: {name}")
-            shot = format_photo_date(photo.get("shot_at") or photo.get("created_at"), "ja", with_year=True)
-            if shot:
-                credit.append(shot)
+        name = format_display_name(photo.get("display_name"))
+        if name:
+            credit.append(f"📷 {name} さん")
+        shot = format_photo_date(photo.get("shot_at") or photo.get("created_at"), "ja", with_year=True)
+        if shot:
+            credit.append(shot)
         if credit:
-            parts.append(f"<br><small>{escape(' · '.join(credit))}</small>")
-        comment = " ".join(str((photo or {}).get("comment") or "").split())
+            head.append("・".join(credit))
+        comment = " ".join(str(photo.get("comment") or "").split())
         if comment:
             if len(comment) > COMMENT_MAX_CHARS:
                 comment = comment[:COMMENT_MAX_CHARS - 3] + "…"
-            parts.append(f"<p>「{escape(comment)}」</p>")
+            head.append(f"「{comment}」")
+    if record.get("installed") is False:
+        head.append(f"🚧 設置前のポケふたです（{record.get('installation_note') or '設置予定'}）")
+    if head:
+        blocks.append(head)
 
     titles = [t for t in record.get("titles") or [] if isinstance(t, dict) and t.get("label")]
     if titles:
-        parts.append("<p>" + "<br>".join(
-            escape(f"{t.get('emoji') or ''} {t['label']}".strip()) for t in titles) + "</p>")
-
-    if record.get("installed") is False:
-        note = str(record.get("installation_note") or "設置予定")
-        parts.append(f"<p>🚧 設置前のポケふたです（{escape(note)}）</p>")
+        blocks.append([f"{t.get('emoji') or ''} {t['label']}".strip() for t in titles])
 
     if pokemons:
         meta = pokemon_meta or {}
-        parts.append("<p><b>登場ポケモン</b><br>"
-                     + "<br>".join(_pokemon_line(p, meta) for p in pokemons) + "</p>")
+        blocks.append(["【登場ポケモン】"] + [_pokemon_line(p, meta) for p in pokemons])
 
-    rows = []
-    if prefecture:
-        rows.append(_row("都道府県", escape(prefecture)))
-    if city:
-        rows.append(_row("市区町村", escape(city)))
+    place: List[str] = []
     building = landmark_label(record, municipality_label(record))
+    detail = str(record.get("place_detail") or "")
     if building:
-        rows.append(_row("施設・場所", escape(building)))
-    if record.get("place_detail"):
-        rows.append(_row("設置場所", escape(str(record["place_detail"]))))
-    address = record.get("address") or record.get("address_norm")
-    if address:
-        rows.append(_row("住所", escape(str(address))))
+        place.append(f"{building}（{detail}）" if detail else building)
+    elif detail:
+        place.append(detail)
+    address = str(record.get("address") or record.get("address_norm") or "")
+    place.append(address or f"{record.get('prefecture') or ''}{record.get('city') or ''}")
     if record.get("installed") is not False and record.get("installation_note"):
-        rows.append(_row("お知らせ", escape(str(record["installation_note"]))))
-    if rows:
-        parts.append("<p><b>設置場所</b></p><table>" + "".join(rows) + "</table>")
+        place.append(f"⚠️ {record['installation_note']}")
+    place = [x for x in place if x]
+    if place:
+        blocks.append(["【設置場所】"] + place)
 
-    links = []
+    links: List[str] = []
     if mid:
-        links.append(_link(f"{SITE_URL}manholes/{quote(mid, safe='')}/", "詳細ページ（ポケふた図鑑）"))
+        links += ["▶ 詳しく見る（ポケふた図鑑）", f"{SITE_URL}manholes/{quote(mid, safe='')}/"]
     maps = google_maps_url(record)
     if maps:
-        links.append(_link(maps, "経路案内（Google マップ）"))
+        links += ["▶ 経路案内（Google マップ）", maps]
     if mid and not record.get("provisional"):
-        links.append(_link(f"https://pokefuta.com/manhole/{quote(mid, safe='')}", "みんなの写真（ポケふた写真館）"))
+        links += ["▶ みんなの写真（ポケふた写真館）", f"https://pokefuta.com/manhole/{quote(mid, safe='')}"]
     official = str(record.get("detail_url") or "").replace("?is_modal=1", "")
     if official.startswith("https://"):
-        links.append(_link(official, "公式サイト"))
+        links += ["▶ 公式サイト", official]
     if links:
-        parts.append("<p>" + "<br>".join(links) + "</p>")
+        blocks.append(links)
 
-    parts.append("</div>")
-    return "".join(parts)
+    body = "<br><br>".join("<br>".join(escape(line) for line in block) for block in blocks)
+    if photo_url:
+        body = f"<img src='{escape(photo_url, quote=True)}' width='300' alt=''><br>" + body
+    return body
 
 
 def _indent(elem: ET.Element, level: int = 0) -> None:
@@ -282,13 +269,12 @@ def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_
         # 表の列（マイマップのデータ表・Google Earth の属性）と、マイマップの写真欄（gx_media_links）
         # KML の並び順は Style の後ろ・Point の前（下で placemark に足す）
         extended = ET.Element(f"{{{KML_NS}}}ExtendedData")
+        # マイマップでは吹き出しの下に「名前 値」で並び、データ表の列にもなる。
+        # 説明と重ならない、絞り込みに使う列だけにする
         fields = {
-            "id": mid,
-            "prefecture": record.get("prefecture") or "",
-            "city": record.get("city") or "",
-            "pokemons": ", ".join(str(p) for p in record.get("pokemons") or [] if p),
-            "address": record.get("address") or record.get("address_norm") or "",
-            "detail_page": f"{SITE_URL}manholes/{quote(mid, safe='')}/" if mid else "",
+            "番号": mid,
+            "都道府県": record.get("prefecture") or "",
+            "ポケモン": "、".join(str(p) for p in record.get("pokemons") or [] if p),
             "gx_media_links": photo_url,
         }
         for key, value in fields.items():
