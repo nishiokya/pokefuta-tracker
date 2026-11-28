@@ -33,10 +33,47 @@ MANHOLE_LIST_IMG_SIZES = "(min-width: 640px) 280px, 46vw"
 
 try:
     from apps.scraper.prefectures import PREFECTURE_SLUGS  # noqa: E402
+    from apps.scraper import rakuten_affiliate as rakuten  # noqa: E402
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     from prefectures import PREFECTURE_SLUGS  # noqa: E402
+    import rakuten_affiliate as rakuten  # noqa: E402
+
+# ぬいぐるみを楽天ブックスで探すリンク（広告）を出すポケモンと検索語。アクセスの多いページだけ（手動更新）
+PLUSH_LINKS_JSON = Path(__file__).resolve().parents[2] / "dataset" / "pokemon_plush_links.json"
+
+
+def load_plush_links(path: Path = PLUSH_LINKS_JSON) -> dict[str, str]:
+    """dataset/pokemon_plush_links.json の slug → 楽天ブックスの検索語。読めなければ空（リンクを出さないだけ）。"""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        logger.warning("Could not read %s: %s", path, exc)
+        return {}
+    links = data.get("links") if isinstance(data, dict) else None
+    if not isinstance(links, dict):
+        return {}
+    return {
+        str(slug): query.strip()
+        for slug, query in links.items()
+        if isinstance(query, str) and query.strip()
+    }
+
+
+def plush_link_html(display_name: str, query: str, slug_js: str) -> str:
+    """「{名前}のぬいぐるみを楽天ブックスで探す」（広告）。楽天ブックスは楽天の直販で、転売・非公式品が混ざりにくい。"""
+    url = rakuten.link(rakuten.books_search_url(query))
+    return (
+        '<aside class="rakuten-affiliate" aria-label="広告">'
+        "<small>広告・楽天ブックス</small>"
+        f"<p>{escape(display_name)}と一緒にポケふためぐりに</p>"
+        '<div class="rakuten-affiliate-links">'
+        f'<a href="{escape(url, {chr(34): "&quot;"})}" target="_blank" rel="nofollow sponsored noopener"'
+        f" onclick=\"trackEvent('pokemon_affiliate_click', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, destination: 'rakuten_books'}})\">"
+        f"{escape(display_name)}のぬいぐるみを探す</a>"
+        "</div></aside>"
+    )
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -780,6 +817,7 @@ def generate_html(
     seo_desc: str = "",
     co_featured: list[tuple[str, dict]] | None = None,
     hero_manhole_id: str = "",
+    plush_query: str = "",
 ) -> str:
     """Return complete HTML for a Pokemon LP page.
 
@@ -1049,6 +1087,9 @@ def generate_html(
     breadcrumb_aria = strings["breadcrumb_aria"]
 
     slug_js = json.dumps(slug)
+    # ぬいぐるみのリンク（広告）は日本語のページだけ。楽天ブックスは日本向けのため
+    plush_html = plush_link_html(display_name, plush_query, slug_js) if plush_query and lang == "ja" else ""
+    plush_css = rakuten.CSS if plush_html else ""
 
     return f"""<!doctype html>
 <html lang="{lang_config['html_lang']}">
@@ -1357,7 +1398,7 @@ def generate_html(
     .breadcrumb li + li::before {{ content: "›"; margin-right: 4px; color: #ccc; }}
     .breadcrumb a {{ color: #6F55A3; text-decoration: none; }}
     .breadcrumb a:hover {{ text-decoration: underline; }}
-  </style>
+{plush_css}  </style>
 </head>
 <body>
 <div class="container">
@@ -1390,6 +1431,8 @@ def generate_html(
   </div>
 
   {related_html}
+
+  {plush_html}
 
   <a href="{escape(map_url)}" class="cta-map"
      onclick="trackEvent('click_map_cta', {{surface: 'pokemon_lp', pokemon_slug: {slug_js}}})">
@@ -1475,6 +1518,7 @@ def main() -> int:
             raise
         from generate_pokemon_index_page import load_representatives
     representatives = load_representatives(Path(args.representatives), metadata)
+    plush_links = load_plush_links()
     hero_ids = {
         slug: pick_hero_manhole(poke_manholes, representatives.get(slug, ""), photos, image_dir)
         for slug, (_, poke_manholes) in index.items()
@@ -1523,6 +1567,7 @@ def main() -> int:
                 seo_desc=POKEMON_SEO_DESCRIPTIONS.get(slug, "") if lang == "ja" else "",
                 co_featured=co_featured_map.get(slug, []),
                 hero_manhole_id=hero_ids.get(slug, ""),
+                plush_query=plush_links.get(slug, "") if lang == "ja" else "",
             )
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             generated += 1
