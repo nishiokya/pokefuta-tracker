@@ -332,9 +332,12 @@ jobs:
           # KML は map.html のフッタからリンクしている配布物なので、
           # 失敗を握りつぶすと 404 のままデプロイが成功してしまう
           python3 -m unittest apps.scraper.test_export_kml
+          # 撮影者名・ひとことは公開している latest-manhole-photos.json と同じ範囲で、配布物にだけ入れる
+          # （コミットされる docs/pokefuta.kml には入れない）
           python3 apps/scraper/export_kml.py \
             --input docs/pokefuta.ndjson --output dist/pokefuta.kml \
-            --icon-output-dir dist/manhole/kml-icons
+            --icon-output-dir dist/manhole/kml-icons \
+            --photos docs/latest-manhole-photos.json --photo-credit
           cp docs/gmanhole.ndjson dist/gmanhole.ndjson || true
           cp docs/character_manholes.ndjson dist/character_manholes.ndjson
           cp docs/design_manholes.ndjson dist/design_manholes.ndjson
