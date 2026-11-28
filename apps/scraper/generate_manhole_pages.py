@@ -1662,11 +1662,11 @@ def generate_html(
 
     {provisional_html}
 
-    {gallery_html}
+    {location_html}
 
     <!-- adsense:manhole -->
 
-    {location_html}
+    {gallery_html}
 
     {first_travel_html}
 

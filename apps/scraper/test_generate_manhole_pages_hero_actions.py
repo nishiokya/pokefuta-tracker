@@ -41,7 +41,8 @@ class HeroActionsTests(unittest.TestCase):
             same_pokemon_total=8,
             nearby_count=4,
         )
-        cls.hero = cls.html[cls.html.index('<div class="hero-card">'):cls.html.index("<!-- adsense:manhole -->")]
+        # ヒーローの直後は設置場所（2026-11-28 に みんなの写真・広告 より前へ移した）
+        cls.hero = cls.html[cls.html.index('<div class="hero-card">'):cls.html.index("<section class='location-section")]
 
     def test_directions_is_the_first_hero_action_and_photo_link_follows(self) -> None:
         actions = self.hero[self.hero.index('<div class="hero-actions">'):]
