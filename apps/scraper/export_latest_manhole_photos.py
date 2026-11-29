@@ -482,9 +482,24 @@ def build_tagged_payload(
         "features": features,
         "plush_pokemon": {
             "total": len(ordered_named),
-            "photos": [to_tagged_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
+            "photos": [to_named_plush_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
         },
     }
+
+
+# ポケモンのページは訪問のひとことと投稿者を表示しないので、名前付きの写真の項目には載せない。
+# ひとことは非公開に戻しても公開の Git 履歴に残るため、リポジトリにコミットしない（AGENTS.md、Codex の指摘）
+NAMED_PLUSH_OMIT_KEYS = ("comment", "poster_name", "poster_public_id")
+
+
+def to_named_plush_entry(
+    photo: dict[str, Any],
+    user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+) -> dict[str, Any]:
+    entry = to_tagged_entry(photo, user_info_by_auth_uid)
+    for key in NAMED_PLUSH_OMIT_KEYS:
+        entry.pop(key, None)
+    return entry
 
 
 def supabase_get(

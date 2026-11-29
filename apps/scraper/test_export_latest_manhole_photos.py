@@ -552,7 +552,7 @@ class TaggedPhotosTest(unittest.TestCase):
 
     def test_named_photos_are_kept_beyond_the_plush_limit(self, *_mocks):
         named = {"plush_pokemon": ["ピカチュウ"], "plush_pokemon_src": "human"}
-        photos = [_tagged(f"n{i}", {**PLUSH_TAGS, **named}, created_at=f"2026-01-{i + 1:02d}T00:00:00Z") for i in range(3)]
+        photos = [_tagged(f"n{i}", {**PLUSH_TAGS, **named}, created_at=f"2026-01-{i + 1:02d}T00:00:00Z", comment="ひとこと") for i in range(3)]
         photos += [_tagged(f"u{i}", PLUSH_TAGS, created_at=f"2026-02-{i + 1:02d}T00:00:00Z") for i in range(3)]
         # 切り抜けない（plush_box 無し）が名前は付いている写真、非公開、風景
         no_clip = {k: v for k, v in PLUSH_TAGS.items() if k != "plush_box"}
@@ -567,6 +567,10 @@ class TaggedPhotosTest(unittest.TestCase):
         # 名前付きは上限の外でも全部。投稿の新しい順
         self.assertEqual([p["id"] for p in tagged["plush_pokemon"]["photos"]], ["land", "noclip", "n2", "n1", "n0"])
         self.assertEqual(tagged["plush_pokemon"]["total"], 5)
+        # ひとこと・投稿者は名前付きの項目に載せない（リポジトリにコミットしない）
+        for entry in tagged["plush_pokemon"]["photos"]:
+            for key in ("comment", "poster_name", "poster_public_id"):
+                self.assertNotIn(key, entry)
 
     def test_plush_pokemon_key_is_present_and_empty_without_names(self, *_mocks):
         _, tagged, _ = self._build([_tagged("abc", PLUSH_TAGS)])
