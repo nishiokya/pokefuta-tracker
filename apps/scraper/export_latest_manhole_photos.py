@@ -42,7 +42,12 @@ DEFAULT_TAGGED_LIMIT = 300
 TAGGED_AI_TAG_KEYS = (
     "plush", "plush_score", "plush_box", "snow", "lid", "crop", "lid_fits",
     "scene", "night", "person", "autumn", "feet",
+    "plush_pokemon", "plush_pokemon_src",
 )
+# plush_pokemon（k11 の採点 quality_score/0.13.0 が書く、ぬいぐるみのポケモンの日本語名）の形
+PLUSH_POKEMON_MAX_NAMES = 3
+PLUSH_POKEMON_MAX_NAME_LENGTH = 20
+PLUSH_POKEMON_SOURCES = ("human", "model")
 
 
 def require_env(name: str) -> str:
@@ -345,6 +350,26 @@ def has_plush_clip(photo: dict[str, Any]) -> bool:
     return bool(_unit_box(tags.get("lid")) and _unit_box(tags.get("plush_box")) and _unit_box(tags.get("crop")))
 
 
+def valid_plush_pokemon(tags: Any) -> Optional[tuple[list[str], str]]:
+    """(ポケモン名の配列, 判定元) 。plush_pokemon と plush_pokemon_src が対で正しい形のときだけ。
+
+    配列は文字列 1〜3件（各 1〜20 文字）、判定元は human か model。どちらかが欠ける・崩れているときは None
+    （両方とも載せない。判定元の分からない名前をページに出さないため）。
+    """
+    if not isinstance(tags, dict):
+        return None
+    names = tags.get("plush_pokemon")
+    src = tags.get("plush_pokemon_src")
+    if src not in PLUSH_POKEMON_SOURCES or not isinstance(names, list):
+        return None
+    if not 1 <= len(names) <= PLUSH_POKEMON_MAX_NAMES:
+        return None
+    for name in names:
+        if not isinstance(name, str) or not name.strip() or len(name) > PLUSH_POKEMON_MAX_NAME_LENGTH:
+            return None
+    return [name for name in names], src
+
+
 def tagged_features_of(photo: dict[str, Any]) -> list[str]:
     """この写真が入る特集（公開の訪問の写真だけ）。ぬいぐるみは切り抜けるものだけ（写真館の /photos/plush と同じ）。"""
     if not normalize_visit(photo.get("visit")).get("is_public"):
@@ -360,7 +385,22 @@ def tagged_features_of(photo: dict[str, Any]) -> list[str]:
 
 def _tagged_ai_tags(photo: dict[str, Any]) -> dict[str, Any]:
     tags = _ai_tags(photo)
-    return {key: tags[key] for key in TAGGED_AI_TAG_KEYS if key in tags}
+    result = {
+        key: tags[key] for key in TAGGED_AI_TAG_KEYS
+        if key in tags and key not in ("plush_pokemon", "plush_pokemon_src")
+    }
+    plush_pokemon = valid_plush_pokemon(tags)
+    if plush_pokemon:
+        result["plush_pokemon"], result["plush_pokemon_src"] = plush_pokemon
+    return result
+
+
+def is_plush_pokemon_photo(photo: dict[str, Any]) -> bool:
+    """ポケモンのページ「ぬいぐるみと旅したポケふた」に使える写真（公開の訪問で、plush_pokemon が正しい形）。"""
+    return bool(
+        normalize_visit(photo.get("visit")).get("is_public")
+        and valid_plush_pokemon(_ai_tags(photo))
+    )
 
 
 def to_tagged_entry(
@@ -422,6 +462,7 @@ def build_tagged_payload(
     user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
     generated_at: str,
     limit: int,
+    plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
 ) -> dict[str, Any]:
     features = {}
     for feature in TAGGED_FEATURES:
@@ -431,11 +472,18 @@ def build_tagged_payload(
             "total": len(ordered),
             "photos": [to_tagged_entry(photo, user_info_by_auth_uid) for photo in ordered[:limit]],
         }
+    # ポケモンのページ用。ぬいぐるみのポケモン名が付いた写真は features.plush の上限（limit）の外でも全部入れる
+    # （features.plush に混ぜると /gallery/plush/ の枚数・上限の注記が変わるので別のキー）。投稿の新しい順
+    ordered_named = order_tagged("plush", plush_pokemon_photos or [])
     return {
         "success": True,
         "generated_at": generated_at,
         "limit": limit,
         "features": features,
+        "plush_pokemon": {
+            "total": len(ordered_named),
+            "photos": [to_tagged_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
+        },
     }
 
 
@@ -690,6 +738,7 @@ def build_payloads(
     photos_by_manhole_id: dict[int, list[dict[str, Any]]] = {}
     photo_user_ids: set[str] = set()
     tagged_photos: dict[str, list[dict[str, Any]]] = {feature: [] for feature in TAGGED_FEATURES}
+    plush_pokemon_photos: list[dict[str, Any]] = []
 
     for photo in iter_photos(include_private=include_private, batch_size=batch_size, timeout=timeout):
         visit = normalize_visit(photo.get("visit"))
@@ -697,10 +746,13 @@ def build_payloads(
         features = tagged_features_of(photo)
         for feature in features:
             tagged_photos[feature].append(photo)
+        named = is_plush_pokemon_photo(photo)
+        if named:
+            plush_pokemon_photos.append(photo)
         # 防御的にここでも除外。手動代表指定やフォールバックで風景を採用しない。
         # 風景の閲覧は写真館の既存ギャラリーが担当する（特集にだけ入る）。
         if photo.get("is_landscape") is True:
-            if features and isinstance(user_id, str):
+            if (features or named) and isinstance(user_id, str):
                 photo_user_ids.add(user_id)
             continue
         if isinstance(user_id, str):
@@ -742,7 +794,9 @@ def build_payloads(
     )
 
     generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
-    tagged = build_tagged_payload(tagged_photos, user_info_by_auth_uid, generated_at, tagged_limit)
+    tagged = build_tagged_payload(
+        tagged_photos, user_info_by_auth_uid, generated_at, tagged_limit, plush_pokemon_photos,
+    )
     return {
         "generated_at": generated_at,
         "source": "pokefuta photo table",

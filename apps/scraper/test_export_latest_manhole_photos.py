@@ -516,6 +516,62 @@ class TaggedPhotosTest(unittest.TestCase):
         self.assertIsNone(entry["comment"])
         self.assertEqual(entry["plush_score"], 0.0)
 
+    def test_valid_plush_pokemon_shapes(self, *_mocks):
+        ok = export.valid_plush_pokemon
+        self.assertEqual(ok({"plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "human"}), (["フシギダネ"], "human"))
+        self.assertEqual(ok({"plush_pokemon": ["a", "b", "c"], "plush_pokemon_src": "model"}), (["a", "b", "c"], "model"))
+        for bad in (
+            {"plush_pokemon": ["フシギダネ"]},  # 対でない
+            {"plush_pokemon_src": "human"},
+            {"plush_pokemon": ["a"], "plush_pokemon_src": "robot"},
+            {"plush_pokemon": [], "plush_pokemon_src": "human"},
+            {"plush_pokemon": ["a", "b", "c", "d"], "plush_pokemon_src": "human"},
+            {"plush_pokemon": ["x" * 21], "plush_pokemon_src": "human"},
+            {"plush_pokemon": [""], "plush_pokemon_src": "human"},
+            {"plush_pokemon": [" "], "plush_pokemon_src": "human"},
+            {"plush_pokemon": [1], "plush_pokemon_src": "human"},
+            {"plush_pokemon": "フシギダネ", "plush_pokemon_src": "human"},
+        ):
+            with self.subTest(bad=bad):
+                self.assertIsNone(ok(bad))
+        self.assertIsNone(ok(None))
+
+    def test_invalid_plush_pokemon_is_dropped_from_entries_as_a_pair(self, *_mocks):
+        _, tagged, _ = self._build([
+            _tagged("good", {**PLUSH_TAGS, "plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "model"}),
+            _tagged("bad-src", {**PLUSH_TAGS, "plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "x"}),
+            _tagged("unpaired", {**PLUSH_TAGS, "plush_pokemon": ["フシギダネ"]}),
+        ])
+        by_id = {p["id"]: p["ai_tags"] for p in tagged["features"]["plush"]["photos"]}
+        self.assertEqual(by_id["good"]["plush_pokemon"], ["フシギダネ"])
+        self.assertEqual(by_id["good"]["plush_pokemon_src"], "model")
+        for photo_id in ("bad-src", "unpaired"):
+            self.assertNotIn("plush_pokemon", by_id[photo_id])
+            self.assertNotIn("plush_pokemon_src", by_id[photo_id])
+        self.assertEqual([p["id"] for p in tagged["plush_pokemon"]["photos"]], ["good"])
+
+    def test_named_photos_are_kept_beyond_the_plush_limit(self, *_mocks):
+        named = {"plush_pokemon": ["ピカチュウ"], "plush_pokemon_src": "human"}
+        photos = [_tagged(f"n{i}", {**PLUSH_TAGS, **named}, created_at=f"2026-01-{i + 1:02d}T00:00:00Z") for i in range(3)]
+        photos += [_tagged(f"u{i}", PLUSH_TAGS, created_at=f"2026-02-{i + 1:02d}T00:00:00Z") for i in range(3)]
+        # 切り抜けない（plush_box 無し）が名前は付いている写真、非公開、風景
+        no_clip = {k: v for k, v in PLUSH_TAGS.items() if k != "plush_box"}
+        photos.append(_tagged("noclip", {**no_clip, **named}, created_at="2026-03-01T00:00:00Z"))
+        photos.append(_tagged("private", {**PLUSH_TAGS, **named}, is_public=False))
+        photos.append(_tagged("land", {**PLUSH_TAGS, **named}, is_landscape=True, created_at="2026-03-02T00:00:00Z"))
+        _, tagged, _ = self._build(photos, limit=2)
+        plush = tagged["features"]["plush"]
+        # 既存の features.plush は今まで通り上限で切れる（/gallery/plush/ の枚数・注記が変わらない）
+        self.assertEqual(plush["total"], 7)
+        self.assertEqual(len(plush["photos"]), 2)
+        # 名前付きは上限の外でも全部。投稿の新しい順
+        self.assertEqual([p["id"] for p in tagged["plush_pokemon"]["photos"]], ["land", "noclip", "n2", "n1", "n0"])
+        self.assertEqual(tagged["plush_pokemon"]["total"], 5)
+
+    def test_plush_pokemon_key_is_present_and_empty_without_names(self, *_mocks):
+        _, tagged, _ = self._build([_tagged("abc", PLUSH_TAGS)])
+        self.assertEqual(tagged["plush_pokemon"], {"total": 0, "photos": []})
+
     def test_latest_payload_is_unchanged_by_tagged_photos(self, *_mocks):
         photos = [_tagged("abc", PLUSH_TAGS)]
         with mock.patch.object(export, "iter_photos", return_value=iter([dict(p) for p in photos])), \

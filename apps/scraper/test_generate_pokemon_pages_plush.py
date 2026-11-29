@@ -10,8 +10,11 @@ from apps.scraper.generate_pokemon_pages import (
     LANG_CONFIGS,
     LP_STRINGS,
     PLUSH_LINKS_JSON,
+    PLUSH_PHOTO_LIMIT,
     generate_html,
     load_plush_links,
+    load_plush_photos,
+    load_pokemon_metadata,
 )
 
 MANHOLES = [{"id": "42", "prefecture": "香川県", "city": "高松", "title": "香川県/高松", "pokemons": ["ヤドン"]}]
@@ -69,6 +72,123 @@ class PlushLinksDatasetTests(unittest.TestCase):
             path.write_text(json.dumps({"links": {"pikachu": " ", "eevee": "ポケモン イーブイ ぬいぐるみ"}}), encoding="utf-8")
             self.assertEqual(load_plush_links(path), {"eevee": "ポケモン イーブイ ぬいぐるみ"})
         self.assertTrue(PLUSH_LINKS_JSON.name.endswith(".json"))
+
+
+LID = [0.1, 0.1, 0.5, 0.5]
+TAGS = {"plush": True, "plush_box": [0.5, 0.5, 0.9, 0.9], "lid": LID, "crop": [0.0, 0.0, 0.75, 1.0]}
+
+
+def _photo(photo_id, names, created="2026-11-01T00:00:00Z", manhole_id=42, src="model", tags=TAGS):
+    return {
+        "id": photo_id, "manhole_id": manhole_id, "created_at": created, "shot_at": created,
+        "poster_name": "投稿者A", "poster_public_id": "pub-1",
+        "ai_tags": {**tags, "plush_pokemon": names, "plush_pokemon_src": src},
+    }
+
+
+def _photos_html(photos, lang="ja", plush_query="") -> str:
+    return generate_html(
+        slug="slowpoke", pokemon=SLOWPOKE, manholes=MANHOLES, related=[], taxonomy_related={},
+        image_dir=Path("/nonexistent"), lang=lang, lang_config=LANG_CONFIGS[lang], strings=LP_STRINGS[lang],
+        translate_pref=lambda pref: pref, plush_query=plush_query,
+        plush_photos=photos, manholes_by_id={"42": MANHOLES[0]},
+    )
+
+
+class PlushPhotosSectionTests(unittest.TestCase):
+    def test_no_photos_no_section(self):
+        for lang in LANG_CONFIGS:
+            html = _photos_html([], lang=lang)
+            self.assertNotIn("plush-photos", html)
+            self.assertNotIn("plush-photo-card", html)
+
+    def test_section_in_every_language_with_heading_and_card(self):
+        for lang in LANG_CONFIGS:
+            with self.subTest(lang=lang):
+                html = _photos_html([_photo("p1", ["ヤドン"])], lang=lang)
+                self.assertIn("<section class='section-card plush-photos'>", html)
+                self.assertEqual(html.count("plush-photo-card'"), 1)
+                self.assertIn("https://pokefuta.com/api/photo/p1?size=small", html)
+                self.assertIn("href='/manholes/42/'", html)
+                self.assertIn("click_pokemon_plush_photo", html)
+                self.assertIn('loading="lazy"', html)
+                for part in LP_STRINGS[lang]["plush_photos_heading"].split("{name}"):
+                    self.assertIn(part, html)
+        self.assertIn("ヤドンのぬいぐるみと旅したポケふた", _photos_html([_photo("p1", ["ヤドン"])]))
+        self.assertIn("Poké Lids visited with a Slowpoke plush", _photos_html([_photo("p1", ["ヤドン"])], lang="en"))
+
+    def test_human_and_model_both_shown_and_no_poster_leak(self):
+        html = _photos_html([_photo("a", ["ヤドン"], src="human"), _photo("b", ["ヤドン"], src="model")])
+        self.assertEqual(html.count("plush-photo-card'"), 2)
+        for leak in ("投稿者A", "pub-1", "plush_pokemon_src"):
+            self.assertNotIn(leak, html)
+
+    def test_caps_at_limit_and_links_to_gallery(self):
+        photos = [_photo(f"p{i:02d}", ["ヤドン"], created=f"2026-11-{i + 1:02d}T00:00:00Z") for i in range(PLUSH_PHOTO_LIMIT + 3)]
+        html = _photos_html(photos)
+        self.assertEqual(html.count("plush-photo-card'"), PLUSH_PHOTO_LIMIT)
+        self.assertIn("href='/gallery/plush/'", html)
+        self.assertNotIn("click_pokemon_plush_more", _photos_html(photos[:PLUSH_PHOTO_LIMIT]))
+
+    def test_rakuten_link_comes_right_after_the_section(self):
+        html = _photos_html([_photo("p1", ["ヤドン"])], plush_query="ポケモン ヤドン ぬいぐるみ")
+        self.assertLess(html.index("plush-photos'"), html.index('<aside class="rakuten-affiliate"'))
+        # 段が無いページは今まで通りリンクだけ
+        self.assertIn("rakuten-affiliate", _photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ"))
+
+    def test_unknown_manhole_still_renders_without_link(self):
+        html = _photos_html([_photo("p1", ["ヤドン"], manhole_id=9999)])
+        self.assertIn("plush-photo-card'", html)
+        self.assertNotIn("/manholes/9999/", html)
+
+
+class LoadPlushPhotosTests(unittest.TestCase):
+    META = [
+        {"slug": "vulpix", "form": None, "names": {"ja": "ロコン"}},
+        {"slug": "vulpix-alola", "form": "alola", "names": {"ja": "ロコン"}},
+        {"slug": "pikachu", "form": None, "names": {"ja": "ピカチュウ"}},
+        {"slug": "gombe", "form": None, "names": {"ja": "ゴンベ"}},
+    ]
+
+    def _load(self, photos):
+        with tempfile.TemporaryDirectory() as tmp:
+            meta = Path(tmp) / "m.json"
+            meta.write_text(json.dumps(self.META, ensure_ascii=False), encoding="utf-8")
+            tagged = Path(tmp) / "t.json"
+            tagged.write_text(json.dumps({"plush_pokemon": {"photos": photos}}, ensure_ascii=False), encoding="utf-8")
+            return load_plush_photos(tagged, load_pokemon_metadata(meta))
+
+    def test_name_match_newest_first_and_multiple_pokemon(self):
+        got = self._load([
+            _photo("old", ["ピカチュウ"], created="2026-01-01T00:00:00Z"),
+            _photo("new", ["ピカチュウ", "ゴンベ"], created="2026-02-01T00:00:00Z"),
+            _photo("none", ["ミュウ"]),
+        ])
+        self.assertEqual([p["id"] for p in got["pikachu"]], ["new", "old"])
+        self.assertEqual([p["id"] for p in got["gombe"]], ["new"])
+        self.assertNotIn("mew", got)
+
+    def test_form_photos_go_to_the_base_form_page_only(self):
+        got = self._load([_photo("a", ["ロコン"])])
+        self.assertEqual([p["id"] for p in got["vulpix"]], ["a"])
+        self.assertNotIn("vulpix-alola", got)
+
+    def test_hiragana_variant_matches(self):
+        got = self._load([_photo("a", ["ゴンべ"])])
+        self.assertEqual([p["id"] for p in got["gombe"]], ["a"])
+
+    def test_bad_entries_and_missing_file_are_ignored(self):
+        bad = _photo("x", ["ピカチュウ"], src="robot")
+        got = self._load([bad, {"id": 3}, "junk", _photo("ok", ["ピカチュウ"])])
+        self.assertEqual([p["id"] for p in got["pikachu"]], ["ok"])
+        self.assertEqual(load_plush_photos(Path("/nonexistent.json"), {}), {})
+
+
+class PlushStringsParityTests(unittest.TestCase):
+    def test_every_language_has_the_plush_photo_strings(self):
+        for lang, strings in LP_STRINGS.items():
+            for key in ("plush_photos_heading", "plush_photos_more", "plush_photo_alt", "plush_photos_note"):
+                self.assertTrue(strings.get(key), f"{lang}:{key}")
 
 
 if __name__ == "__main__":
