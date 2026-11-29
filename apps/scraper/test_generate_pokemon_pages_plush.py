@@ -136,6 +136,12 @@ class PlushPhotosSectionTests(unittest.TestCase):
         # 段が無いページは今まで通りリンクだけ
         self.assertIn("rakuten-affiliate", _photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ"))
 
+    def test_date_is_jst(self):
+        # UTC 16:00 は日本では翌日。ギャラリー（format_date_jst）と同じ日付にする
+        html = _photos_html([_photo("p1", ["ヤドン"], created="2026-11-28T16:00:00Z")])
+        self.assertIn("<time datetime='2026-11-29'>2026-11-29</time>", html)
+        self.assertNotIn("2026-11-28", html)
+
     def test_unknown_manhole_still_renders_without_link(self):
         html = _photos_html([_photo("p1", ["ヤドン"], manhole_id=9999)])
         self.assertIn("plush-photo-card'", html)

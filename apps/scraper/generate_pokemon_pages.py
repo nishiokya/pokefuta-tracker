@@ -27,7 +27,7 @@ from display_names import compose_display_name, municipality_label  # noqa: E402
 from site_terms import format_count  # noqa: E402
 from site_names import og_site_name  # noqa: E402
 from manhole_tile_image import responsive_attrs  # noqa: E402
-from generate_gallery_pages import PHOTO_MEDIA_CSS, plush_media  # noqa: E402
+from generate_gallery_pages import PHOTO_MEDIA_CSS, format_date_jst, plush_media  # noqa: E402
 
 # ページ下のマンホール一覧の写真の表示幅（.manhole-list の CSS と合わせる）
 MANHOLE_LIST_IMG_SIZES = "(min-width: 640px) 280px, 46vw"
@@ -123,8 +123,9 @@ def plush_photos_html(
         alt = strings["plush_photo_alt"].format(place=place, name=display_name)
         # 先頭の画像（蓋の切り抜き）に alt、ぬいぐるみの切り抜きは装飾
         media = plush_media(photo, position + 99).replace('alt=""', f'alt="{escape(alt, {chr(34): "&quot;"})}"', 1)
-        date = str(photo.get("shot_at") or photo.get("created_at") or "")[:10]
-        time_html = f"<time datetime='{escape(date)}'>{escape(date)}</time>" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) else ""
+        # ギャラリーと同じく JST の年月日（UTC の先頭10文字だと日本の日付と1日ずれることがある）。全言語で ISO の形で出す
+        date, _ = format_date_jst(photo.get("shot_at") or photo.get("created_at"))
+        time_html = f"<time datetime='{escape(date)}'>{escape(date)}</time>" if date else ""
         link_open = (
             f"<a class='plush-photo-link' href='/manholes/{quote(mid)}/' "
             f"onclick=\"trackEvent('click_pokemon_plush_photo', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, manhole_id: '{escape(mid)}', position: {position}}})\">"
@@ -160,8 +161,8 @@ PLUSH_PHOTOS_CSS = PHOTO_MEDIA_CSS + """
     .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
       border-radius: 12px; background: #efe4cc; }
     .plush-photo-place { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.4; }
-    .plush-photo-link time { display: block; font-size: 12px; color: #888; }
-    .plush-photo-note { font-size: 12px; color: #888; margin: 10px 0 0; }
+    .plush-photo-link time { display: block; font-size: 12px; color: #666; }
+    .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
 """
 
 
