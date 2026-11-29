@@ -334,10 +334,12 @@ jobs:
           python3 -m unittest apps.scraper.test_export_kml
           # 撮影者名・ひとことは公開している latest-manhole-photos.json と同じ範囲で、配布物にだけ入れる
           # （コミットされる docs/pokefuta.kml には入れない）
+          # 口コミは原文でなく詳細ページと同じ旅情報チップ（駐車場など）だけ。ファイルが無い日はチップなしで作る
           python3 apps/scraper/export_kml.py \
             --input docs/pokefuta.ndjson --output dist/pokefuta.kml \
             --icon-output-dir dist/manhole/kml-icons \
-            --photos docs/latest-manhole-photos.json --photo-credit
+            --photos docs/latest-manhole-photos.json --photo-credit \
+            --reviews build/manhole-reviews.json
           cp docs/gmanhole.ndjson dist/gmanhole.ndjson || true
           cp docs/character_manholes.ndjson dist/character_manholes.ndjson
           cp docs/design_manholes.ndjson dist/design_manholes.ndjson

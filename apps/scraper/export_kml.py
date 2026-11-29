@@ -17,6 +17,8 @@ from display_names import landmark_label, municipality_label  # noqa: E402
 from manhole_records import google_maps_url, load_photos  # noqa: E402
 from photo_caption import format_display_name, format_photo_date  # noqa: E402
 from generate_pokemon_pages import _normalize_katakana  # noqa: E402
+from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
+from manhole_reviews import extract_tips, load_reviews  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as _load_pokemon_metadata_with_forms  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,6 +58,12 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--photo-credit", action="store_true",
         help="Include the photographer name and comment (deploy output only)",
+    )
+    # 訪れた人のひとこと（build/manhole-reviews.json、pages-deploy.yml が artifact から置く）。
+    # 吹き出しには原文でなく、詳細ページと同じ旅情報チップ（駐車場など・件数と年月つき）だけを出す
+    parser.add_argument(
+        "--reviews", type=Path,
+        help="Visitor reviews snapshot; adds travel-info chips (parking etc.) to the balloon",
     )
     parser.add_argument(
         "--pokemon-metadata", type=Path, default=ROOT / "docs" / "pokemon_metadata.json",
@@ -133,7 +141,9 @@ def _pokemon_line(name: str, meta: Dict[str, Dict[str, Any]]) -> str:
 
 def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
                              photo: Optional[Dict[str, Any]] = None,
-                             pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+                             pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None,
+                             coord_fixed: Optional[bool] = None,
+                             tips: Optional[List[Dict[str, Any]]] = None) -> str:
     """吹き出しの中身。図鑑の詳細ページ（/manholes/{id}/）と同じ情報を、文字だけで読める形にする。
 
     Google マイマップは説明の HTML をほぼすべて外し、<br> を改行に、<a> を「文字 (URL)」に変える
@@ -179,9 +189,21 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
     place.append(address or f"{record.get('prefecture') or ''}{record.get('city') or ''}")
     if record.get("installed") is not False and record.get("installation_note"):
         place.append(f"⚠️ {record['installation_note']}")
+    # 公式の座標を写真の撮影位置で上書きした蓋（dataset/pokefuta_coord_overrides.json）。
+    # 詳細ページの「地図の位置」と同じ判定・同じ文言。上書き前のデータ（座標が公式のまま）なら出ない
+    if coord_fixed if coord_fixed is not None else coord_fixed_by_photos(record):
+        place.append("📍 公式の位置が実際の場所とずれていたため、地図と経路案内の位置は投稿された写真の撮影位置で直しています")
     place = [x for x in place if x]
     if place:
         blocks.append(["【設置場所】"] + place)
+
+    # 詳細ページの「口コミから」と同じチップ。駐車場の有無は現地へ行く前に知りたいので、リンクより上。
+    # 設置前の蓋は詳細ページと同じく出さない
+    if tips and record.get("installed") is not False:
+        blocks.append(["【口コミから】"] + [
+            f"{t['label']}（口コミ{int(t['count'])}件" + (f"・{t['latest'].replace('-', '/')}" if t.get("latest") else "") + "）"
+            for t in tips
+        ])
 
     links: List[str] = []
     maps = google_maps_url(record)
@@ -231,7 +253,8 @@ def _indent(elem: ET.Element, level: int = 0) -> None:
 def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_name: str,
               image_dir: Path = IMAGE_DIR, icon_output_dir: Optional[Path] = None,
               photos: Optional[Dict[str, Dict[str, Any]]] = None, photo_credit: bool = False,
-              pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> ET.ElementTree:
+              pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None,
+              reviews: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> ET.ElementTree:
     kml = ET.Element(f"{{{KML_NS}}}kml")
     document = ET.SubElement(kml, f"{{{KML_NS}}}Document")
     name_elem = ET.SubElement(document, f"{{{KML_NS}}}name")
@@ -266,6 +289,7 @@ def build_kml(records: List[Dict[str, Any]], *, include_deleted: bool, document_
         description = ET.SubElement(placemark, f"{{{KML_NS}}}description")
         description.text = _format_rich_description(
             record, photo_url=photo_url, photo=(photos or {}).get(mid) if photo_credit else None, pokemon_meta=pokemon_meta,
+            tips=extract_tips((reviews or {}).get(mid) or []),
         )
 
         # 表の列（マイマップのデータ表・Google Earth の属性）と、マイマップの写真欄（gx_media_links）
@@ -336,7 +360,8 @@ def main() -> None:
     tree = build_kml(records, include_deleted=args.include_deleted, document_name=args.document_name,
                      icon_output_dir=args.icon_output_dir, photos=load_photos(args.photos),
                      photo_credit=args.photo_credit,
-                     pokemon_meta=load_pokemon_metadata(args.pokemon_metadata))
+                     pokemon_meta=load_pokemon_metadata(args.pokemon_metadata),
+                     reviews=load_reviews(args.reviews) if args.reviews else None)
     tree.write(output_path, encoding="utf-8", xml_declaration=True)
     print(f"Wrote {output_path}")
 
