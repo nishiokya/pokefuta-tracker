@@ -19,6 +19,7 @@ assert SPEC.loader
 SPEC.loader.exec_module(MODULE)
 
 NS = {"kml": MODULE.KML_NS}
+import coord_overrides as MODULE_COORD  # noqa: E402
 
 
 def record(**overrides):
@@ -128,6 +129,23 @@ class RichDescriptionTest(unittest.TestCase):
         self.assertIn("【登場ポケモン】<br>シャワーズ（Vaporeon・みず・第1世代）", desc)
         self.assertIn("【設置場所】<br>", desc)
         self.assertIn("【設置場所】<br>吟松付近の歩道<br>鹿児島県指宿市湊1丁目1-1", desc)
+
+    def test_coord_fixed_note(self) -> None:
+        # 位置を直した蓋だけ、【設置場所】の中に注意を出す（詳細ページの「地図の位置」と同じ）
+        note = "📍 公式の位置が実際の場所とずれていたため"
+        fixed = self._desc(record(), coord_fixed=True)
+        self.assertIn(note, fixed)
+        self.assertLess(fixed.index("【設置場所】"), fixed.index(note))
+        self.assertLess(fixed.index(note), fixed.index("▶ 経路案内"))
+        self.assertNotIn(note, self._desc(record(), coord_fixed=False))
+
+    def test_coord_fixed_note_follows_overrides_file(self) -> None:
+        # 既定は coord_overrides.is_applied：上書きの座標と同じときだけ（公式の座標のままなら出さない）
+        overrides = {"64": {"lat": 44.176286, "lng": 142.392808}}
+        with unittest.mock.patch.object(MODULE, "coord_fixed_by_photos",
+                                        lambda r: MODULE_COORD.is_applied(r, overrides)):
+            self.assertIn("📍", self._desc(record(id="64", lat=44.176286, lng=142.392808)))
+            self.assertNotIn("📍", self._desc(record(id="64", lat=44.175974, lng=142.392417)))
 
     def test_blocks_are_ordered_by_importance(self) -> None:
         # 現地で使う順：設置場所 → 経路案内 → 詳細 → 登場ポケモン → 称号（いちばん下）

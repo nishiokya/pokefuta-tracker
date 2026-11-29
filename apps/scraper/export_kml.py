@@ -17,6 +17,7 @@ from display_names import landmark_label, municipality_label  # noqa: E402
 from manhole_records import google_maps_url, load_photos  # noqa: E402
 from photo_caption import format_display_name, format_photo_date  # noqa: E402
 from generate_pokemon_pages import _normalize_katakana  # noqa: E402
+from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as _load_pokemon_metadata_with_forms  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -133,7 +134,8 @@ def _pokemon_line(name: str, meta: Dict[str, Dict[str, Any]]) -> str:
 
 def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
                              photo: Optional[Dict[str, Any]] = None,
-                             pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None) -> str:
+                             pokemon_meta: Optional[Dict[str, Dict[str, Any]]] = None,
+                             coord_fixed: Optional[bool] = None) -> str:
     """吹き出しの中身。図鑑の詳細ページ（/manholes/{id}/）と同じ情報を、文字だけで読める形にする。
 
     Google マイマップは説明の HTML をほぼすべて外し、<br> を改行に、<a> を「文字 (URL)」に変える
@@ -179,6 +181,10 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
     place.append(address or f"{record.get('prefecture') or ''}{record.get('city') or ''}")
     if record.get("installed") is not False and record.get("installation_note"):
         place.append(f"⚠️ {record['installation_note']}")
+    # 公式の座標を写真の撮影位置で上書きした蓋（dataset/pokefuta_coord_overrides.json）。
+    # 詳細ページの「地図の位置」と同じ判定・同じ文言。上書き前のデータ（座標が公式のまま）なら出ない
+    if coord_fixed if coord_fixed is not None else coord_fixed_by_photos(record):
+        place.append("📍 公式の位置が実際の場所とずれていたため、地図と経路案内の位置は投稿された写真の撮影位置で直しています")
     place = [x for x in place if x]
     if place:
         blocks.append(["【設置場所】"] + place)
