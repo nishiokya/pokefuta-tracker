@@ -139,6 +139,29 @@ class RichDescriptionTest(unittest.TestCase):
         self.assertLess(fixed.index(note), fixed.index("▶ 経路案内"))
         self.assertNotIn(note, self._desc(record(), coord_fixed=False))
 
+    def test_review_tips_block(self) -> None:
+        # 詳細ページと同じチップを、件数と年月つきで【設置場所】の下・経路案内の上に出す
+        tips = [{"key": "parking_yes", "label": "🅿️ 駐車場あり", "count": 3, "latest": "2026-11"}]
+        desc = self._desc(record(), tips=tips)
+        self.assertIn("🅿️ 駐車場あり（口コミ3件・2026/11）", desc)
+        order = ["【設置場所】", "【口コミから】", "▶ 経路案内"]
+        self.assertEqual(order, sorted(order, key=desc.index))
+        self.assertNotIn("【口コミから】", self._desc(record()))
+        self.assertNotIn("【口コミから】", self._desc(record(installed=False), tips=tips))
+
+    def test_build_kml_tips_from_reviews_without_comment_text(self) -> None:
+        # 原文や名前は出さず、チップだけ。reviews を渡さない（コミットされる KML）ときは出ない
+        rec = record(id="1")
+        reviews = {"1": [{"comment": "駐車場あります", "display_name": "誰か", "created_at": "2026-11-01T00:00:00Z"}]}
+        with_tips = ET.tostring(MODULE.build_kml([rec], include_deleted=False, document_name="t",
+                                                 image_dir=Path("/nonexistent"), reviews=reviews).getroot(), encoding="unicode")
+        self.assertIn("🅿️ 駐車場あり（口コミ1件", with_tips)
+        self.assertNotIn("駐車場あります", with_tips)
+        self.assertNotIn("誰か", with_tips)
+        without = ET.tostring(MODULE.build_kml([rec], include_deleted=False, document_name="t",
+                                               image_dir=Path("/nonexistent")).getroot(), encoding="unicode")
+        self.assertNotIn("【口コミから】", without)
+
     def test_coord_fixed_note_follows_overrides_file(self) -> None:
         # 既定は coord_overrides.is_applied：上書きの座標と同じときだけ（公式の座標のままなら出さない）
         overrides = {"64": {"lat": 44.176286, "lng": 142.392808}}
