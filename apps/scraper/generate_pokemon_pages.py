@@ -27,6 +27,7 @@ from display_names import compose_display_name, municipality_label  # noqa: E402
 from site_terms import format_count  # noqa: E402
 from site_names import og_site_name  # noqa: E402
 from manhole_tile_image import responsive_attrs  # noqa: E402
+from generate_gallery_pages import PHOTO_MEDIA_CSS, format_date_jst, plush_media  # noqa: E402
 
 # ページ下のマンホール一覧の写真の表示幅（.manhole-list の CSS と合わせる）
 MANHOLE_LIST_IMG_SIZES = "(min-width: 640px) 280px, 46vw"
@@ -59,6 +60,110 @@ def load_plush_links(path: Path = PLUSH_LINKS_JSON) -> dict[str, str]:
         for slug, query in links.items()
         if isinstance(query, str) and query.strip()
     }
+
+
+PLUSH_PHOTO_LIMIT = 12  # ポケモンのページに出す「ぬいぐるみと旅したポケふた」の最大枚数。超えたら /gallery/plush/ へ
+PLUSH_GALLERY_HREF = "/gallery/plush/"
+
+
+def load_plush_photos(
+    path: Path, metadata: dict[str, dict],
+) -> dict[str, list[dict]]:
+    """docs/api/tagged-photos.json の plush_pokemon.photos → ポケモンの slug ごとの写真（投稿の新しい順）。
+
+    ai_tags.plush_pokemon の日本語名を pokemon_metadata の names.ja で引く。load_pokemon_metadata は
+    同じ names.ja のフォーム違い（アローラ等）より通常フォームを優先するので、「ロコン」は vulpix にだけ付き、
+    vulpix-alola には出ない（「アローラロコン」と書かれていればそちら）。読めない・キーが無ければ空。
+    """
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        photos = payload["plush_pokemon"]["photos"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return {}
+    if not isinstance(photos, list):
+        return {}
+    by_slug: dict[str, list[dict]] = defaultdict(list)
+    for photo in photos:
+        tags = photo.get("ai_tags") if isinstance(photo, dict) else None
+        if not isinstance(photo, dict) or not isinstance(photo.get("id"), str) or not isinstance(tags, dict):
+            continue
+        names = tags.get("plush_pokemon")
+        if tags.get("plush_pokemon_src") not in ("human", "model") or not isinstance(names, list):
+            continue
+        seen: set[str] = set()
+        for name in names:
+            if not isinstance(name, str):
+                continue
+            pokemon = metadata.get(name.strip()) or metadata.get(_normalize_katakana(name.strip()))
+            slug = pokemon.get("slug") if pokemon else None
+            if slug and slug not in seen:
+                seen.add(slug)
+                by_slug[slug].append(photo)
+    for photos_of_slug in by_slug.values():
+        photos_of_slug.sort(key=lambda p: (str(p.get("created_at") or ""), p["id"]), reverse=True)
+    return dict(by_slug)
+
+
+def plush_photos_html(
+    photos: list[dict],
+    manholes_by_id: dict[str, dict],
+    display_name: str,
+    strings: dict,
+    slug_js: str,
+    place_of: Callable[[dict], str],
+) -> str:
+    """「{名前}のぬいぐるみと旅したポケふた」の段。写真が無ければ空。写真は蓋と本体を切り抜いた gallery と同じ見せ方。"""
+    if not photos:
+        return ""
+    cards = ""
+    for position, photo in enumerate(photos[:PLUSH_PHOTO_LIMIT], start=1):
+        mid = str(photo.get("manhole_id") or "").strip()
+        record = manholes_by_id.get(mid)
+        place = place_of(record) if record else strings["unknown_location"]
+        alt = strings["plush_photo_alt"].format(place=place, name=display_name)
+        # 先頭の画像（蓋の切り抜き）に alt、ぬいぐるみの切り抜きは装飾
+        media = plush_media(photo, position + 99).replace('alt=""', f'alt="{escape(alt, {chr(34): "&quot;"})}"', 1)
+        # ギャラリーと同じく JST の年月日（UTC の先頭10文字だと日本の日付と1日ずれることがある）。全言語で ISO の形で出す
+        date, _ = format_date_jst(photo.get("shot_at") or photo.get("created_at"))
+        time_html = f"<time datetime='{escape(date)}'>{escape(date)}</time>" if date else ""
+        link_open = (
+            f"<a class='plush-photo-link' href='/manholes/{quote(mid)}/' "
+            f"onclick=\"trackEvent('click_pokemon_plush_photo', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, manhole_id: '{escape(mid)}', position: {position}}})\">"
+            if record else "<span class='plush-photo-link'>"
+        )
+        link_close = "</a>" if record else "</span>"
+        cards += (
+            f"<li class='plush-photo-card'>{link_open}<span class='plush-photo-media'>{media}</span>"
+            f"<span class='plush-photo-place'>{escape(place)}</span>{time_html}{link_close}</li>"
+        )
+    more = ""
+    if len(photos) > PLUSH_PHOTO_LIMIT:
+        more = (
+            f"<a class='pref-map-link' href='{PLUSH_GALLERY_HREF}' "
+            f"onclick=\"trackEvent('click_pokemon_plush_more', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}}})\">"
+            f"{escape(strings['plush_photos_more'])}</a>"
+        )
+    return (
+        "<section class='section-card plush-photos'>"
+        f"<h2>{escape(strings['plush_photos_heading'].format(name=display_name))}</h2>"
+        f"<ul class='plush-photo-list'>{cards}</ul>"
+        f"<p class='plush-photo-note'>{escape(strings['plush_photos_note'])}</p>{more}"
+        "</section>"
+    )
+
+
+PLUSH_PHOTOS_CSS = PHOTO_MEDIA_CSS + """
+    .plush-photos h2 { font-size: 18px; margin-bottom: 12px; }
+    .plush-photo-list { list-style: none; padding: 0; margin: 0; display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 640px) { .plush-photo-list { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); } }
+    .plush-photo-link { display: block; color: inherit; text-decoration: none; }
+    .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
+      border-radius: 12px; background: #efe4cc; }
+    .plush-photo-place { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+    .plush-photo-link time { display: block; font-size: 12px; color: #666; }
+    .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
+"""
 
 
 def plush_link_html(display_name: str, query: str, slug_js: str) -> str:
@@ -203,6 +308,10 @@ LP_STRINGS: dict[str, dict[str, str]] = {
         "pref_map_link": "{pref}の地図で見る →",
         "pref_page_link": "{pref}のポケふたをもっと見る →",
         "related_heading": "関連するポケモン",
+        "plush_photos_heading": "{name}のぬいぐるみと旅したポケふた",
+        "plush_photos_more": "ぬいぐるみ特集をもっと見る →",
+        "plush_photo_alt": "{place}のポケふた（{name}のぬいぐるみと）",
+        "plush_photos_note": "ぬいぐるみの写真は AI が見つけています。まちがいもあります。",
         "same_type_heading": "同じタイプのポケモン",
         "same_generation_heading": "同じ世代のポケモン",
         "summary_link": "ポケふた統計・一覧ハブ",
@@ -229,6 +338,10 @@ LP_STRINGS: dict[str, dict[str, str]] = {
         "pref_map_link": "View {pref} on map →",
         "pref_page_link": "More Poké Lids in {pref} →",
         "related_heading": "Related Pokémon",
+        "plush_photos_heading": "Poké Lids visited with a {name} plush",
+        "plush_photos_more": "See more plush photos →",
+        "plush_photo_alt": "Poké Lid at {place} with a {name} plush",
+        "plush_photos_note": "Plush photos are picked out by AI, so mistakes can happen.",
         "same_type_heading": "Same Type",
         "same_generation_heading": "Same Generation",
         "summary_link": "Poké Lid Summary Hub",
@@ -258,6 +371,10 @@ LP_STRINGS: dict[str, dict[str, str]] = {
         "pref_map_link": "在地图上查看{pref} →",
         "pref_page_link": "查看更多{pref}的宝可梦井盖 →",
         "related_heading": "相关宝可梦",
+        "plush_photos_heading": "与{name}玩偶一起旅行的宝可梦井盖",
+        "plush_photos_more": "查看更多玩偶照片 →",
+        "plush_photo_alt": "{place}的宝可梦井盖（与{name}玩偶合影）",
+        "plush_photos_note": "玩偶照片由 AI 识别，可能有误。",
         "same_type_heading": "相同属性的宝可梦",
         "same_generation_heading": "相同世代的宝可梦",
         "summary_link": "宝可梦井盖统计中心",
@@ -284,6 +401,10 @@ LP_STRINGS: dict[str, dict[str, str]] = {
         "pref_map_link": "在地圖上查看{pref} →",
         "pref_page_link": "查看更多{pref}的寶可夢人孔蓋 →",
         "related_heading": "相關寶可夢",
+        "plush_photos_heading": "與{name}玩偶一起旅行的寶可夢人孔蓋",
+        "plush_photos_more": "查看更多玩偶照片 →",
+        "plush_photo_alt": "{place}的寶可夢人孔蓋（與{name}玩偶合照）",
+        "plush_photos_note": "玩偶照片由 AI 辨識，可能有誤。",
         "same_type_heading": "相同屬性的寶可夢",
         "same_generation_heading": "相同世代的寶可夢",
         "summary_link": "寶可夢人孔蓋統計中心",
@@ -310,6 +431,10 @@ LP_STRINGS: dict[str, dict[str, str]] = {
         "pref_map_link": "{pref} 지도로 보기 →",
         "pref_page_link": "{pref}의 포켓몬 맨홀 더 보기 →",
         "related_heading": "관련 포켓몬",
+        "plush_photos_heading": "{name} 인형과 함께 여행한 포케후타",
+        "plush_photos_more": "인형 사진 더 보기 →",
+        "plush_photo_alt": "{place}의 포케후타 ({name} 인형과 함께)",
+        "plush_photos_note": "인형 사진은 AI가 찾아내므로 틀릴 수 있습니다.",
         "same_type_heading": "같은 타입 포켓몬",
         "same_generation_heading": "같은 세대 포켓몬",
         "summary_link": "포케후타 통계 허브",
@@ -818,6 +943,8 @@ def generate_html(
     co_featured: list[tuple[str, dict]] | None = None,
     hero_manhole_id: str = "",
     plush_query: str = "",
+    plush_photos: list[dict] | None = None,
+    manholes_by_id: dict[str, dict] | None = None,
 ) -> str:
     """Return complete HTML for a Pokemon LP page.
 
@@ -1090,6 +1217,12 @@ def generate_html(
     # ぬいぐるみのリンク（広告）は日本語のページだけ。楽天ブックスは日本向けのため
     plush_html = plush_link_html(display_name, plush_query, slug_js) if plush_query and lang == "ja" else ""
     plush_css = rakuten.CSS if plush_html else ""
+    # ぬいぐるみと一緒に撮られた写真（全言語。写真がある日だけ）。楽天のリンクはこの段の直後
+    plush_photos_block = plush_photos_html(
+        plush_photos or [], manholes_by_id or {}, display_name, strings, slug_js, location_of,
+    )
+    if plush_photos_block:
+        plush_css = PLUSH_PHOTOS_CSS + plush_css
 
     return f"""<!doctype html>
 <html lang="{lang_config['html_lang']}">
@@ -1432,6 +1565,8 @@ def generate_html(
 
   {related_html}
 
+  {plush_photos_block}
+
   {plush_html}
 
   <a href="{escape(map_url)}" class="cta-map"
@@ -1464,6 +1599,10 @@ def main() -> int:
     parser.add_argument(
         "--photos", default="docs/latest-manhole-photos.json",
         help="今公開されている写真（ページの上の1枚は、ここに載っている写真から選ぶ）",
+    )
+    parser.add_argument(
+        "--tagged", default="docs/api/tagged-photos.json",
+        help="ぬいぐるみのポケモン名が付いた写真（plush_pokemon.photos）。ポケモンのページの「ぬいぐるみと旅したポケふた」",
     )
     parser.add_argument(
         "--representatives", default="dataset/pokemon_representatives.json",
@@ -1519,6 +1658,9 @@ def main() -> int:
         from generate_pokemon_index_page import load_representatives
     representatives = load_representatives(Path(args.representatives), metadata)
     plush_links = load_plush_links()
+    plush_photos = load_plush_photos(Path(args.tagged), metadata)
+    manholes_by_id = {str(m.get("id", "")).strip(): m for m in manholes}
+    logger.info(f"Plush photos: {sum(len(v) for v in plush_photos.values())} on {len(plush_photos)} pokemon")
     hero_ids = {
         slug: pick_hero_manhole(poke_manholes, representatives.get(slug, ""), photos, image_dir)
         for slug, (_, poke_manholes) in index.items()
@@ -1568,6 +1710,8 @@ def main() -> int:
                 co_featured=co_featured_map.get(slug, []),
                 hero_manhole_id=hero_ids.get(slug, ""),
                 plush_query=plush_links.get(slug, "") if lang == "ja" else "",
+                plush_photos=plush_photos.get(slug, []),
+                manholes_by_id=manholes_by_id,
             )
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             generated += 1
