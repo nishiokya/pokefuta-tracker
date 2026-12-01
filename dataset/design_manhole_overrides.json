@@ -539,14 +539,12 @@
     ]
   },
   "9c37fc61-338a-4537-a57c-ffcd8f254006": {
-    "tags": [
-      "initial-d"
-    ]
+    "canonical_ref": "character:shibukawa-initiald-7-yaseone",
+    "review_status": "matched"
   },
   "7eef180e-96e4-4fec-9ef0-32562d6d13f0": {
-    "tags": [
-      "initial-d"
-    ]
+    "canonical_ref": "character:shibukawa-initiald-1-station",
+    "review_status": "matched"
   },
   "d9ef2414-8171-4bae-b925-2ce1885518d3": {
     "tags": [
@@ -819,7 +817,8 @@
     "review_status": "reviewed_distinct"
   },
   "5f3ab57a-2996-4d6a-8b21-c70efa91754b": {
-    "review_status": "reviewed_distinct"
+    "canonical_ref": "character:shibukawa-initiald-3-bungaku",
+    "review_status": "matched"
   },
   "66a93890-31bd-4c0e-bfa2-11155d285acf": {
     "review_status": "reviewed_distinct"
@@ -851,5 +850,21 @@
   },
   "c5397b8a-64d2-4006-b6ad-a7283ca4d995": {
     "review_status": "reviewed_distinct"
+  },
+  "b289c51b-6037-4f18-9034-87e33939d3fb": {
+    "canonical_ref": "character:shibukawa-initiald-2-parking",
+    "review_status": "matched"
+  },
+  "e0bb8f08-d3f4-4751-8b26-f1f5a635d59c": {
+    "canonical_ref": "character:shibukawa-initiald-4-shrine",
+    "review_status": "matched"
+  },
+  "23055e6b-dc24-47d9-8087-b5029657b373": {
+    "canonical_ref": "character:shibukawa-initiald-5-ishidan",
+    "review_status": "matched"
+  },
+  "f41faa66-ba40-4f58-8000-4f17f60202cf": {
+    "canonical_ref": "character:shibukawa-initiald-6-alwin",
+    "review_status": "matched"
   }
 }
