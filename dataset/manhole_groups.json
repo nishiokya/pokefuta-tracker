@@ -86,7 +86,6 @@
   },
   {
     "slug": "baseball",
-    "lp_section": true,
     "label": "野球",
     "name": "野球のマンホール",
     "category": "sports",
@@ -200,12 +199,13 @@
   },
   {
     "slug": "initial-d",
-    "lp_section": true,
     "label": "頭文字D",
     "name": "頭文字D",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "頭文字D"
+    ]
   },
   {
     "slug": "glay",

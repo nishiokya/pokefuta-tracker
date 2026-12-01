@@ -60,6 +60,7 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "アイドルマスター SideM": {"marker_label": "ア", "marker_color": "#f97316"},
     "学園アイドルマスター": {"marker_label": "ア", "marker_color": "#f97316"},
     "シナモロール": {"marker_label": "シ", "marker_color": "#38bdf8"},
+    "頭文字D": {"marker_label": "頭", "marker_color": "#dc2626"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -135,6 +136,12 @@ WORKS: List[Dict[str, Any]] = [
         # 国土地理院の住所検索で座標化した手動データ。
         "source_type": "ndjson",
         "path": "dataset/shinagawa_cinnamoroll_manholes.ndjson",
+    },
+    {
+        # 渋川市の頭文字D マンホール（全7箇所。渋川市の公式サイトと関連マップPDFで確認）。
+        # 公式の座標が無いため、ポケふた写真館に投稿された蓋の写真の位置情報を使った手動データ。
+        "source_type": "ndjson",
+        "path": "dataset/shibukawa_initiald_manholes.ndjson",
     },
 ]
 

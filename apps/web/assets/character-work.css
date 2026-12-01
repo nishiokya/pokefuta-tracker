@@ -242,18 +242,6 @@
 .lp-gallery figcaption strong { font-size: 13.5px; line-height: 1.45; color: var(--cm-ink); }
 .lp-gallery-where { color: var(--cm-muted); }
 
-/* ── みんなの投稿から（一覧なしのグループ：野球・頭文字Dなど） ── */
-.lp-post-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin: 0; padding: 0; list-style: none; }
-.lp-post-group { display: grid; gap: 12px; align-content: start; padding: 20px; border: 1px solid var(--cm-line); border-radius: 18px; background: #fff; }
-.lp-post-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.lp-post-group h3 { margin: 0; font-size: 19px; font-weight: 900; line-height: 1.4; color: var(--cm-ink); }
-.lp-post-group-where { margin: 0; font-size: 12.5px; color: var(--cm-muted); overflow-wrap: anywhere; }
-.lp-post-group-where > span { display: inline-block; margin-right: 8px; font-size: 11px; font-weight: 800; color: #7d4320; }
-.lp-post-group-photos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.lp-post-group-photos a { display: block; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #efe8d8; }
-.lp-post-group-photos img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.lp-post-group .cm-btn { justify-self: start; }
-
 /* ── FAQ（両ページ共通） ── */
 .cm-faq { display: grid; gap: 0; border-top: 2px solid var(--cm-ink); }
 .cm-faq details { border-bottom: 1px solid var(--cm-line); }
@@ -363,7 +351,6 @@
   .cm-hero--lp { grid-template-columns: minmax(0, 1fr); grid-template-areas: "copy" "photos" "hub"; }
   .lp-hero-mosaic { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
   .lp-gallery { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lp-post-groups { grid-template-columns: minmax(0, 1fr); }
   .lp-intro { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .lp-regions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lp-place-grid { grid-template-columns: minmax(0, 1fr); }
