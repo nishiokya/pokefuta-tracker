@@ -4,8 +4,6 @@
 - catalog: 図鑑に設置場所の一覧がある作品（ガンダム・アイマスなど）。``works`` が設置場所データの
   ``work`` と対応し、設置場所に紐付いた投稿（canonical_ref）には自動でこのタグが付く。
 - open: 一覧が無いもの（野球など）。投稿に手でタグを付ける（design_manhole_overrides.json の ``tags``）。
-  ``lp_section: true`` を付けると、図鑑の character_manholes.html の「みんなの投稿から」に節が出る
-  （アニメ・キャラクターマンホールの枚数・作品数には入れない）。
 
 写真館は api/design_manhole_tags.json を読む。slug は写真館の URL に入るので英小文字・数字・ハイフンだけ。
 """
@@ -47,10 +45,6 @@ def validate_groups(raw: object) -> list[dict]:
             raise ValueError(f"group {slug}: works must be a list of strings")
         if group["kind"] == "catalog" and not works:
             raise ValueError(f"group {slug}: catalog group needs works")
-        # 図鑑 character_manholes.html の「みんなの投稿から」に出す印。一覧のある作品（catalog）は作品の節に出るので付けない
-        if "lp_section" in group and (not isinstance(group["lp_section"], bool)
-                                      or (group["lp_section"] and group["kind"] != "open")):
-            raise ValueError(f"group {slug}: lp_section must be a bool and only on open groups")
         for work in works:
             if work in works_owner:
                 raise ValueError(f"work {work!r} is in both {works_owner[work]} and {slug}")

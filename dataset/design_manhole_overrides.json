@@ -819,10 +819,7 @@
     "review_status": "reviewed_distinct"
   },
   "5f3ab57a-2996-4d6a-8b21-c70efa91754b": {
-    "review_status": "reviewed_distinct",
-    "tags": [
-      "initial-d"
-    ]
+    "review_status": "reviewed_distinct"
   },
   "66a93890-31bd-4c0e-bfa2-11155d285acf": {
     "review_status": "reviewed_distinct"
@@ -854,25 +851,5 @@
   },
   "c5397b8a-64d2-4006-b6ad-a7283ca4d995": {
     "review_status": "reviewed_distinct"
-  },
-  "f41faa66-ba40-4f58-8000-4f17f60202cf": {
-    "tags": [
-      "initial-d"
-    ]
-  },
-  "b289c51b-6037-4f18-9034-87e33939d3fb": {
-    "tags": [
-      "initial-d"
-    ]
-  },
-  "23055e6b-dc24-47d9-8087-b5029657b373": {
-    "tags": [
-      "initial-d"
-    ]
-  },
-  "e0bb8f08-d3f4-4751-8b26-f1f5a635d59c": {
-    "tags": [
-      "initial-d"
-    ]
   }
 }
