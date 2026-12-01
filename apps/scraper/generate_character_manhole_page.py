@@ -42,6 +42,7 @@ try:
         GUNDAM_WORK_QUERY, page_for_work,
     )
     from apps.scraper.prefectures import PREFECTURE_ORDER, PREFECTURE_SLUGS
+    from apps.scraper.manhole_groups import DEFAULT_GROUPS, expand_tags, load_groups
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
@@ -50,6 +51,7 @@ except ModuleNotFoundError as exc:
         GUNDAM_WORK_QUERY, page_for_work,
     )
     from prefectures import PREFECTURE_ORDER, PREFECTURE_SLUGS
+    from manhole_groups import DEFAULT_GROUPS, expand_tags, load_groups
 
 logging.basicConfig(level=logging.INFO, format="%(message)s")
 logger = logging.getLogger(__name__)
@@ -75,6 +77,9 @@ HERO_PHOTO_LIMIT = 8
 GALLERY_PHOTO_LIMIT = 12
 PHOTO_BOX = 300  # size=small は 300×400。枠は正方形で予約する
 UNLINKED_PHOTO_LABEL = "投稿されたデザインマンホール"
+POST_GROUP_PHOTO_LIMIT = 4
+POST_GROUP_PLACE_LIMIT = 3
+DESIGN_TAG_PAGE_URL = "https://pokefuta.com/design-manholes/tags/{slug}?from=data"
 PHOTO_HOST = "pokefuta.com"
 PHOTO_PATH_RE = re.compile(r"/api/design-manholes/[A-Za-z0-9-]+/photo")
 DESIGN_PAGE_PATH_RE = re.compile(r"/design-manholes/[A-Za-z0-9-]+")
@@ -437,6 +442,92 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
     return photos
 
 
+def build_post_groups(path: Path | None, groups: list[dict]) -> list[dict]:
+    """台帳で ``lp_section`` を付けた一覧なしのグループ（野球・頭文字Dなど）の写真と枚数。
+
+    一覧（設置場所データ）が無いので、写真館の投稿に手で付けたタグ（design_manhole_overrides.json の tags）
+    だけが中身。子のタグ（カープ）の投稿は親（野球）にも数える。アニメ・キャラクターマンホールの
+    枚数・作品数には入れない。写真が1枚も無いグループは出さない。枚数の多い順。
+    """
+    targets = [group for group in groups if group.get("lp_section")]
+    if path is None or not targets:
+        return []
+    posts: dict[str, list[dict]] = {group["slug"]: [] for group in targets}
+    for record in load_ndjson(path):
+        url = str(record.get("photo_url") or "")
+        if record.get("status") != "active" or not _is_small_photo_url(url):
+            continue
+        if str(record.get("canonical_ref") or "").startswith("pokefuta:"):
+            continue
+        for slug in expand_tags(groups, [t for t in record.get("tags") or [] if isinstance(t, str)]):
+            if slug in posts:
+                posts[slug].append(record)
+    out = []
+    for group in targets:
+        records = sorted(posts[group["slug"]], key=lambda r: str(r.get("created_at") or ""), reverse=True)
+        if not records:
+            continue
+        by_pref: dict[str, Counter] = defaultdict(Counter)
+        for record in records:
+            prefecture = str(record.get("prefecture") or "").strip()
+            if prefecture:
+                by_pref[prefecture][str(record.get("city") or "").replace("\u3000", "").strip()] += 1
+        places = sorted(by_pref.items(), key=lambda kv: (-sum(kv[1].values()), _pref_order(kv[0])))
+        photos = []
+        for record in records[:POST_GROUP_PHOTO_LIMIT]:
+            title = str(record.get("title") or "デザインマンホール").strip()
+            source = str(record.get("source_url") or "")
+            where = str(record.get("prefecture") or "") + str(record.get("city") or "").replace("\u3000", "")
+            photos.append({
+                "photo_url": str(record["photo_url"]),
+                "href": _with_from_data(source) if _is_design_manhole_page(source) else DESIGN_MANHOLE_HREF,
+                "title": title,
+                "where": where,
+                "alt": f"{group['name']}のマンホール「{title}」（{where}）",
+            })
+        out.append({
+            "slug": group["slug"], "name": group["name"], "label": group["label"],
+            "count": len(records), "places": places, "photos": photos,
+            "href": DESIGN_TAG_PAGE_URL.format(slug=quote(group["slug"], safe="")),
+        })
+    return sorted(out, key=lambda g: -g["count"])
+
+
+def _pref_order(prefecture: str) -> int:
+    return PREFECTURE_ORDER.index(prefecture) if prefecture in PREFECTURE_ORDER else len(PREFECTURE_ORDER)
+
+
+def _post_group_places_text(places: list[tuple[str, Counter]]) -> str:
+    parts = []
+    for prefecture, cities in places[:POST_GROUP_PLACE_LIMIT]:
+        names = "・".join(city for city, _ in cities.most_common() if city)
+        parts.append(f"{prefecture}（{names}）" if names else prefecture)
+    rest = len(places) - POST_GROUP_PLACE_LIMIT
+    return "、".join(parts) + (f" ほか{rest}県" if rest > 0 else "")
+
+
+def _post_groups_html(post_groups: list[dict]) -> str:
+    cards = []
+    for group in post_groups:
+        photos = "".join(
+            f'<li><a href="{escape(p["href"])}">'
+            f'<img src="{escape(p["photo_url"])}" alt="{escape(p["alt"])}" width="{PHOTO_BOX}" height="{PHOTO_BOX}" '
+            f'loading="lazy" decoding="async"></a></li>'
+            for p in group["photos"]
+        )
+        cards.append(
+            f'<li class="lp-post-group" id="post-group-{escape(group["slug"])}">'
+            f'<div class="lp-post-group-head"><h3>{escape(group["name"])}</h3>'
+            f'<span class="lp-work-count"><b class="cm-num">{group["count"]}</b>枚</span></div>'
+            f'<p class="lp-post-group-where"><span>投稿のあった場所</span>{escape(_post_group_places_text(group["places"]))}</p>'
+            f'<ul class="lp-post-group-photos">{photos}</ul>'
+            f'<a class="cm-btn cm-btn--soft" href="{escape(group["href"])}" target="_blank" rel="noopener noreferrer" '
+            f'onclick="trackEvent(\'click_design_manhole_lp\',{{surface:\'post_group\',from:\'character_manholes_lp\'}})">'
+            f'写真館で{escape(group["label"])}のマンホールを見る →</a></li>'
+        )
+    return f'<ul class="lp-post-groups">{"".join(cards)}</ul>'
+
+
 def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple[list[dict], list[dict]]:
     """ヒーロー（6〜8枚）とギャラリー（約12枚）に、重複なく振り分ける。
 
@@ -684,6 +775,7 @@ def generate_html(
     design_manhole_path: Path | None = None,
     *,
     seed_date: date | None = None,
+    tag_groups: list[dict] | None = None,
 ) -> str:
     work_summaries = build_work_summaries(character_records, gundam_records)
     pref_summaries = build_prefecture_summaries(character_records, gundam_records)
@@ -711,6 +803,18 @@ def generate_html(
     )
 
     photos = build_photos(design_manhole_path, character_records, gundam_records)
+    post_groups = build_post_groups(design_manhole_path, tag_groups or [])
+    post_groups_names = "・".join(g["label"] for g in post_groups)
+    post_groups_section = (
+        '    <section class="cm-section" id="post-groups" aria-labelledby="lp-post-groups-heading">\n'
+        '      <div class="cm-section-head">\n'
+        f'        <h2 id="lp-post-groups-heading">みんなの投稿から：{escape(post_groups_names)}のマンホール</h2>\n'
+        '      </div>\n'
+        '      <p class="cm-lead">公式の設置場所の一覧が無いマンホールを、ポケふた写真館に届いた写真から集めています。'
+        f'枚数は投稿された写真の数で、上のアニメ・キャラクターマンホール{total_count}枚には含めていません。</p>\n'
+        f'{_post_groups_html(post_groups)}\n'
+        '    </section>\n\n'
+    ) if post_groups else ""
     hero_photos, gallery_photos = select_photos(photos, seed_date=seed_date)
     gallery_lead = (
         "ポケふた写真館に届いた、実物のマンホールの写真です。キャラクターマンホールと確認できた写真には"
@@ -913,7 +1017,7 @@ def generate_html(
 {places_html}
     </section>
 
-    <section class="cm-section" id="photos" aria-labelledby="lp-photos-heading">
+{post_groups_section}    <section class="cm-section" id="photos" aria-labelledby="lp-photos-heading">
       <div class="cm-section-head">
         <h2 id="lp-photos-heading">投稿されたマンホール写真</h2>
         <a href="{DESIGN_MANHOLES_LIST_URL}" target="_blank" rel="noopener noreferrer">すべての投稿を見る →</a>
@@ -1008,6 +1112,7 @@ def main() -> int:
     parser.add_argument("--character-manholes", default=str(DEFAULT_CHARACTER_MANHOLES))
     parser.add_argument("--gundam", default=str(DEFAULT_GUNDAM))
     parser.add_argument("--design-manholes", default=str(DEFAULT_DESIGN_MANHOLES))
+    parser.add_argument("--groups", default=str(DEFAULT_GROUPS))
     parser.add_argument("--output", default=str(DEFAULT_OUTPUT))
     args = parser.parse_args()
 
@@ -1017,7 +1122,8 @@ def main() -> int:
         logger.error("No active character/gundam manholes loaded — refusing to write an empty page")
         return 1
 
-    html = generate_html(character_records, gundam_records, Path(args.design_manholes))
+    html = generate_html(character_records, gundam_records, Path(args.design_manholes),
+                         tag_groups=load_groups(Path(args.groups)))
 
     output_path = Path(args.output)
     output_path.parent.mkdir(parents=True, exist_ok=True)
