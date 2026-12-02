@@ -111,8 +111,10 @@ def plush_photos_html(
     strings: dict,
     slug_js: str,
     place_of: Callable[[dict], str],
+    ad_html: str = "",
 ) -> str:
-    """「{名前}のぬいぐるみと旅したポケふた」の段。写真が無ければ空。写真は蓋と本体を切り抜いた gallery と同じ見せ方。"""
+    """「{名前}のぬいぐるみと旅したポケふた」の段。写真が無ければ空。写真は蓋と本体を切り抜いた gallery と同じ見せ方。
+    ad_html（楽天のぬいぐるみの広告）は写真の一覧と「AI が見つけています」の注記のあいだに入れる。"""
     if not photos:
         return ""
     cards = ""
@@ -147,7 +149,7 @@ def plush_photos_html(
         "<section class='section-card plush-photos'>"
         f"<h2>{escape(strings['plush_photos_heading'].format(name=display_name))}</h2>"
         f"<ul class='plush-photo-list'>{cards}</ul>"
-        f"<p class='plush-photo-note'>{escape(strings['plush_photos_note'])}</p>{more}"
+        f"{ad_html}<p class='plush-photo-note'>{escape(strings['plush_photos_note'])}</p>{more}"
         "</section>"
     )
 
@@ -163,6 +165,45 @@ PLUSH_PHOTOS_CSS = PHOTO_MEDIA_CSS + """
     .plush-photo-place { display: block; margin-top: 6px; font-size: 13px; font-weight: 700; line-height: 1.4; }
     .plush-photo-link time { display: block; font-size: 12px; color: #666; }
     .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
+"""
+
+
+def hero_plush_html(
+    photos: list[dict],
+    manholes_by_id: dict[str, dict],
+    display_name: str,
+    strings: dict,
+    slug_js: str,
+    place_of: Callable[[dict], str],
+) -> str:
+    """ヒーローカードの中に出す、いちばん新しいぬいぐるみの写真1枚。写真が無ければ空。
+    写真は下の「ぬいぐるみと旅したポケふた」の段と同じ切り抜き。広告はその段の中に置く。"""
+    thumb = ""
+    if photos:
+        photo = photos[0]
+        mid = str(photo.get("manhole_id") or "").strip()
+        record = manholes_by_id.get(mid)
+        place = place_of(record) if record else strings["unknown_location"]
+        alt = strings["plush_photo_alt"].format(place=place, name=display_name)
+        media = plush_media(photo, 99).replace('alt=""', f'alt="{escape(alt, {chr(34): "&quot;"})}"', 1)
+        inner = f"<span class='plush-photo-media'>{media}</span><span class='poke-hero-plush-place'>{escape(place)}</span>"
+        thumb = (
+            f"<a class='poke-hero-plush-photo' href='/manholes/{quote(mid)}/' "
+            f"onclick=\"trackEvent('click_pokemon_plush_photo', {{surface: 'pokemon_lp_hero', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, manhole_id: '{escape(mid)}', position: 1}})\">"
+            f"{inner}</a>"
+            if record else f"<span class='poke-hero-plush-photo'>{inner}</span>"
+        )
+    if not thumb:
+        return ""
+    return f"<div class='poke-hero-plush'>{thumb}</div>"
+
+
+HERO_PLUSH_CSS = """
+    .poke-hero-plush { display: flex; align-items: center; gap: 12px; margin: 14px 0 0; }
+    .poke-hero-plush-photo { flex: 0 0 112px; display: block; color: inherit; text-decoration: none; }
+    .poke-hero-plush-photo .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1;
+      overflow: hidden; border-radius: 12px; background: #efe4cc; }
+    .poke-hero-plush-place { display: block; margin-top: 4px; font-size: 12px; font-weight: 700; line-height: 1.3; }
 """
 
 
@@ -1217,12 +1258,19 @@ def generate_html(
     # ぬいぐるみのリンク（広告）は日本語のページだけ。楽天ブックスは日本向けのため
     plush_html = plush_link_html(display_name, plush_query, slug_js) if plush_query and lang == "ja" else ""
     plush_css = rakuten.CSS if plush_html else ""
-    # ぬいぐるみと一緒に撮られた写真（全言語。写真がある日だけ）。楽天のリンクはこの段の直後
+    # ぬいぐるみと一緒に撮られた写真（全言語。写真がある日だけ）。楽天のリンク（広告）はこの段の中に入れる
     plush_photos_block = plush_photos_html(
-        plush_photos or [], manholes_by_id or {}, display_name, strings, slug_js, location_of,
+        plush_photos or [], manholes_by_id or {}, display_name, strings, slug_js, location_of, plush_html,
     )
     if plush_photos_block:
         plush_css = PLUSH_PHOTOS_CSS + plush_css
+        plush_html = ""  # 段の中に入ったので下に重ねて出さない
+    # ヒーローカードには、いちばん新しいぬいぐるみの写真1枚
+    hero_plush = hero_plush_html(
+        plush_photos or [], manholes_by_id or {}, display_name, strings, slug_js, location_of,
+    )
+    if hero_plush:
+        plush_css += HERO_PLUSH_CSS
 
     return f"""<!doctype html>
 <html lang="{lang_config['html_lang']}">
@@ -1549,6 +1597,7 @@ def generate_html(
     {type_html}
     {gen_html}
     {hero_html}
+    {hero_plush}
     {seo_desc_html}
     {ai_summary_html}
     <div class="back-links">
@@ -1563,11 +1612,11 @@ def generate_html(
     {sections_html}
   </div>
 
-  {related_html}
-
   {plush_photos_block}
 
   {plush_html}
+
+  {related_html}
 
   <a href="{escape(map_url)}" class="cta-map"
      onclick="trackEvent('click_map_cta', {{surface: 'pokemon_lp', pokemon_slug: {slug_js}}})">
