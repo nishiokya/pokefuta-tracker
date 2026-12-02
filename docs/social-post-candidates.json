@@ -516,168 +516,6 @@
     }
   },
   {
-    "id": "photo-75-cf835219",
-    "type": "latest_photo",
-    "title": "最新写真：鳥取県/米子市",
-    "url": "https://data.pokefuta.com/manholes/75/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "75",
-      "title": "鳥取県/米子市",
-      "pref": "鳥取県",
-      "city": "米子",
-      "pokemon": "カモネギ",
-      "pokemon_list": [
-        "カモネギ",
-        "サンド",
-        "スワンナ"
-      ],
-      "created_at": "2026-11-28T12:36:05.195171+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/413c460c-e7c4-4293-871c-a57acd185b13.jpg",
-      "display_name": "hirokun",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-76-e89da2d8",
-    "type": "latest_photo",
-    "title": "最新写真：鳥取県/倉吉市",
-    "url": "https://data.pokefuta.com/manholes/76/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "76",
-      "title": "鳥取県/倉吉市",
-      "pref": "鳥取県",
-      "city": "倉吉",
-      "pokemon": "アローラサンド",
-      "pokemon_list": [
-        "アローラサンド",
-        "サンド"
-      ],
-      "created_at": "2026-11-28T13:55:26.93935+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/a073af29-5a83-4841-a821-1b9318608223.jpg",
-      "display_name": "hirokun",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-393-b8b1358a",
-    "type": "latest_photo",
-    "title": "最新写真：高知県/日高村",
-    "url": "https://data.pokefuta.com/manholes/393/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "393",
-      "title": "高知県/日高村",
-      "pref": "高知県",
-      "city": "日高",
-      "pokemon": "シズクモ",
-      "pokemon_list": [
-        "シズクモ",
-        "ヌオー",
-        "ヤンヤンマ"
-      ],
-      "created_at": "2026-11-28T14:22:04.669125+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/b0643a98-25d4-409d-9664-59d41d9dc8cb.jpg",
-      "display_name": "hirokun",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-433-f08fcfc8",
-    "type": "latest_photo",
-    "title": "最新写真：高知県/安芸市",
-    "url": "https://data.pokefuta.com/manholes/433/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "433",
-      "title": "高知県/安芸市",
-      "pref": "高知県",
-      "city": "安芸",
-      "pokemon": "ヌオー",
-      "pokemon_list": [
-        "ヌオー",
-        "ホーホー"
-      ],
-      "created_at": "2026-11-28T14:36:17.291821+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/7369999c-af45-4ad9-95bd-88d21acbf1f1.jpg",
-      "display_name": "hirokun",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-41-1c2f272d",
-    "type": "latest_photo",
-    "title": "最新写真：香川県/琴平町",
-    "url": "https://data.pokefuta.com/manholes/41/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "41",
-      "title": "香川県/琴平町",
-      "pref": "香川県",
-      "city": "琴平",
-      "pokemon": "ヤドン",
-      "pokemon_list": [
-        "ヤドン"
-      ],
-      "created_at": "2026-11-29T01:14:34.137963+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/3ef4b4e1-69fa-440b-81b8-ab5b9f702781.jpg",
-      "display_name": "蓋の旅人オオタカ",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-28-2aebc14b",
-    "type": "latest_photo",
-    "title": "最新写真：香川県/高松市",
-    "url": "https://data.pokefuta.com/manholes/28/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "28",
-      "title": "香川県/高松市",
-      "pref": "香川県",
-      "city": "高松",
-      "pokemon": "ヤドン",
-      "pokemon_list": [
-        "ヤドン"
-      ],
-      "created_at": "2026-11-29T01:23:06.138329+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/57f346e0-7dcb-4ed8-824a-5bd4f1b6ddef.jpg",
-      "display_name": "蓋の旅人オオタカ",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-42-e5347f0b",
     "type": "latest_photo",
     "title": "最新写真：香川県/多度津町",
@@ -836,6 +674,172 @@
       ],
       "created_at": "2026-11-29T06:23:52.92811+00:00",
       "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/902e36fb-f358-434d-a03d-4d93e47ce30e.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-390-2aff50de",
+    "type": "latest_photo",
+    "title": "最新写真：高知県/香美市",
+    "url": "https://data.pokefuta.com/manholes/390/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "390",
+      "title": "高知県/香美市",
+      "pref": "高知県",
+      "city": "香美",
+      "pokemon": "コマタナ",
+      "pokemon_list": [
+        "コマタナ",
+        "ヌオー",
+        "モノズ"
+      ],
+      "created_at": "2026-11-29T06:25:27.896984+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/d912fd3f-f4e1-4dbe-b0f7-0432df6cd906.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-373-45a0fe08",
+    "type": "latest_photo",
+    "title": "最新写真：福島県/国見町",
+    "url": "https://data.pokefuta.com/manholes/373/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "373",
+      "title": "福島県/国見町",
+      "pref": "福島県",
+      "city": "国見",
+      "pokemon": "クルマユ",
+      "pokemon_list": [
+        "クルマユ",
+        "タブンネ",
+        "ピンプク",
+        "ラッキー"
+      ],
+      "created_at": "2026-11-30T05:33:05.941667+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/b49dc2ef-2177-4695-ba7f-8f53e9e46d04.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-129-ad204dd5",
+    "type": "latest_photo",
+    "title": "最新写真：宮城県/村田町",
+    "url": "https://data.pokefuta.com/manholes/129/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "129",
+      "title": "宮城県/村田町",
+      "pref": "宮城県",
+      "city": "村田",
+      "pokemon": "ベロベルト",
+      "pokemon_list": [
+        "ベロベルト",
+        "ラプラス"
+      ],
+      "created_at": "2026-11-30T05:40:21.275686+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/884ada53-08b4-4dd5-a819-2c9a1a22ab8d.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-459-c98cdfc8",
+    "type": "latest_photo",
+    "title": "最新写真：福島県/鮫川村",
+    "url": "https://data.pokefuta.com/manholes/459/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "459",
+      "title": "福島県/鮫川村",
+      "pref": "福島県",
+      "city": "鮫川",
+      "pokemon": "サメハダー",
+      "pokemon_list": [
+        "サメハダー",
+        "フカマル",
+        "ラッキー"
+      ],
+      "created_at": "2026-11-30T05:44:01.922284+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/61a16432-8bd9-4a31-8088-93ca78ef8fa8.jpg",
+      "display_name": "N O S",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-401-ef4bb465",
+    "type": "latest_photo",
+    "title": "最新写真：山形県/大蔵村",
+    "url": "https://data.pokefuta.com/manholes/401/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "401",
+      "title": "山形県/大蔵村",
+      "pref": "山形県",
+      "city": "大蔵",
+      "pokemon": "ガラルヒヒダルマ",
+      "pokemon_list": [
+        "ガラルヒヒダルマ",
+        "テールナー",
+        "ランプラー"
+      ],
+      "created_at": "2026-11-30T06:17:16.391698+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/28c60374-2eb3-450e-a21e-4c816a1ec425.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-415-42d04038",
+    "type": "latest_photo",
+    "title": "最新写真：三重県/鈴鹿市",
+    "url": "https://data.pokefuta.com/manholes/415/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "415",
+      "title": "三重県/鈴鹿市",
+      "pref": "三重県",
+      "city": "鈴鹿",
+      "pokemon": "ミジュマル",
+      "pokemon_list": [
+        "ミジュマル"
+      ],
+      "created_at": "2026-11-30T07:13:33.046426+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/c27b7754-92ab-4746-8384-1dd356b432d9.jpg",
       "display_name": "蓋の旅人オオタカ",
       "photo_rank": "first_ever"
     }
