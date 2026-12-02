@@ -26,6 +26,8 @@ from manhole_records import geo_label  # noqa: E402
 from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
 from generate_pokemon_pages import _FORM_PREFIX, _normalize_katakana  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as load_pokemon_metadata_with_forms  # noqa: E402
+from generate_pokemon_pages import load_plush_links  # noqa: E402
+from generate_gallery_pages import PHOTO_MEDIA_CSS, format_date_jst, plush_media  # noqa: E402
 from manhole_page_css import PAGE_CSS  # noqa: E402
 import rakuten_affiliate as rakuten  # noqa: E402
 from poster_identity import avatar_html, tier_badge_html  # noqa: E402
@@ -786,6 +788,110 @@ def _reviews_section_html(
     )
 
 
+TAGGED_PHOTOS_JSON = Path("docs/api/tagged-photos.json")
+PLUSH_PHOTO_LIMIT = 6  # マンホール詳細に出す「ぬいぐるみと一緒に撮った写真」の最大枚数。超えたら /gallery/plush/ へ
+PLUSH_ADS_MAX = 2  # 蓋に描かれたポケモンのぬいぐるみの広告ボタンの最大数
+
+
+def load_manhole_plush_photos(path: Path = TAGGED_PHOTOS_JSON) -> dict[str, list[dict]]:
+    """docs/api/tagged-photos.json の features.plush と plush_pokemon の写真を、マンホールIDごとに（投稿の新しい順）。
+    同じ写真は1回だけ。読めなければ空（段を出さないだけ）。"""
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    lists = []
+    features = payload.get("features")
+    if isinstance(features, dict) and isinstance(features.get("plush"), dict):
+        lists.append(features["plush"].get("photos"))
+    if isinstance(payload.get("plush_pokemon"), dict):
+        lists.append(payload["plush_pokemon"].get("photos"))
+    seen: set[str] = set()
+    by_manhole: dict[str, list[dict]] = {}
+    for photos in lists:
+        if not isinstance(photos, list):
+            continue
+        for photo in photos:
+            if not isinstance(photo, dict) or not photo.get("id") or photo.get("manhole_id") in (None, ""):
+                continue
+            tags = photo.get("ai_tags")
+            if not isinstance(tags, dict) or tags.get("plush") is not True:
+                continue
+            pid = str(photo["id"])
+            if pid in seen:
+                continue
+            seen.add(pid)
+            by_manhole.setdefault(normalize_id(str(photo["manhole_id"])), []).append(photo)
+    for photos in by_manhole.values():
+        photos.sort(key=lambda p: (str(p.get("created_at") or ""), str(p["id"])), reverse=True)
+    return by_manhole
+
+
+def plush_ad_html(names: list[str], plush_links: dict[str, str], ja_to_slug: dict[str, str]) -> str:
+    """蓋に描かれたポケモンのうち、dataset/pokemon_plush_links.json に載っているもののぬいぐるみ（広告・楽天ブックス）。
+    クリックはページの data-track の一括の計測で拾う。"""
+    picks = []
+    for name in names:
+        slug = ja_to_slug.get(name, "")
+        query = plush_links.get(slug, "")
+        if query and all(slug != s for s, _, _ in picks):
+            picks.append((slug, name, query))
+    picks = picks[:PLUSH_ADS_MAX]
+    if not picks:
+        return ""
+    buttons = "".join(
+        f'<a href="{escape(rakuten.link(rakuten.books_search_url(query)), {chr(34): "&quot;"})}" target="_blank"'
+        f' rel="nofollow sponsored noopener" data-track="pokemon_affiliate_click" data-surface="manhole"'
+        f' data-destination="rakuten_books">{escape(name)}のぬいぐるみを探す</a>'
+        for _, name, query in picks
+    )
+    return (
+        '<aside class="rakuten-affiliate" aria-label="広告">'
+        "<small>広告・楽天ブックス</small>"
+        f"<p>{escape(picks[0][1])}と一緒にポケふためぐりに</p>"
+        f'<div class="rakuten-affiliate-links">{buttons}</div></aside>'
+    )
+
+
+def plush_section_html(manhole_id: str, photos: list[dict], ad_html: str, alt_place: str) -> str:
+    """「ぬいぐるみと一緒に撮った写真」の段。写真が無ければ空。並びは写真 → 広告 → 注記（ポケモンのページと同じ）。"""
+    if not photos:
+        return ""
+    cards = ""
+    for position, photo in enumerate(photos[:PLUSH_PHOTO_LIMIT], start=1):
+        alt = f"{alt_place}のポケふた（ぬいぐるみと）"
+        media = plush_media(photo, position + 99).replace('alt=""', f'alt="{escape(alt, {chr(34): "&quot;"})}"', 1)
+        date, _ = format_date_jst(photo.get("shot_at") or photo.get("created_at"))
+        time_html = f"<time datetime='{escape(date)}'>{escape(date)}</time>" if date else ""
+        cards += f"<li class='plush-photo-card'><span class='plush-photo-media'>{media}</span>{time_html}</li>"
+    onclick = _attr_json({"surface": "manhole", "manhole_id": manhole_id})
+    return (
+        "<section class='section-card plush-photos'>"
+        "<h2>ぬいぐるみと一緒に撮った写真</h2>"
+        f"<ul class='plush-photo-list'>{cards}</ul>"
+        f"{ad_html}"
+        "<p class='plush-photo-note'>ぬいぐるみの写真は AI が見つけています。まちがいもあります。</p>"
+        f"<a class='gallery-more' href='/gallery/plush/' onclick=\"trackEvent('click_manhole_plush_more', {onclick})\">"
+        "ぬいぐるみ特集をもっと見る →</a>"
+        "</section>"
+    )
+
+
+PLUSH_SECTION_CSS = PHOTO_MEDIA_CSS + """
+    .plush-photos h2 { font-size: 18px; margin-bottom: 12px; }
+    .plush-photo-list { list-style: none; padding: 0; margin: 0; display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (min-width: 640px) { .plush-photo-list { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+    .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
+      border-radius: 12px; background: #efe4cc; }
+    .plush-photo-card time { display: block; margin-top: 4px; font-size: 12px; color: #666; }
+    .plush-photos .rakuten-affiliate { margin: 14px 0 0; }
+    .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
+"""
+
+
 def generate_html(
     manhole: dict,
     photo: Optional[dict],
@@ -804,8 +910,13 @@ def generate_html(
     municipality_path: str | None = None,
     trip: dict | None = None,
     reviews: list[dict] | None = None,
+    plush_photos: list[dict] | None = None,
+    plush_links: dict[str, str] | None = None,
 ) -> str:
     """Generate complete HTML for a manhole detail page.
+
+    plush_photos: この蓋でぬいぐるみと一緒に撮られた写真（load_manhole_plush_photos の1蓋分）。あれば「みんなの写真」の下に段を出し、
+    蓋に描かれたポケモンのぬいぐるみの広告（plush_links＝dataset/pokemon_plush_links.json）をその段の中に入れる。
 
     reviews: この蓋の訪れた人のひとこと（manhole_reviews.load_reviews の1蓋分、新しい順）。
     None は口コミのデータが無い実行（ファイル無し）で、そのときは代表写真のひとことを今までどおりヒーローに出す。
@@ -1069,6 +1180,12 @@ def generate_html(
             f"{escape(gallery_more_label(photo.get('public_photo_count'), len(gallery_items) + 1))}</a>"
             f"</section>"
         )
+
+    plush_html = plush_section_html(
+        manhole_id, plush_photos or [],
+        plush_ad_html(pokemons, plush_links or {}, ja_to_slug or {}) if plush_photos else "",
+        f"{prefecture}{city}" or h1,
+    )
 
     # Per-manhole generated OGP takes priority over photo URL
     _ogp_path = (ogp_dir / f"{manhole_id}.png") if ogp_dir else None
@@ -1672,7 +1789,7 @@ def generate_html(
   </script>
 
   <style>
-{PAGE_CSS}{rakuten.CSS}  </style>
+{PAGE_CSS}{rakuten.CSS}{PLUSH_SECTION_CSS if plush_html else ""}  </style>
 </head>
 <body>
   {_SVG_DEFS}
@@ -1688,6 +1805,8 @@ def generate_html(
     <!-- adsense:manhole -->
 
     {gallery_html}
+
+    {plush_html}
 
     {first_travel_html}
 
@@ -1850,6 +1969,8 @@ def generate_all_pages(
     design_spots: list[dict] | None = None,
     trips: dict[str, dict] | None = None,
     reviews: dict[str, list[dict]] | None = None,
+    plush_photos: dict[str, list[dict]] | None = None,
+    plush_links: dict[str, str] | None = None,
 ) -> tuple[int, int, int]:
     """Generate HTML pages for all manholes.
 
@@ -1914,6 +2035,8 @@ def generate_all_pages(
             municipality_path=municipality_paths.get((prefecture, municipality_label(manhole))),
             trip=(trips or {}).get(manhole_id),
             reviews=None if reviews is None else reviews.get(normalize_id(manhole_id), []),
+            plush_photos=(plush_photos or {}).get(normalize_id(manhole_id), []),
+            plush_links=plush_links,
         )
 
         page_dir = output_dir / "manholes" / manhole_id
@@ -1978,6 +2101,11 @@ def main() -> int:
         help="Path to pokefuta.com design-manhole submissions NDJSON file"
     )
     parser.add_argument(
+        "--tagged",
+        default=str(TAGGED_PHOTOS_JSON),
+        help="ぬいぐるみの写真（docs/api/tagged-photos.json）",
+    )
+    parser.add_argument(
         "--reviews",
         default="build/manhole-reviews.json",
         help="訪れた人のひとこと（import-manhole-photos.yml の artifact。pages-deploy.yml が build/ に置く）。無ければ口コミの欄を出さない",
@@ -2029,6 +2157,8 @@ def main() -> int:
         ja_to_slug=ja_to_slug, design_spots=design_spots,
         trips=_load_trips(manholes),
         reviews=load_reviews(Path(args.reviews)),
+        plush_photos=load_manhole_plush_photos(Path(args.tagged)),
+        plush_links=load_plush_links(),
     )
 
     print(f"[generate_manhole_pages] total manholes: {len(manholes)}")
