@@ -1745,16 +1745,10 @@ def generate_html(
       pokemon_count: {len(pokemons)},
       has_photo: {has_photo_js}
     }});
-    // 楽天の枠のクリック。このページは data-track を一括で拾っていないので、枠の中だけを見る
-    document.addEventListener('click', function(e) {{
-      var a = e.target.closest && e.target.closest('.rakuten-affiliate a[data-track]');
-      if (!a) return;
-      trackEvent(a.dataset.track, {{
-        surface: a.dataset.surface,
-        destination: a.dataset.destination,
-        manhole_id: {manhole_id_js},
-        prefecture: {prefecture_js}
-      }});
+    // 楽天の枠（宿・レンタカー・ぬいぐるみ）のクリック。data-track は共通の bindClickTracking で拾う
+    window.PokefutaAnalytics.bindClickTracking({{
+      manhole_id: {manhole_id_js},
+      prefecture: {prefecture_js}
     }});
 
     function shareManhole() {{

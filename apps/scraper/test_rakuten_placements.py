@@ -72,7 +72,7 @@ class ManholePageTest(unittest.TestCase):
         self.assertIn("宮崎県の宿を探す", html)
         self.assertIn("yado%2Fmiyazaki%2F", html)
         self.assertIn('data-track="manhole_affiliate_click"', html)
-        self.assertIn(".rakuten-affiliate a[data-track]", html)
+        self.assertIn("PokefutaAnalytics.bindClickTracking(", html)
         # 経路案内はヒーローの1つだけのまま
         self.assertEqual(1, html.count('class="visit-cta"'))
 
