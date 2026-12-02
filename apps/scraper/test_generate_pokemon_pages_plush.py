@@ -130,11 +130,32 @@ class PlushPhotosSectionTests(unittest.TestCase):
         self.assertIn("href='/gallery/plush/'", html)
         self.assertNotIn("click_pokemon_plush_more", _photos_html(photos[:PLUSH_PHOTO_LIMIT]))
 
-    def test_rakuten_link_comes_right_after_the_section(self):
-        html = _photos_html([_photo("p1", ["ヤドン"])], plush_query="ポケモン ヤドン ぬいぐるみ")
-        self.assertLess(html.index("plush-photos'"), html.index('<aside class="rakuten-affiliate"'))
-        # 段が無いページは今まで通りリンクだけ
-        self.assertIn("rakuten-affiliate", _photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ"))
+    def test_hero_card_has_newest_plush_photo_and_rakuten_link(self):
+        photos = [_photo("new", ["ヤドン"]), _photo("old", ["ヤドン"])]
+        html = _photos_html(photos, plush_query="ポケモン ヤドン ぬいぐるみ")
+        hero = html[html.index('<div class="poke-hero'):html.index('<div class="back-links">')]
+        self.assertIn("<div class='poke-hero-plush'>", hero)
+        self.assertIn("api/photo/new?size=small", hero)
+        self.assertNotIn("api/photo/old", hero)
+        self.assertIn("surface: 'pokemon_lp_hero'", hero)
+        self.assertIn('<aside class="rakuten-affiliate"', hero)
+        self.assertIn("ヤドンと一緒にポケふためぐりに", hero)
+        # 広告はヒーローの1か所だけ
+        self.assertEqual(html.count('<aside class="rakuten-affiliate"'), 1)
+        self.assertIn(".poke-hero-plush {", html)
+
+    def test_hero_plush_without_photos_or_ad(self):
+        # 写真が無い日はリンクだけ
+        html = _photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ")
+        hero = html[html.index('<div class="poke-hero'):html.index('<div class="back-links">')]
+        self.assertIn('<aside class="rakuten-affiliate"', hero)
+        self.assertNotIn("poke-hero-plush-photo", hero)
+        # 訳したページは写真だけ（広告なし）
+        html = _photos_html([_photo("p1", ["ヤドン"])], lang="en", plush_query="ポケモン ヤドン ぬいぐるみ")
+        self.assertIn("poke-hero-plush-photo", html)
+        self.assertNotIn('<aside class="rakuten-affiliate"', html)
+        # どちらも無ければ何も出さない
+        self.assertNotIn("poke-hero-plush", _photos_html([]))
 
     def test_date_is_jst(self):
         # UTC 16:00 は日本では翌日。ギャラリー（format_date_jst）と同じ日付にする
