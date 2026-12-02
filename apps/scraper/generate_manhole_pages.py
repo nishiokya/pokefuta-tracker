@@ -848,7 +848,7 @@ def plush_ad_html(names: list[str], plush_links: dict[str, str], ja_to_slug: dic
         for _, name, query in picks
     )
     return (
-        '<aside class="rakuten-affiliate" aria-label="広告">'
+        '<aside class="rakuten-affiliate rakuten-affiliate--plush" aria-label="広告">'
         "<small>広告・楽天ブックス</small>"
         f"<p>{escape(picks[0][1])}と一緒にポケふためぐりに</p>"
         f'<div class="rakuten-affiliate-links">{buttons}</div></aside>'

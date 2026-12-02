@@ -86,6 +86,11 @@ CSS = """
     .rakuten-affiliate-links { display: flex; flex-wrap: wrap; gap: 8px; }
     .rakuten-affiliate-links a { padding: 8px 12px; border-radius: 999px; background: #bf0000; color: #fff;
       font-size: .88rem; font-weight: 800; text-decoration: none; }
+    /* ぬいぐるみ（楽天ブックス）の枠は写真の段の中に置くので、宿・レンタカーの枠より小さい文字にする */
+    .rakuten-affiliate--plush { padding: 10px 12px; }
+    .rakuten-affiliate--plush small { font-size: .66rem; }
+    .rakuten-affiliate--plush p { margin: 0 0 6px; font-size: .8rem; }
+    .rakuten-affiliate--plush .rakuten-affiliate-links a { padding: 6px 10px; font-size: .76rem; }
 """
 
 
