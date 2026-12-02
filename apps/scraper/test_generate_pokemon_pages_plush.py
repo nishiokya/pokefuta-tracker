@@ -43,6 +43,9 @@ class PlushLinkTests(unittest.TestCase):
         self.assertIn("trackEvent('pokemon_affiliate_click', {surface: 'pokemon_lp'", html)
         # リンクの枠の見た目（rakuten_affiliate.CSS）も一緒に入る
         self.assertIn(".rakuten-affiliate {", html)
+        # ぬいぐるみの枠は宿・レンタカーより小さい文字（rakuten_affiliate.CSS の --plush）
+        self.assertIn('class="rakuten-affiliate rakuten-affiliate--plush"', html)
+        self.assertIn(".rakuten-affiliate--plush p {", html)
 
     def test_no_link_without_query_or_on_translated_pages(self):
         for html in (_html(""), _html("ポケモン ヤドン ぬいぐるみ", lang="en")):
@@ -138,7 +141,7 @@ class PlushPhotosSectionTests(unittest.TestCase):
         self.assertIn("api/photo/new?size=small", hero)
         self.assertNotIn("api/photo/old", hero)
         self.assertIn("surface: 'pokemon_lp_hero'", hero)
-        self.assertNotIn('<aside class="rakuten-affiliate"', hero)
+        self.assertNotIn('<aside class="rakuten-affiliate rakuten-affiliate--plush"', hero)
         self.assertIn(".poke-hero-plush {", html)
         # 写真が無ければヒーローには何も足さない
         self.assertNotIn("poke-hero-plush", _photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ"))
@@ -147,16 +150,16 @@ class PlushPhotosSectionTests(unittest.TestCase):
         html = _photos_html([_photo("p1", ["ヤドン"])], plush_query="ポケモン ヤドン ぬいぐるみ")
         section = html[html.index("<section class='section-card plush-photos'>"):]
         section = section[:section.index("</section>")]
-        self.assertIn('<aside class="rakuten-affiliate"', section)
+        self.assertIn('<aside class="rakuten-affiliate rakuten-affiliate--plush"', section)
         self.assertIn("ヤドンと一緒にポケふためぐりに", section)
         # 写真の一覧の下、「AI が見つけています」の注記の上
         self.assertLess(section.index("plush-photo-list"), section.index("rakuten-affiliate"))
         self.assertLess(section.index("rakuten-affiliate"), section.index("plush-photo-note"))
-        self.assertEqual(html.count('<aside class="rakuten-affiliate"'), 1)
+        self.assertEqual(html.count('<aside class="rakuten-affiliate rakuten-affiliate--plush"'), 1)
         # 段が無いページは今まで通りリンクだけ
-        self.assertEqual(_photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ").count('<aside class="rakuten-affiliate"'), 1)
+        self.assertEqual(_photos_html([], plush_query="ポケモン ヤドン ぬいぐるみ").count('<aside class="rakuten-affiliate rakuten-affiliate--plush"'), 1)
         # 訳したページは写真の段だけ（広告なし）
-        self.assertNotIn('<aside class="rakuten-affiliate"', _photos_html([_photo("p1", ["ヤドン"])], lang="en", plush_query="x"))
+        self.assertNotIn('<aside class="rakuten-affiliate rakuten-affiliate--plush"', _photos_html([_photo("p1", ["ヤドン"])], lang="en", plush_query="x"))
 
     def test_section_comes_before_related_pokemon(self):
         html = generate_html(

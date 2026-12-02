@@ -46,15 +46,15 @@ class PlushSectionTests(unittest.TestCase):
     def test_no_photos_no_section_and_no_plush_ad(self):
         html = _html([])
         self.assertNotIn("plush-photos", html)
-        self.assertNotIn("楽天ブックス", html)
+        self.assertNotIn("広告・楽天ブックス", html)
 
     def test_section_order_photos_ad_note(self):
         html = _html([_photo("p1")])
         sec = _section(html)
         self.assertIn("ぬいぐるみと一緒に撮った写真", sec)
         self.assertIn("https://pokefuta.com/api/photo/p1?size=small", sec)
-        self.assertLess(sec.index("plush-photo-list"), sec.index('<aside class="rakuten-affiliate"'))
-        self.assertLess(sec.index('<aside class="rakuten-affiliate"'), sec.index("plush-photo-note"))
+        self.assertLess(sec.index("plush-photo-list"), sec.index('<aside class="rakuten-affiliate rakuten-affiliate--plush"'))
+        self.assertLess(sec.index('<aside class="rakuten-affiliate rakuten-affiliate--plush"'), sec.index("plush-photo-note"))
         self.assertIn("ピカチュウと一緒にポケふためぐりに", sec)
         self.assertIn('data-track="pokemon_affiliate_click" data-surface="manhole" data-destination="rakuten_books"', sec)
         self.assertIn("href='/gallery/plush/'", sec)
