@@ -1703,6 +1703,15 @@ class BuildIndexPageTest(unittest.TestCase):
         html = MODULE.build_index_page(records_by_pref)
         self.assertIn('<a class="local-pokemon-more" href="/prefectures/fukushima/">ほか3匹</a>', html)
 
+    def test_local_pokemon_count_includes_provisional_lids_like_the_card(self) -> None:
+        """仮番号の蓋しかない県で、ポケモンが載るのに「0枚」にならないこと。"""
+        records_by_pref = {name: [] for name in MODULE.PREFECTURE_ORDER}
+        records_by_pref["群馬県"] = [{"id": "9001", "provisional": True, "pokemons": ["ロコン"]}]
+        html = MODULE.build_index_page(records_by_pref)
+        row = re.search(r"<tr><th scope=\"row\"><a href=\"/prefectures/gunma/\".*?</tr>", html).group(0)
+        self.assertIn('<td class="local-pokemon-count">1枚</td>', row)
+        self.assertIn('<span class="count-badge">1枚</span>', html)
+
     def test_load_oshi_rejects_entries_without_a_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "oshi.json"

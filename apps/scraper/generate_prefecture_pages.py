@@ -1122,7 +1122,9 @@ def local_pokemon_rows(
         rows.append({
             "prefecture": name,
             "slug": PREFECTURE_SLUGS[name],
-            "count": sum(1 for r in records if not r.get("provisional")),
+            # 県カード（count-badge）・県のページと同じく仮番号の蓋も数える。
+            # 全国の合計（公式のみ）とは違い、同じ行のポケモン欄と同じレコードを数える
+            "count": len(records),
             "planned": bool(records) and all(r.get("installed") is False for r in records),
             "oshi": oshi.get(name),
             "pokemon": ranked,
@@ -1590,7 +1592,7 @@ def build_index_page(
     .local-pokemon-role {{
       display: block; margin-top: 2px; color: #75685c; font-size: .68rem; font-weight: 750;
     }}
-    .local-pokemon-none {{ color: #9a8c7f; }}
+    .local-pokemon-none {{ color: #75685c; }}
     .local-pokemon-count {{ white-space: nowrap; font-weight: 850; }}
     .index-hero-links--local {{ margin-top: 14px; }}
     footer {{ margin-top: 24px; color: #75685c; font-size: .8rem; text-align: center; }}
