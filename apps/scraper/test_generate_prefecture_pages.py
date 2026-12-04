@@ -1462,12 +1462,13 @@ class BuildIndexPageTest(unittest.TestCase):
 
     def test_prefectures_without_any_manhole_are_hidden_entirely(self) -> None:
         """マンホールが1枚も無い都道府県は一覧に出さない（詳細ページ自体は
-        今後の設置に備えて引き続き生成されるが、この一覧からは非表示）。"""
+        今後の設置に備えて引き続き生成されるが、この一覧からは非表示）。
+        上の「ご当地ポケモン一覧」の表は47都道府県すべての行を出すので、カードだけを見る。"""
         records_by_pref = dict(self.records_by_pref)
         records_by_pref["群馬県"] = []
         html = MODULE.build_index_page(records_by_pref)
-        self.assertNotIn('data-destination="gunma"', html)
-        self.assertIn('data-destination="mie"', html)
+        self.assertNotIn('data-track="prefectures_index_click" data-destination="gunma"', html)
+        self.assertIn('data-track="prefectures_index_click" data-destination="mie"', html)
 
     def test_a_region_made_entirely_of_empty_prefectures_renders_nothing(self) -> None:
         records_by_pref = {name: [] for name in MODULE.PREFECTURE_ORDER}
@@ -1672,7 +1673,47 @@ class BuildIndexPageTest(unittest.TestCase):
         html = MODULE.build_index_page(self.records_by_pref)
         self.assertIn('<link rel="canonical" href="https://data.pokefuta.com/prefectures/">', html)
         self.assertIn('<meta name="robots" content="index,follow,max-image-preview:large">', html)
-        self.assertIn("<title>都道府県から探す｜ポケふた図鑑</title>", html)
+        self.assertIn("<title>47都道府県のご当地ポケモン一覧｜推しポケモンとポケふた｜ポケふた図鑑</title>", html)
+
+    def test_local_pokemon_table_lists_all_47_prefectures(self) -> None:
+        """「47都道府県 ご当地ポケモン」で来た人に答える表。ポケふたの無い県も
+        行を残し、推しポケモンは公式の出典があるものだけ出す。"""
+        records_by_pref = {name: [] for name in MODULE.PREFECTURE_ORDER}
+        records_by_pref["宮城県"] = [
+            {"id": "1", "pokemons": ["ラプラス"]},
+            {"id": "2", "pokemons": ["ラプラス", "ピカチュウ"]},
+        ]
+        oshi = {"宮城県": {"prefecture": "宮城県", "pokemon": ["ラプラス"], "role": "みやぎ応援ポケモン",
+                           "source_url": "https://local.pokemon.jp/municipality/miyagi/"}}
+        html = MODULE.build_index_page(records_by_pref, pokemon_slugs={"ラプラス": "lapras"}, oshi=oshi)
+        table = re.search(r'<table class="local-pokemon-table">(.*?)</table>', html, re.S).group(1)
+        self.assertEqual(table.count("<tr>") - 1, 47)
+        row = re.search(r"<tr><th scope=\"row\"><a href=\"/prefectures/miyagi/\".*?</tr>", table).group(0)
+        self.assertIn('<a href="/pokemon/lapras/"', row)
+        self.assertIn("みやぎ応援ポケモン", row)
+        self.assertIn("ピカチュウ", row)
+        self.assertIn("2枚", row)
+        hiroshima = re.search(r"<tr><th scope=\"row\"><a href=\"/prefectures/hiroshima/\".*?</tr>", table).group(0)
+        self.assertIn("ポケふたは未設置", hiroshima)
+        self.assertIn("（ポケモンローカルActs）がいるのは1道県", html)
+
+    def test_local_pokemon_row_truncates_long_lists(self) -> None:
+        records_by_pref = {name: [] for name in MODULE.PREFECTURE_ORDER}
+        records_by_pref["福島県"] = [{"id": str(i), "pokemons": [f"ポケモン{i}"]} for i in range(9)]
+        html = MODULE.build_index_page(records_by_pref)
+        self.assertIn('<a class="local-pokemon-more" href="/prefectures/fukushima/">ほか3匹</a>', html)
+
+    def test_load_oshi_rejects_entries_without_a_source(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "oshi.json"
+            path.write_text(json.dumps([{"prefecture": "宮城県", "pokemon": ["ラプラス"], "role": "x"}]), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                MODULE.load_oshi(path)
+
+    def test_bundled_oshi_dataset_loads(self) -> None:
+        oshi = MODULE.load_oshi(MODULE.DEFAULT_OSHI)
+        self.assertEqual(len(oshi), 12)
+        self.assertEqual(oshi["香川県"]["pokemon"], ["ヤドン"])
 
     def test_ga4_is_wired_up_via_the_shared_loader(self) -> None:
         """このページには実装当初 analytics.js の読み込みが漏れていて、
