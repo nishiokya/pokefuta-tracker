@@ -3,6 +3,7 @@ dataset/prefecture_events.json は手動更新（都道府県ページに出す�
 dataset/features/<slug>.json は手動更新（特集。1本1ファイルで /features/<slug>/ ができる。highlight_until まではトップと /summary/ にも出る。書式は apps/scraper/features.py。本文とニュース（<section id="news">）は <slug>.html に HTML でも書け、許可タグ以外があると特集ごと出ない。書き方・作業の流れは dataset/features/README.md。PR では check-features.yml が検査する）
 dataset/pokemon_plush_links.json は手動更新（ポケモンのページ（日本語）に「ぬいぐるみを楽天ブックスで探す」（広告・楽天アフィリエイト）を出すポケモンと検索語。GA4 でアクセスの多いポケモンのページを選び、楽天ブックスにそのポケモンのぬいぐるみがあることを確かめてから足す。2026-11-28 に上位20匹で始めた。様子を見て、商品の一覧を出す（楽天の商品検索 API）かを決める）
 dataset/pokemon_representatives.json は手動更新（ポケモンごとの代表のマンホール。manhole-ai の Tools/pokemon-rep で選び、export_reps.py の出力を入れる。トップの「人気のポケモンから探す」、/pokemon/ のカード、ポケモンのページの上の1枚と og:image のように1枚だけ出す所で使い、ポケモンのページの一覧は全部出す）
+dataset/prefecture_oshi_pokemon.json は手動更新（公式の推しポケモン。/prefectures/ の「47都道府県のご当地ポケモン一覧」に出す。ポケモンローカルActs（https://local.pokemon.jp/municipality/）の県のページで確かめたものだけ、source_url と verified_at を付けて足す。2026-12-04 時点で12道県）
 dataset/trip_areas.json は手動更新（/trip/ のエリア。マンホールIDの組を登録すると、日次の Pages デプロイでページができる。地点が欠けた・設置予定のエリアは出ない）
 dataset/pokefuta_coord_overrides.json は手動更新（公式の緯度経度が実際の設置場所とずれているポケふたの上書き。update-pokefuta.yml が docs/pokefuta.ndjson を書くときに apps/scraper/coord_overrides.py で当てる。公式の生データ apps/scraper/pokefuta.ndjson は変えない。公式側の座標が変わったら上書きをやめて警告。写真館（pokefuta.com）の manhole.location は別にマイグレーションで直す）
 dataset/visit_durations.json は手動更新（k11 の DB バックアップで `apps/tools/build_visit_durations.py` を実行して PR。集計値だけで人数は載せない。公開の記録で1日で全部回った人が3人以上の組だけ（時間の幅は非公開も含める。`MIN_PUBLIC_PEOPLE`）。県・市・trip のページの所要時間はこれを読む）
