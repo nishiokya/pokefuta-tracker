@@ -144,8 +144,8 @@ FEATURE_INDEX_CSS = PHOTO_MEDIA_CSS + """
       display: flex; gap: 3px; height: clamp(100px, 17vw, 176px); background: #efe4cc;
     }
     .feature-gallery-preview { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-    .feature-gallery-preview .gl-lid { width: min(73%, clamp(82px, 13vw, 154px)); }
-    .feature-gallery-preview .gl-plush { width: min(42%, clamp(52px, 9vw, 102px)); }
+    .feature-gallery-preview .gl-plush { width: min(73%, clamp(82px, 13vw, 154px)); }
+    .feature-gallery-preview .gl-lid { width: min(42%, clamp(52px, 9vw, 102px)); }
     .feature-gallery-copy {
       flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
     }

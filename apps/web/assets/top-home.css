@@ -973,7 +973,7 @@
 .home-feature-photos .gl-lid,
 .home-feature-photos .gl-plush { position: absolute; display: block; aspect-ratio: 1 / 1; overflow: hidden;
   background: #efe4cc; border: 2px solid #fff; }
-.home-feature-photos .gl-lid { left: 4%; top: 4%; width: 80%; border-radius: 50%; }
-.home-feature-photos .gl-plush { right: 4%; bottom: 4%; width: 40%; border-radius: 16%; transform: rotate(4deg); }
+.home-feature-photos .gl-plush { left: 4%; top: 4%; width: 80%; border-radius: 16%; }
+.home-feature-photos .gl-lid { right: 4%; bottom: 4%; width: 40%; border-radius: 50%; }
 .home-feature-photos .gl-lid img,
 .home-feature-photos .gl-plush img { display: block; }

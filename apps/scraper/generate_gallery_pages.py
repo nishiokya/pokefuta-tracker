@@ -232,7 +232,11 @@ def manhole_name(record: Optional[dict]) -> str:
 
 
 def plush_media(photo: dict[str, Any], index: int) -> str:
-    """蓋（丸いスタンプ、左上、大きく）とぬいぐるみ（角丸のステッカー、右下に重ねる）。写真館の /photos/plush と同じ。"""
+    """ぬいぐるみ（角丸、左上、大きく）と蓋（丸いスタンプ、右下に重ねる）。
+
+    ぬいぐるみの写真を見に来たページなので主役はぬいぐるみ。蓋が大きいと、ぬいぐるみが隅の小窓に
+    押し込まれてポケふたの一覧と見分けがつかなかった。写真館の /photos/plush は蓋が大きいまま。
+    """
     clips = plush_clips(photo.get("ai_tags"))
     src = _attr(photo_src(photo["id"]))
     loading = "eager" if index < EAGER_COUNT else "lazy"
@@ -241,9 +245,9 @@ def plush_media(photo: dict[str, Any], index: int) -> str:
     lid_style, plush_style = clips
     return (
         '<span class="gl-media gl-media--plush">'
-        f'<span class="gl-lid"><img src="{src}" alt="" width="400" height="400" style="{lid_style}" '
-        f'loading="{loading}" decoding="async"></span>'
         f'<span class="gl-plush"><img src="{src}" alt="" width="400" height="400" style="{plush_style}" '
+        f'loading="{loading}" decoding="async"></span>'
+        f'<span class="gl-lid"><img src="{src}" alt="" width="400" height="400" style="{lid_style}" '
         f'loading="{loading}" decoding="async"></span>'
         "</span>"
     )
@@ -356,9 +360,8 @@ PHOTO_MEDIA_CSS = """
     .gl-media--whole img { width: 100%; height: 100%; object-fit: contain; }
     .gl-lid, .gl-plush { position: absolute; display: block; aspect-ratio: 1 / 1; overflow: hidden;
       background: #efe4cc; border: 3px solid white; }
-    .gl-lid { left: 4%; top: 4%; width: 80%; border-radius: 50%; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
-    .gl-plush { right: 4%; bottom: 4%; width: 40%; border-radius: 16%; transform: rotate(4deg);
-      box-shadow: 0 6px 14px rgba(0,0,0,.2); }
+    .gl-plush { left: 4%; top: 4%; width: 80%; border-radius: 16%; box-shadow: 0 4px 10px rgba(0,0,0,.15); }
+    .gl-lid { right: 4%; bottom: 4%; width: 40%; border-radius: 50%; box-shadow: 0 6px 14px rgba(0,0,0,.2); }
     .gl-lid img, .gl-plush img { display: block; }
 """
 
