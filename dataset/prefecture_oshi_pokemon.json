@@ -1,0 +1,14 @@
+[
+  {"prefecture": "北海道", "pokemon": ["アローラロコン", "ロコン"], "role": "推しポケモン", "source_url": "https://local.pokemon.jp/municipality/hokkaido/", "verified_at": "2026-12-04"},
+  {"prefecture": "岩手県", "pokemon": ["イシツブテ"], "role": "いわて応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/iwate/", "verified_at": "2026-12-04"},
+  {"prefecture": "宮城県", "pokemon": ["ラプラス"], "role": "みやぎ応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/miyagi/", "verified_at": "2026-12-04"},
+  {"prefecture": "福島県", "pokemon": ["ラッキー"], "role": "ふくしま応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/fukushima/", "verified_at": "2026-12-04"},
+  {"prefecture": "福井県", "pokemon": ["カイリュー"], "role": "ふくい応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/fukui/", "verified_at": "2026-12-04"},
+  {"prefecture": "三重県", "pokemon": ["ミジュマル"], "role": "みえ応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/mie/", "verified_at": "2026-12-04"},
+  {"prefecture": "鳥取県", "pokemon": ["サンド", "アローラサンド"], "role": "とっとりふるさと大使", "source_url": "https://local.pokemon.jp/municipality/tottori/", "verified_at": "2026-12-04"},
+  {"prefecture": "香川県", "pokemon": ["ヤドン"], "role": "うどん県PR団", "source_url": "https://local.pokemon.jp/municipality/kagawa/", "verified_at": "2026-12-04"},
+  {"prefecture": "高知県", "pokemon": ["ヌオー"], "role": "高知だいすきポケモン", "source_url": "https://local.pokemon.jp/municipality/kochi/", "verified_at": "2026-12-04"},
+  {"prefecture": "長崎県", "pokemon": ["デンリュウ"], "role": "ながさき未来応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/nagasaki/", "verified_at": "2026-12-04"},
+  {"prefecture": "宮崎県", "pokemon": ["ナッシー", "アローラナッシー"], "role": "宮崎だいすきポケモン", "source_url": "https://local.pokemon.jp/municipality/miyazaki/", "verified_at": "2026-12-04"},
+  {"prefecture": "沖縄県", "pokemon": ["ガーディ"], "role": "おきなわ応援ポケモン", "source_url": "https://local.pokemon.jp/municipality/okinawa/", "verified_at": "2026-12-04"}
+]

@@ -165,6 +165,9 @@ DEFAULT_PHOTOS = ROOT / "docs" / "latest-manhole-photos.json"
 DEFAULT_TRIVIA = ROOT / "dataset" / "prefecture_trivia.json"
 DEFAULT_EVENTS = ROOT / "dataset" / "prefecture_events.json"
 DEFAULT_GUIDES = ROOT / "dataset" / "prefecture_visit_guides.json"
+# 公式（ポケモンローカルActs）の推しポケモン。/prefectures/ の「47都道府県の
+# ご当地ポケモン一覧」に出す。公式ページで確かめたものだけ載せる（手動更新）
+DEFAULT_OSHI = ROOT / "dataset" / "prefecture_oshi_pokemon.json"
 JST = timezone(timedelta(hours=9))
 # 現地写真の欄に並べる上限（4列×2段）。4枚だと写真が5〜8枚ある県で掲載率 100% なのに
 # 1枚も2枚も欠けて見えた。全件はすぐ下の一覧にあるので、それ以上は重ねて出さない。
@@ -369,6 +372,23 @@ def load_trivia(path: Path) -> dict[str, dict]:
         for entry in entries
         if isinstance(entry, dict) and entry.get("prefecture")
     }
+
+
+def load_oshi(path: Path) -> dict[str, dict]:
+    """県名 → 公式の推しポケモン（pokemon・role・source_url）。
+    手で書くデータなので、壊れていたらビルドを止めて気づけるようにする。"""
+    if not path.exists():
+        return {}
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, dict] = {}
+    for entry in entries:
+        prefecture = entry["prefecture"]
+        if prefecture not in PREFECTURE_SLUGS:
+            raise ValueError(f"unknown prefecture in {path.name}: {prefecture}")
+        if not entry.get("pokemon") or not str(entry.get("source_url", "")).startswith("https://"):
+            raise ValueError(f"{path.name}: {prefecture} needs pokemon and an https source_url")
+        out[prefecture] = entry
+    return out
 
 
 def load_events(path: Path) -> dict[str, list[dict]]:
@@ -1074,11 +1094,101 @@ def _index_card_campaign_html(
     )
 
 
+# 1県の行に出すポケふたのポケモンの数。残りは「ほかN匹」にして県のページへ送る
+LOCAL_POKEMON_PER_ROW = 6
+
+
+def _pokemon_link(name: str, pokemon_slugs: dict[str, str]) -> str:
+    slug = pokemon_slugs.get(name) or pokemon_slugs.get(normalize_katakana(name))
+    if not slug:
+        return escape(name)
+    return (
+        f'<a href="/pokemon/{quote(slug)}/" data-track="prefectures_index_pokemon_click" '
+        f'data-destination="{escape_attr(slug)}">{escape(name)}</a>'
+    )
+
+
+def local_pokemon_rows(
+    records_by_pref: dict[str, list[dict]], oshi: dict[str, dict]
+) -> list[dict]:
+    """47都道府県それぞれの「ご当地ポケモン」= 公式の推しポケモン＋その県の
+    ポケふたに描かれたポケモン（多い順）。ポケふたの無い県も行を残す
+    （「ポケモン 都道府県」で来た人に、無い県も無いと分かるようにする）。"""
+    rows = []
+    for name in PREFECTURE_ORDER:
+        records = records_by_pref.get(name, [])
+        counts = Counter(p for r in records for p in set(clean_pokemons(r)))
+        ranked = [p for p, _ in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))]
+        rows.append({
+            "prefecture": name,
+            "slug": PREFECTURE_SLUGS[name],
+            # 県カード（count-badge）・県のページと同じく仮番号の蓋も数える。
+            # 全国の合計（公式のみ）とは違い、同じ行のポケモン欄と同じレコードを数える
+            "count": len(records),
+            "planned": bool(records) and all(r.get("installed") is False for r in records),
+            "oshi": oshi.get(name),
+            "pokemon": ranked,
+        })
+    return rows
+
+
+def _local_pokemon_section(rows: list[dict], pokemon_slugs: dict[str, str]) -> str:
+    body = []
+    for row in rows:
+        oshi = row["oshi"]
+        oshi_html = (
+            "・".join(_pokemon_link(p, pokemon_slugs) for p in oshi["pokemon"])
+            + f'<span class="local-pokemon-role">{escape(oshi["role"])}</span>'
+            if oshi else '<span class="local-pokemon-none">—</span>'
+        )
+        shown = row["pokemon"][:LOCAL_POKEMON_PER_ROW]
+        rest = len(row["pokemon"]) - len(shown)
+        if shown:
+            lids_html = "・".join(_pokemon_link(p, pokemon_slugs) for p in shown)
+            if rest > 0:
+                lids_html += f' <a class="local-pokemon-more" href="/prefectures/{row["slug"]}/">ほか{rest}匹</a>'
+        else:
+            lids_html = '<span class="local-pokemon-none">ポケふたは未設置</span>'
+        if row["planned"]:
+            count_html = "設置予定"
+        else:
+            count_html = f'{row["count"]}枚' if row["count"] else "0枚"
+        body.append(
+            "<tr>"
+            f'<th scope="row"><a href="/prefectures/{row["slug"]}/" '
+            f'data-track="prefectures_index_table_click" data-destination="{row["slug"]}">'
+            f'{escape(row["prefecture"])}</a></th>'
+            f"<td>{oshi_html}</td>"
+            f"<td>{lids_html}</td>"
+            f'<td class="local-pokemon-count">{count_html}</td>'
+            "</tr>"
+        )
+    oshi_count = sum(1 for row in rows if row["oshi"])
+    return f"""<section class="local-pokemon" aria-labelledby="local-pokemon-heading">
+      <h2 id="local-pokemon-heading">47都道府県のご当地ポケモン一覧</h2>
+      <p class="local-pokemon-lead">公式の「推しポケモン」（ポケモンローカルActs）がいるのは{oshi_count}道県です。
+        ここでは推しポケモンと、各都道府県のポケふた（ポケモンマンホール）に描かれたポケモンを、
+        その土地のご当地ポケモンとしてまとめました。ポケモン名からポケモンごとのポケふた一覧へ、県名から設置場所の地図へ移れます。</p>
+      <div class="local-pokemon-scroll">
+        <table class="local-pokemon-table">
+          <thead><tr><th scope="col">都道府県</th><th scope="col">推しポケモン（公式）</th>
+            <th scope="col">ポケふたのポケモン</th><th scope="col">枚数</th></tr></thead>
+          <tbody>{"".join(body)}</tbody>
+        </table>
+      </div>
+      <p class="local-pokemon-source">推しポケモンの出典:
+        <a href="https://local.pokemon.jp/municipality/" target="_blank" rel="noopener noreferrer">ポケモンローカルActs（公式）</a>。
+        ポケふたのポケモンは公式のマンホール情報から日次で集計しています。</p>
+    </section>"""
+
+
 def build_index_page(
     records_by_pref: dict[str, list[dict]],
     photos: dict[str, dict] | None = None,
     trivia: dict[str, dict] | None = None,
     events: dict[str, list[dict]] | None = None,
+    pokemon_slugs: dict[str, str] | None = None,
+    oshi: dict[str, dict] | None = None,
 ) -> str:
     """Generate /prefectures/index.html — the real destination for every
     "都道府県から探す" link site-wide (top page quicklink/stat tile, shared
@@ -1130,11 +1240,19 @@ def build_index_page(
         order=PREFECTURE_ORDER,
     )
     canonical = f"{BASE_URL}/prefectures/"
-    title = "都道府県から探す"
+    # 「47都道府県 ご当地ポケモン 一覧」「都道府県 ポケモン」で月1万回ほど出ているのに
+    # トップ（ポケふた一覧）に着地して CTR 1〜2% だった（GSC 2026-11-10〜12-02）。
+    # パンくず・サイト内リンクの名前は「都道府県から探す」のまま、検索結果に出る
+    # title・説明文・見出しだけ、その検索に答える一覧に寄せる。
+    breadcrumb_name = "都道府県から探す"
+    title = "47都道府県のご当地ポケモン一覧｜推しポケモンとポケふた"
+    oshi = oshi or {}
+    local_rows = local_pokemon_rows(records_by_pref, oshi)
+    oshi_phrase = f"公式の推しポケモン{len(oshi)}道県と、" if oshi else ""
     description = (
-        f"ポケふたの情報がある{listed_count}都道府県、計{total}枚（ポケモンマンホール）を都道府県別に探せます。"
+        f"47都道府県のご当地ポケモンを一覧に。{oshi_phrase}"
+        f"{listed_count}都道府県・計{total}枚のポケふた（ポケモンマンホール）に描かれたポケモンを県別にまとめました。"
         f"現地写真がそろっているのは{completion.complete_count}都道府県。"
-        "地方ごとにまとめた一覧から、行き先の設置数と詳細ページを確認できます。"
     )
     json_ld = {
         "@context": "https://schema.org",
@@ -1148,7 +1266,7 @@ def build_index_page(
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "ポケふた図鑑", "item": f"{BASE_URL}/"},
-                {"@type": "ListItem", "position": 2, "name": title, "item": canonical},
+                {"@type": "ListItem", "position": 2, "name": breadcrumb_name, "item": canonical},
             ],
         },
     }
@@ -1452,6 +1570,31 @@ def build_index_page(
       min-height: 30px; padding: 0 10px; border-radius: 999px; font-size: .88rem; font-weight: 900;
       background: rgba(126,107,169,.14); color: #654aa0;
     }}
+    /* 47都道府県のご当地ポケモン一覧。SP では表を横に送れるようにし、
+       県名の列だけ左に固定する */
+    .local-pokemon {{
+      margin: 0 0 24px; padding: 18px 16px; border-radius: 20px;
+      background: #fffaf0; border: 1px solid rgba(93,67,35,.15);
+    }}
+    .local-pokemon h2 {{ margin: 0 0 6px; font-size: 1.15rem; color: #14544f; }}
+    .local-pokemon-lead, .local-pokemon-source {{ margin: 0 0 10px; color: #574b41; font-size: .84rem; }}
+    .local-pokemon-source {{ margin: 10px 0 0; font-size: .74rem; color: #75685c; }}
+    .local-pokemon-scroll {{ overflow-x: auto; -webkit-overflow-scrolling: touch; }}
+    .local-pokemon-table {{ width: 100%; min-width: 560px; border-collapse: collapse; font-size: .84rem; }}
+    .local-pokemon-table th, .local-pokemon-table td {{
+      padding: 8px 8px; border-bottom: 1px solid rgba(93,67,35,.12); text-align: left; vertical-align: top;
+    }}
+    .local-pokemon-table thead th {{ color: #75685c; font-size: .74rem; font-weight: 900; white-space: nowrap; }}
+    .local-pokemon-table tbody th {{
+      position: sticky; left: 0; background: #fffaf0; white-space: nowrap; font-weight: 900;
+    }}
+    .local-pokemon-table a {{ font-weight: 800; }}
+    .local-pokemon-role {{
+      display: block; margin-top: 2px; color: #75685c; font-size: .68rem; font-weight: 750;
+    }}
+    .local-pokemon-none {{ color: #75685c; }}
+    .local-pokemon-count {{ white-space: nowrap; font-weight: 850; }}
+    .index-hero-links--local {{ margin-top: 14px; }}
     footer {{ margin-top: 24px; color: #75685c; font-size: .8rem; text-align: center; }}
     {CARD_CSS}
   </style>
@@ -1463,15 +1606,20 @@ def build_index_page(
       <span>都道府県から探す</span>
     </nav>
     <header class="index-hero">
-      <p class="hero-kicker">都道府県別 ポケふたガイド</p>
-      <h1>都道府県から探す</h1>
-      <p>ポケふたの情報がある{listed_count}都道府県、計{total}枚を地方別にまとめました。地方を選ぶと、その地方の県へ移ります。</p>
+      <p class="hero-kicker">都道府県から探す</p>
+      <h1>47都道府県のご当地ポケモンとポケふた</h1>
+      <p>各都道府県の推しポケモンとポケふたのポケモンを一覧にしました。ポケふたは{listed_count}都道府県に計{total}枚。地方を選ぶと、その地方の県の写真と設置場所へ移ります。</p>
+      <div class="index-hero-links index-hero-links--local">
+        <a href="#local-pokemon-heading" data-track="prefectures_index_hero_click" data-destination="local_pokemon">ご当地ポケモン一覧を見る</a>
+      </div>
       {region_nav_html}
       <div class="index-hero-links">
         <a href="/municipalities/" data-track="prefectures_index_hero_click" data-destination="municipalities">市区町村ランキング</a>
         <a href="/trip/" data-track="prefectures_index_hero_click" data-destination="trip">1日で回れるポケふた旅</a>
       </div>
     </header>
+
+    {_local_pokemon_section(local_rows, pokemon_slugs or {})}
 
     <!-- adsense:prefecture -->
 
@@ -3071,6 +3219,7 @@ def generate_all(
     trips: dict[str, list[tuple[str, str, int, str]]] | None = None,
     design_posts: dict[str, list[dict]] | None = None,
     wanted: dict[str, dict] | None = None,
+    oshi: dict[str, dict] | None = None,
 ) -> int:
     photos = photos or {}
     records_by_pref = {pref: [] for pref in PREFECTURE_ORDER}
@@ -3113,7 +3262,7 @@ def generate_all(
         (out_dir / "index.html").write_text(html, encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.html").write_text(
-        build_index_page(records_by_pref, photos, trivia, events), encoding="utf-8"
+        build_index_page(records_by_pref, photos, trivia, events, pokemon_slugs, oshi), encoding="utf-8"
     )
     return len(PREFECTURES)
 
@@ -3126,6 +3275,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--trivia", type=Path, default=DEFAULT_TRIVIA)
     parser.add_argument("--events", type=Path, default=DEFAULT_EVENTS)
     parser.add_argument("--guides", type=Path, default=DEFAULT_GUIDES)
+    parser.add_argument("--oshi", type=Path, default=DEFAULT_OSHI)
     parser.add_argument("--durations", type=Path, default=DEFAULT_DURATIONS)
     parser.add_argument("--design-manholes", type=Path, default=DEFAULT_DESIGN_MANHOLES)
     parser.add_argument("--wanted", type=Path, default=ROOT / "dataset" / "provisional_wanted.json")
@@ -3176,6 +3326,7 @@ def main() -> int:
         durations, _trips_by_prefecture(records, durations),
         load_design_posts(args.design_manholes),
         wanted_places(load_wanted(args.wanted), records),
+        load_oshi(args.oshi),
     )
     print(
         f"[generate_prefecture_pages] wrote {count} pages to "
