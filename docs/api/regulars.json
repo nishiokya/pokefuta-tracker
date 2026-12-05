@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T20:41:53+00:00",
+  "generated_at": "2026-12-05T02:37:59+00:00",
   "legends": [
     {
       "id": "07ce4931-96e0-4d66-902f-97be711ac736",
@@ -135,7 +135,7 @@
     "278e047c-fcc4-4f7d-af04-2f0753471134": "ranger",
     "278ea7e1-24e8-4769-9e1c-2c7bf7855d56": "regular",
     "28e031d5-cd59-4eae-892a-0b990bb3c630": "rookie",
-    "2934af0e-de67-44a4-a9d5-978dc79cdc74": "regular",
+    "2934af0e-de67-44a4-a9d5-978dc79cdc74": "ranger",
     "29b8318e-8aca-40fc-9547-dab47da4a71c": "crown",
     "29c674cc-dd8c-4419-a5bd-092049bafc15": "regular",
     "2b56ff82-884b-44bb-accd-4143e93443e5": "rookie",
@@ -318,7 +318,7 @@
     "8ba10741-5d13-4825-a150-a508dbd8d3d2": "regular",
     "8bff968a-3f60-4910-b400-53f1a7a1e515": "regular",
     "8c00b009-7e67-4db3-84d9-7aa44a336cf9": "rookie",
-    "8ca74cdc-89ce-410f-928a-df40c9423d94": "rookie",
+    "8ca74cdc-89ce-410f-928a-df40c9423d94": "regular",
     "8ccac02c-1f6a-43ff-b163-4a6bd84d7913": "rookie",
     "8cf9cec2-3f12-4a3f-a155-3a501a710ab5": "rookie",
     "8d321bc4-b82f-4174-b601-2f8464664023": "regular",
@@ -487,6 +487,7 @@
     "e3305909-2f68-42a2-9279-804a96a94a9c": "rookie",
     "e3410288-d672-46c5-9c38-da927342456c": "rookie",
     "e3fa1b94-8cd6-46ff-b053-a4bbbf272122": "rookie",
+    "e57ddc8b-bd2b-41ba-85dd-4f8b80cb5ca7": "regular",
     "e637555a-8da0-4023-84be-21c9b8dac5ac": "regular",
     "e72d6a0f-a260-4efc-aed9-2d83b985457b": "rookie",
     "e73b40e0-2b86-45df-b9ed-34d7bb7709d5": "rookie",
