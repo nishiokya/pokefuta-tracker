@@ -540,11 +540,17 @@
   },
   "9c37fc61-338a-4537-a57c-ffcd8f254006": {
     "canonical_ref": "character:shibukawa-initiald-7-yaseone",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "7eef180e-96e4-4fec-9ef0-32562d6d13f0": {
     "canonical_ref": "character:shibukawa-initiald-1-station",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "d9ef2414-8171-4bae-b925-2ce1885518d3": {
     "tags": [
@@ -679,15 +685,24 @@
   },
   "72b53188-94fd-48de-a3ce-f40baaf47633": {
     "canonical_ref": "gundam:26",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "daa3130b-d953-425e-b60e-55dfeec3c1a1": {
     "canonical_ref": "gundam:48",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "c5fc6c4d-12c6-4917-9d99-5b9c29ec2f4b": {
     "canonical_ref": "gundam:11",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "be0a43c6-5bb5-4df1-ad1f-d00a48234b38": {
     "review_status": "reviewed_distinct"
@@ -697,43 +712,73 @@
     "review_status": "matched"
   },
   "51d863eb-066b-4674-96d0-9a3006af3339": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "yuru-chara"
+    ]
   },
   "431b4427-7397-4c7d-9f61-c899e37a8f5d": {
     "canonical_ref": "gundam:6",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "b96c2a16-3606-43fb-9902-15ca7f8e9f9f": {
     "canonical_ref": "gundam:5",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "b028955b-4913-4a55-8964-d6e7d6f3fd38": {
     "canonical_ref": "gundam:1",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "086c1b24-1882-43a2-a130-99eca9dbc0d5": {
     "canonical_ref": "gundam:2",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "c68d2a79-b555-4657-9fa3-9365b9a09907": {
     "canonical_ref": "gundam:3",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "157ed4b4-5eee-4eae-8ee7-7f89c532219c": {
     "canonical_ref": "gundam:19",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "50b5cdb4-735c-4895-bca2-780ebef8fdee": {
     "canonical_ref": "gundam:20",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "5fba3e71-44a8-45c1-832b-d7d692ff3986": {
     "canonical_ref": "gundam:20",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "368ee488-845a-4571-bdd3-cb1392f6eb16": {
     "canonical_ref": "gundam:16",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "33867880-bb6d-41e7-a475-6995cc7c40a5": {
     "review_status": "reviewed_distinct"
@@ -748,10 +793,16 @@
     "review_status": "reviewed_distinct"
   },
   "50b970c6-9b90-4ead-a4df-c408c68bee45": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "vehicles"
+    ]
   },
   "0fb7f285-7c32-445d-b0ae-18e786e81f55": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "vehicles"
+    ]
   },
   "ba1fedc4-11ab-477d-96cd-d00c6a6f0b05": {
     "review_status": "reviewed_distinct"
@@ -775,13 +826,19 @@
     "review_status": "reviewed_distinct"
   },
   "4b16beb6-a93f-4386-a911-4d58d663ba7a": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "vehicles"
+    ]
   },
   "25bca10b-b035-40fd-a199-0ff750104b0b": {
     "review_status": "reviewed_distinct"
   },
   "9f0de1a8-6ccd-4f3e-91b0-edfda19d8220": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "vehicles"
+    ]
   },
   "e1792bf1-4f1e-4017-a601-b9aea15ef3f1": {
     "review_status": "reviewed_distinct"
@@ -799,7 +856,10 @@
     "review_status": "reviewed_distinct"
   },
   "7907e7b6-23c4-4020-98f9-7dc10962e75a": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "yuru-chara"
+    ]
   },
   "633067bb-390b-4019-adae-4281f7b5f640": {
     "review_status": "reviewed_distinct"
@@ -808,7 +868,10 @@
     "review_status": "reviewed_distinct"
   },
   "2b4c4ce5-ec30-45dd-8015-5146a34c1627": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "yuru-chara"
+    ]
   },
   "94ec14f2-fb47-47d6-a5d7-4d91064d11de": {
     "review_status": "reviewed_distinct"
@@ -818,7 +881,10 @@
   },
   "5f3ab57a-2996-4d6a-8b21-c70efa91754b": {
     "canonical_ref": "character:shibukawa-initiald-3-bungaku",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "66a93890-31bd-4c0e-bfa2-11155d285acf": {
     "review_status": "reviewed_distinct"
@@ -827,7 +893,10 @@
     "review_status": "reviewed_distinct"
   },
   "3a13be17-28b1-40dd-b104-416b37f6441a": {
-    "review_status": "reviewed_distinct"
+    "review_status": "reviewed_distinct",
+    "tags": [
+      "vehicles"
+    ]
   },
   "4679297d-7c39-4c70-afff-a442017fda77": {
     "review_status": "reviewed_distinct"
@@ -843,7 +912,10 @@
   },
   "11916895-dce6-49bf-8035-77d6904077ac": {
     "canonical_ref": "gundam:4",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "gundam"
+    ]
   },
   "799b1e31-0b95-4a98-a7aa-a72d1c48b28f": {
     "review_status": "reviewed_distinct"
@@ -853,18 +925,355 @@
   },
   "b289c51b-6037-4f18-9034-87e33939d3fb": {
     "canonical_ref": "character:shibukawa-initiald-2-parking",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "e0bb8f08-d3f4-4751-8b26-f1f5a635d59c": {
     "canonical_ref": "character:shibukawa-initiald-4-shrine",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "23055e6b-dc24-47d9-8087-b5029657b373": {
     "canonical_ref": "character:shibukawa-initiald-5-ishidan",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
   },
   "f41faa66-ba40-4f58-8000-4f17f60202cf": {
     "canonical_ref": "character:shibukawa-initiald-6-alwin",
-    "review_status": "matched"
+    "review_status": "matched",
+    "tags": [
+      "initial-d"
+    ]
+  },
+  "9df98464-e1e4-4cab-bc64-c6efcc1c52d1": {
+    "tags": [
+      "keroro"
+    ]
+  },
+  "7169b328-f9b4-4d8d-8c14-a117a4288438": {
+    "tags": [
+      "history"
+    ]
+  },
+  "dc95b006-8bfd-461f-998d-0d8450decfba": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "96e4fd42-dc4e-428d-83cf-35a893f2cb90": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "87254101-b88f-4620-aec7-060b5307682a": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "1737cdd6-d220-43b0-9eb4-c140b03a6b88": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "156a53ec-a15a-4547-85e2-f054b6e92816": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "a057f2e9-ed53-4be5-81dc-87f04dea04d3": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "5eba1f03-d8b6-4ce2-9b93-4432265d27d0": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "98613f29-e803-4010-ae29-f21d55a80efe": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "19ec23c6-33b9-4312-b42e-929f58cbf600": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "25477623-932c-48d7-aba2-e8bc10e57a56": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "900217e4-4d42-4d37-8d3a-ce2dda8a2141": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "8b465627-2dc4-4782-ba97-72d0648ad072": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "1648f167-5529-4b38-ae3b-d29ddc672c75": {
+    "tags": [
+      "gundam"
+    ]
+  },
+  "ea1775df-4911-4c5b-b93c-09e9618162f7": {
+    "tags": [
+      "gundam"
+    ]
+  },
+  "56923241-2915-47b3-ad51-63429958450c": {
+    "tags": [
+      "gundam"
+    ]
+  },
+  "fedffbec-faf9-4078-a249-56e12a212644": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "82fb3c14-33cb-4a48-a8c1-fa76966515ba": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "11d5e3bb-6be0-4871-95dd-a78ee18ccbfa": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "ef36e1ab-052c-4046-a760-b6fdfc97a17c": {
+    "tags": [
+      "animals"
+    ]
+  },
+  "b025e853-6cf3-42a4-bdc6-ac4dc358a37e": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "c08f76f6-ed77-4603-a77a-7b04d0ae2274": {
+    "tags": [
+      "yuru-chara",
+      "plants"
+    ]
+  },
+  "f1247594-d48e-4472-b4b8-2b31d9656681": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "4aa72921-ecef-4d72-8b83-5bcf184e8453": {
+    "tags": [
+      "vehicles",
+      "plants"
+    ]
+  },
+  "ae3da373-a5a7-45b1-a98a-f544999b7dcf": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "3c4474e1-eef3-49f1-a8f0-bb88286c70a2": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "08245ffc-5ed0-43e9-9e0e-05628d0b3979": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "56c3388c-9483-47df-baa0-6fc0f9116889": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "ffbbbfb6-ee10-432f-9710-13c3611d4824": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "d9dc0ed3-efef-4b33-91bb-e0f6d564540d": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "e2b63a63-c9b3-4b3f-b517-db1d9397223b": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "4772eed9-0159-406f-bd39-5a722334eed2": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "04c344a7-6429-4330-9d09-639f75aa4c12": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "ae552a53-0c6d-4860-ad22-949db62d9141": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "99627ad7-c6c8-4b4f-8115-1e31173c1c19": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "9633d174-0c52-42fc-bbd2-d3be69c74752": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "cc88e699-da8d-4928-b760-057494319996": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "877ce531-82ee-4129-9bfc-5083b2252f51": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "1805c7d3-a558-420b-84ae-bacdb2dca462": {
+    "tags": [
+      "yuru-chara",
+      "plants",
+      "animals"
+    ]
+  },
+  "70135729-7a57-4b9e-aae6-d0e320d57620": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "02408598-da70-4131-ab6f-ac473e09bb1e": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "8dec8549-76b2-4f30-a184-0227c04d570d": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "c6297ba7-a233-440e-96d4-c60c7befd93b": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "e4f78f32-65d0-4956-9c32-914254209637": {
+    "tags": [
+      "plants"
+    ]
+  },
+  "d73424d0-a8c5-486a-ac46-a200662aa4df": {
+    "tags": [
+      "plants",
+      "yuru-chara"
+    ]
+  },
+  "f56d53cd-411e-4c16-9c50-6ef63e7431fc": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "4e787a9c-79bd-486f-88dd-9d62323f8b33": {
+    "tags": [
+      "history"
+    ]
+  },
+  "ec508178-2c6d-486d-8cfc-3ab3e7398aeb": {
+    "tags": [
+      "history"
+    ]
+  },
+  "ffa2d3c0-098b-4621-82e4-61b10c1c515e": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "cbea5409-df82-4e76-8911-4213f1439e72": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "080f2592-d950-450a-afca-94e370e41a1c": {
+    "tags": [
+      "baseball"
+    ]
+  },
+  "d143b0d9-e1de-4488-b92c-15c45a080058": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "d81d5fda-e876-4225-8367-4290867d41d6": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "7e7856cf-ae84-4011-9056-919cba1a885a": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "930bda67-226c-4e08-acee-8e32c6a4b2c3": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "b25000ab-0e2f-462f-b275-7900d1b04201": {
+    "tags": [
+      "vehicles"
+    ]
+  },
+  "d9acb9e9-8f2f-44a3-8c53-0dfbcd95beef": {
+    "tags": [
+      "history"
+    ]
+  },
+  "5d02511a-6530-45f2-aa60-7fd781f1468d": {
+    "tags": [
+      "history"
+    ]
+  },
+  "8561ce47-e89d-470b-9c49-5a259d0466fa": {
+    "tags": [
+      "evangelion"
+    ]
+  },
+  "6d47f225-1e07-4357-b3ba-fccdb6821d84": {
+    "tags": [
+      "baseball"
+    ]
+  },
+  "7b27e089-5a21-45eb-beb7-e5b3006baef1": {
+    "tags": [
+      "yuru-chara"
+    ]
+  },
+  "0e37b03b-3c69-41f2-890a-1f6078026359": {
+    "tags": [
+      "history"
+    ]
+  },
+  "74c9ca4c-d4c1-424b-9254-0f08c992b11b": {
+    "tags": [
+      "glay"
+    ]
   }
 }
