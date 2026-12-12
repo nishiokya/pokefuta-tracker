@@ -27,11 +27,15 @@ except ModuleNotFoundError as exc:
     from zukan_cards import CARD_CSS, card_image, card_open
 
 try:
-    from apps.scraper.visit_durations import DEFAULT_DURATIONS, duration_html, load_durations
+    from apps.scraper.visit_durations import (
+        DEFAULT_DURATIONS, duration_html, duration_range, find_entry, load_durations,
+    )
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
-    from visit_durations import DEFAULT_DURATIONS, duration_html, load_durations
+    from visit_durations import (
+        DEFAULT_DURATIONS, duration_html, duration_range, find_entry, load_durations,
+    )
 
 try:
     from apps.scraper.manhole_tile_image import map_tile_url, responsive_attrs, small_image_url, tile_image_url
@@ -1773,6 +1777,44 @@ def _visit_search_intro(
     )
 
 
+# 検索結果では公式（ポケモンローカルActs）が1位で、公式の市町村ページも並ぶ。2位のこのページを
+# 選んでもらうため、公式に無い「1日で回る所要時間」を title と説明文の先頭に出す。
+# 2026-12 に、11/27 から順位と CTR の下げ幅が大きく、所要時間の集計がある3県で試す。
+# ほかの県と CTR を比べてから広げるかを決める（Vault: 2026-12-12 PV減少の切り分けと対策案）
+DURATION_TITLE_PREFECTURES = frozenset({"愛知県", "千葉県", "栃木県"})
+
+
+def _duration_seo(
+    prefecture: str,
+    count: int,
+    records: list[dict],
+    durations: dict | None,
+    trips: list[tuple[str, str, int, str]] | None,
+) -> tuple[str, str] | None:
+    """(title, 説明文の先頭に足す1文)。時間は本文の「1日で回るには」・ポケふた旅と同じ集計から出す。"""
+    if prefecture not in DURATION_TITLE_PREFECTURES or not count or not durations:
+        return None
+    short = _short_prefecture_name(prefecture)
+    # 県の全部を1日で回った記録がある県（千葉・栃木）。集計は設置済みの地点だけなので、
+    # 設置予定の蓋があって枚数が合わないときは使わない（「5枚は」と4か所の時間を出さない）
+    entry = find_entry(records, durations)
+    if entry and not entry.get("measured_label") and len(entry["manhole_ids"]) == count:
+        places = "・".join(name for name, _ in _municipality_counts(records)[:2])
+        span = duration_range(entry["p25_minutes"], entry["p75_minutes"])
+        return (
+            f"{short}のポケふた{count}枚｜{places}を1日で回る所要時間・地図",
+            f"{places}の{count}枚は、訪れた人の記録では{span}で回れます。",
+        )
+    # 県の一部のエリアだけ記録がある県（愛知の豊橋）。目安が一部の地点だけのエリアは使わない
+    for name, _path, n, time in trips or []:
+        if time and "（" not in time:
+            return (
+                f"{short}のポケふた{count}枚｜{name}{n}枚を回る所要時間・地図",
+                f"{name}の{n}枚は、訪れた人の記録では{time}で回れます。",
+            )
+    return None
+
+
 def _prefecture_seo(
     prefecture: str,
     count: int,
@@ -2830,6 +2872,10 @@ def build_page(
     og_image = cover_url or OG_IMAGE
     date_modified = _date_modified(records, photo_entries)
     title, description, h1 = _prefecture_seo(prefecture, count, records, nearest, photo_count)
+    duration_seo = _duration_seo(prefecture, count, installed_records, durations, trips)
+    if duration_seo:
+        title, lead = duration_seo
+        description = lead + description
     rank_label = f"全国{rank}位" if rank else "現在未設置"
     pending = [str(place["city"]) for place in (wanted or {}).get("places") or []]
     hero_intro = _hero_intro(

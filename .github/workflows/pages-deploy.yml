@@ -223,7 +223,8 @@ jobs:
             apps.scraper.test_site_header_css \
             apps.scraper.test_css_grid_tracks \
             apps.scraper.test_generate_summary_pages \
-            apps.scraper.test_prefecture_completion
+            apps.scraper.test_prefecture_completion \
+            apps.scraper.test_prefecture_duration_titles
           echo "[dist] Test character manhole landing page generation"
           python3 -m unittest \
             apps.scraper.test_generate_character_manhole_page \
