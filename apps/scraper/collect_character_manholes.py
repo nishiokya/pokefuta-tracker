@@ -61,6 +61,7 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "学園アイドルマスター": {"marker_label": "ア", "marker_color": "#f97316"},
     "シナモロール": {"marker_label": "シ", "marker_color": "#38bdf8"},
     "頭文字D": {"marker_label": "頭", "marker_color": "#dc2626"},
+    "邪神ちゃんドロップキック": {"marker_label": "邪", "marker_color": "#7c3aed"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -142,6 +143,12 @@ WORKS: List[Dict[str, Any]] = [
         # 公式の座標が無いため、ポケふた写真館に投稿された蓋の写真の位置情報を使った手動データ。
         "source_type": "ndjson",
         "path": "dataset/shibukawa_initiald_manholes.ndjson",
+    },
+    {
+        # 南島原市の「邪神ちゃんドロップキックX」コラボマンホール（道路ではなく原城温泉 真砂の館内に展示の1枚）。
+        # 展示の経緯は南島原ひまわり観光協会のおしらせで確認。座標はポケふた写真館に投稿された写真の位置情報。
+        "source_type": "ndjson",
+        "path": "dataset/minamishimabara_jashinchan_manholes.ndjson",
     },
 ]
 
