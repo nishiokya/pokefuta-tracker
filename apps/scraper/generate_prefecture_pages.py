@@ -1795,9 +1795,10 @@ def _duration_seo(
     if prefecture not in DURATION_TITLE_PREFECTURES or not count or not durations:
         return None
     short = _short_prefecture_name(prefecture)
-    # 県の全部を1日で回った記録がある県（千葉・栃木）
+    # 県の全部を1日で回った記録がある県（千葉・栃木）。集計は設置済みの地点だけなので、
+    # 設置予定の蓋があって枚数が合わないときは使わない（「5枚は」と4か所の時間を出さない）
     entry = find_entry(records, durations)
-    if entry and not entry.get("measured_label"):
+    if entry and not entry.get("measured_label") and len(entry["manhole_ids"]) == count:
         places = "・".join(name for name, _ in _municipality_counts(records)[:2])
         span = duration_range(entry["p25_minutes"], entry["p75_minutes"])
         return (

@@ -71,6 +71,19 @@ class DurationTitleTest(unittest.TestCase):
         self.assertRegex(title, r"^愛知のポケふた\d+枚｜豊橋4枚を回る所要時間・地図｜")
         self.assertTrue(desc.startswith("豊橋の4枚は、訪れた人の記録では約1時間40分〜3時間半で回れます。"), desc)
 
+    def test_planned_manhole_does_not_reuse_the_installed_count(self) -> None:
+        # 設置予定の蓋が1枚あると、県の枚数（5）と集計の地点数（4）が合わない
+        rs = [r for r in records if r.get("prefecture") == "千葉県"]
+        planned = {**rs[0], "id": "99999", "installed": False}
+        page = PREF.build_page(
+            "千葉県", "chiba", rs + [planned], rankings.get("千葉県"), pokemon, trivia.get("千葉県"),
+            durations=DURATIONS, trips=None,
+        )
+        title = html.unescape(re.search(r"<title>(.*?)</title>", page, re.S).group(1))
+        desc = html.unescape(re.search(r'name="description" content="(.*?)"', page, re.S).group(1))
+        self.assertNotIn("所要時間", title)
+        self.assertNotIn("訪れた人の記録では", desc)
+
     def test_og_title_follows(self) -> None:
         page, title, _ = _page("千葉県", "chiba")
         og = html.unescape(re.search(r'property="og:title" content="(.*?)"', page).group(1))
