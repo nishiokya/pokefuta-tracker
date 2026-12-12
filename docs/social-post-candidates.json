@@ -516,115 +516,6 @@
     }
   },
   {
-    "id": "photo-389-38852f2d",
-    "type": "latest_photo",
-    "title": "最新写真：三重県/御浜町",
-    "url": "https://data.pokefuta.com/manholes/389/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "389",
-      "title": "三重県/御浜町",
-      "pref": "三重県",
-      "city": "南牟婁郡御浜町",
-      "pokemon": "パチリス",
-      "pokemon_list": [
-        "パチリス",
-        "ミジュマル"
-      ],
-      "created_at": "2026-12-04T14:18:23.145729+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/51ac47fe-f794-44fe-a395-e61a2606690f.jpg",
-      "display_name": "東風流",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-335-002e891d",
-    "type": "latest_photo",
-    "title": "最新写真：三重県/南伊勢町",
-    "url": "https://data.pokefuta.com/manholes/335/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "335",
-      "title": "三重県/南伊勢町",
-      "pref": "三重県",
-      "city": "度会郡南伊勢町",
-      "pokemon": "ミジュマル",
-      "pokemon_list": [
-        "ミジュマル",
-        "メタモン"
-      ],
-      "created_at": "2026-12-04T14:44:40.625455+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/fe5e360a-2a2f-407c-8ae4-d5b4de94a0b0.jpg",
-      "display_name": "東風流",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-242-c782bd3d",
-    "type": "latest_photo",
-    "title": "最新写真：三重県/伊勢市",
-    "url": "https://data.pokefuta.com/manholes/242/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "242",
-      "title": "三重県/伊勢市",
-      "pref": "三重県",
-      "city": "伊勢市",
-      "pokemon": "ミジュマル",
-      "pokemon_list": [
-        "ミジュマル",
-        "リーシャン"
-      ],
-      "created_at": "2026-12-04T15:05:05.955392+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8bb307ff-dd3c-4a0e-9011-8c9f11b3a5f3.jpg",
-      "display_name": "東風流",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-296-d7f5f88a",
-    "type": "latest_photo",
-    "title": "最新写真：三重県/度会町",
-    "url": "https://data.pokefuta.com/manholes/296/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "296",
-      "title": "三重県/度会町",
-      "pref": "三重県",
-      "city": "度会郡度会町",
-      "pokemon": "ネンドール",
-      "pokemon_list": [
-        "ネンドール",
-        "マリル",
-        "ミジュマル"
-      ],
-      "created_at": "2026-12-04T15:11:18.571078+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/14b78896-cb9f-47dd-882c-d56ae9ed3516.jpg",
-      "display_name": "東風流",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-479-344d6eef",
     "type": "latest_photo",
     "title": "最新写真：長崎県/西海市",
@@ -838,6 +729,115 @@
       ],
       "created_at": "2026-12-06T01:17:40.920316+00:00",
       "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/dae19d27-17aa-4881-8610-97886db78c43.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-69-e8b8096a",
+    "type": "latest_photo",
+    "title": "最新写真：北海道/紋別市",
+    "url": "https://data.pokefuta.com/manholes/69/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "69",
+      "title": "北海道/紋別市",
+      "pref": "北海道",
+      "city": "紋別",
+      "pokemon": "アローラロコン",
+      "pokemon_list": [
+        "アローラロコン",
+        "タマザラシ"
+      ],
+      "created_at": "2026-12-06T01:19:04.101774+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/e04030b5-90e2-4ea8-b5e1-d60cabe759c2.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-304-fd89078c",
+    "type": "latest_photo",
+    "title": "最新写真：北海道/歌志内市",
+    "url": "https://data.pokefuta.com/manholes/304/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "304",
+      "title": "北海道/歌志内市",
+      "pref": "北海道",
+      "city": "歌志内",
+      "pokemon": "アローラロコン",
+      "pokemon_list": [
+        "アローラロコン",
+        "バチュル",
+        "ロコン"
+      ],
+      "created_at": "2026-12-06T02:43:37.868488+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/126936c7-a428-4abc-9f17-a938f8c20606.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-324-82240c79",
+    "type": "latest_photo",
+    "title": "最新写真：北海道/美瑛町",
+    "url": "https://data.pokefuta.com/manholes/324/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "324",
+      "title": "北海道/美瑛町",
+      "pref": "北海道",
+      "city": "美瑛",
+      "pokemon": "アローラロコン",
+      "pokemon_list": [
+        "アローラロコン",
+        "ヒスイウォーグル"
+      ],
+      "created_at": "2026-12-06T02:45:48.160404+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/30ea8fcf-5bcb-45d7-a7be-07484f18293a.jpg",
+      "display_name": "蓋の旅人オオタカ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-178-f14498bc",
+    "type": "latest_photo",
+    "title": "最新写真：宮崎県/高原町",
+    "url": "https://data.pokefuta.com/manholes/178/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "178",
+      "title": "宮崎県/高原町",
+      "pref": "宮崎県",
+      "city": "高原",
+      "pokemon": "ナッシー",
+      "pokemon_list": [
+        "ナッシー",
+        "ムチュール"
+      ],
+      "created_at": "2026-12-06T03:21:04.38446+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/bf8a082a-5be6-4491-b7d2-cd57b704fb67.jpg",
       "display_name": "蓋の旅人オオタカ",
       "photo_rank": "first_ever"
     }
