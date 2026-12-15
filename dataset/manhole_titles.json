@@ -373,6 +373,14 @@
       ]
     },
     {
+      "island": "北大東島",
+      "prefecture": "沖縄県",
+      "city": "北大東",
+      "ids": [
+        "490"
+      ]
+    },
+    {
       "island": "対馬",
       "prefecture": "長崎県",
       "city": "対馬",
@@ -3625,6 +3633,11 @@
         "station_front",
         "rail_access_good",
         "tourism"
+      ]
+    },
+    "490": {
+      "tags": [
+        "remote_island"
       ]
     },
     "177": {
