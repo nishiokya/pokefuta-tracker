@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T01:30:00.292312Z",
+  "generated_at": "2026-12-17T23:44:23.537831Z",
   "source": "pokefuta photo table",
   "image": {
     "r2_public_base_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image"
@@ -39805,7 +39805,7 @@
           ]
         }
       ],
-      "public_photo_count": 62
+      "public_photo_count": 63
     },
     "174": {
       "manhole_id": 174,
@@ -45591,6 +45591,22 @@
           ]
         },
         {
+          "photo_id": "cc0b81bd-7540-4799-8267-65ad58fdb335",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/2eac8130-76c6-4791-82c8-8cee41eb79e3.jpg",
+          "storage_key": "photos/original/2026/12/2eac8130-76c6-4791-82c8-8cee41eb79e3.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-17T00:01:12.7448+00:00",
+          "shot_at": "2026-12-17T00:00:42+00:00",
+          "display_name": "ひで",
+          "public_user_id": "1ed12dbc-f3a3-42b9-b9af-a6344aa6381f",
+          "crop": [
+            0.1082,
+            0.0,
+            0.8582,
+            1.0
+          ]
+        },
+        {
           "photo_id": "ec92a443-68dd-4fa8-9dd5-e2d61acd4f04",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ce4a8469-9d9f-4777-9346-61d4a8502be8.jpg",
           "storage_key": "photos/original/2026/12/ce4a8469-9d9f-4777-9346-61d4a8502be8.jpg",
@@ -45684,22 +45700,6 @@
             0.0818,
             1.0,
             0.9683
-          ]
-        },
-        {
-          "photo_id": "cd7a2d20-bc55-41d2-a650-1e003ebe6344",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/27f84a49-9d74-4a77-a246-47c2221a658f.jpg",
-          "storage_key": "photos/original/2026/11/27f84a49-9d74-4a77-a246-47c2221a658f.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-03T15:34:30.361724+00:00",
-          "shot_at": "2026-11-02T03:18:17+00:00",
-          "display_name": "焔遂ensui",
-          "public_user_id": "b93086e2-8803-4b2e-b4e5-18cb36cf3072",
-          "crop": [
-            0.0,
-            0.2316,
-            1.0,
-            0.6932
           ]
         }
       ],
