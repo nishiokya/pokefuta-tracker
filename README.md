@@ -1,5 +1,7 @@
 # Pokefuta Tracker
 
+[![On GitHub's Eye View](https://img.shields.io/badge/on-GitHub's_Eye_View-39d0ff)](https://johnnythetank.github.io/githubs-eye-view/#layers=japan-pokemon-manholes)
+
 訪れたポケモンマンホール（ポケふた）を管理・可視化するためのアプリケーションです。
 地図上にポケふたを表示し、訪問済みのチェック、進捗管理、CSV/GeoJSONエクスポートなどが可能です。
 
