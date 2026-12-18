@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T23:44:23.537831Z",
+  "generated_at": "2026-12-18T23:48:05.083102Z",
   "source": "pokefuta photo table",
   "image": {
     "r2_public_base_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image"
@@ -34340,7 +34340,7 @@
           ]
         }
       ],
-      "public_photo_count": 55
+      "public_photo_count": 56
     },
     "149": {
       "manhole_id": 149,
@@ -34581,7 +34581,7 @@
           ]
         }
       ],
-      "public_photo_count": 57
+      "public_photo_count": 58
     },
     "150": {
       "manhole_id": 150,
@@ -34822,7 +34822,7 @@
           ]
         }
       ],
-      "public_photo_count": 54
+      "public_photo_count": 55
     },
     "151": {
       "manhole_id": 151,
@@ -35063,7 +35063,7 @@
           ]
         }
       ],
-      "public_photo_count": 60
+      "public_photo_count": 61
     },
     "152": {
       "manhole_id": 152,
@@ -35304,7 +35304,7 @@
           ]
         }
       ],
-      "public_photo_count": 60
+      "public_photo_count": 61
     },
     "153": {
       "manhole_id": 153,
@@ -45816,6 +45816,22 @@
           ]
         },
         {
+          "photo_id": "3b45b2a1-32d7-40b7-9ea0-993782154fa3",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/9fd5450a-a00d-4906-8cf6-3b317245efd1.jpg",
+          "storage_key": "photos/original/2026/12/9fd5450a-a00d-4906-8cf6-3b317245efd1.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-18T06:03:00.288436+00:00",
+          "shot_at": "2026-12-18T06:02:27+00:00",
+          "display_name": "ひで",
+          "public_user_id": "1ed12dbc-f3a3-42b9-b9af-a6344aa6381f",
+          "crop": [
+            0.1211,
+            0.0,
+            0.871,
+            1.0
+          ]
+        },
+        {
           "photo_id": "d391b817-05c4-4fe7-8a2f-cbb517fea3af",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/b3542f34-128e-4829-9aee-ec6787c6317e.jpg",
           "storage_key": "photos/original/2026/08/b3542f34-128e-4829-9aee-ec6787c6317e.jpg",
@@ -45926,25 +45942,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "813b62c3-a284-454b-8563-6604f0791225",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/1438f720-3ecf-41e5-8845-c96cc42c1bb1.jpg",
-          "storage_key": "photos/original/2026/11/1438f720-3ecf-41e5-8845-c96cc42c1bb1.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-16T21:34:16.03505+00:00",
-          "shot_at": "2026-11-16T21:34:12.696+00:00",
-          "display_name": "べー",
-          "public_user_id": "29b8318e-8aca-40fc-9547-dab47da4a71c",
-          "crop": [
-            0.173,
-            0.0,
-            0.8387,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 25
+      "public_photo_count": 26
     },
     "201": {
       "manhole_id": 201,
@@ -48595,7 +48595,7 @@
           ]
         }
       ],
-      "public_photo_count": 36
+      "public_photo_count": 37
     },
     "212": {
       "manhole_id": 212,
@@ -55408,7 +55408,7 @@
           ]
         }
       ],
-      "public_photo_count": 36
+      "public_photo_count": 37
     },
     "241": {
       "manhole_id": 241,
@@ -55649,7 +55649,7 @@
           ]
         }
       ],
-      "public_photo_count": 32
+      "public_photo_count": 33
     },
     "242": {
       "manhole_id": 242,
@@ -67844,7 +67844,7 @@
           ]
         }
       ],
-      "public_photo_count": 33
+      "public_photo_count": 34
     },
     "293": {
       "manhole_id": 293,
@@ -68085,7 +68085,7 @@
           ]
         }
       ],
-      "public_photo_count": 30
+      "public_photo_count": 31
     },
     "294": {
       "manhole_id": 294,
@@ -68340,7 +68340,7 @@
       "file_size": 1181098,
       "created_at": "2026-12-12T13:31:26.273755+00:00",
       "shot_at": "2026-12-12T05:58:21+00:00",
-      "comment": "前回日没の1時間以上後に来たらピンボケでうまく撮れていなかったので再訪。",
+      "comment": "前回日没の1時間以上後に来て失敗したのでリベンジ。",
       "display_name": "東風流",
       "public_user_id": "5e1621ec-518e-409f-a2ea-b042aa7ebe07",
       "quality_score": 0.7755,
@@ -71925,7 +71925,7 @@
           ]
         }
       ],
-      "public_photo_count": 28
+      "public_photo_count": 29
     },
     "310": {
       "manhole_id": 310,
@@ -72166,7 +72166,7 @@
           ]
         }
       ],
-      "public_photo_count": 27
+      "public_photo_count": 28
     },
     "311": {
       "manhole_id": 311,
@@ -76986,7 +76986,7 @@
           ]
         }
       ],
-      "public_photo_count": 30
+      "public_photo_count": 31
     },
     "331": {
       "manhole_id": 331,
@@ -77227,7 +77227,7 @@
           ]
         }
       ],
-      "public_photo_count": 28
+      "public_photo_count": 29
     },
     "332": {
       "manhole_id": 332,
@@ -77482,7 +77482,7 @@
       "file_size": 1260760,
       "created_at": "2026-12-12T13:46:33.171083+00:00",
       "shot_at": "2026-12-12T07:51:59+00:00",
-      "comment": "駅から1.9km。駐車場があるが広いのでなるべく南に駐めた方がいい。当日はイベント会場になっていてキッチンカーだらけの上に各マンホールの上に荷物が置かれていて探すのが大変だった",
+      "comment": "駅から1.9km。北側の駐車場は広いのでなるべく南寄りに駐めた方がいい。当日はイベント会場になっていてキッチンカーだらけの上に各マンホールの上に荷物が置かれていて探すのが大変だった",
       "display_name": "東風流",
       "public_user_id": "5e1621ec-518e-409f-a2ea-b042aa7ebe07",
       "quality_score": 0.8445,
@@ -77964,7 +77964,7 @@
       "file_size": 1351028,
       "created_at": "2026-12-04T14:44:40.625455+00:00",
       "shot_at": "2026-12-04T03:47:43+00:00",
-      "comment": "駐車場あり。国道を外れてからの最後の4kmくらいがポツンと一軒家レベルの道",
+      "comment": "駐車場あり。国道を外れてからの最後4kmくらいがポツンと一軒家レベルの道",
       "display_name": "東風流",
       "public_user_id": "5e1621ec-518e-409f-a2ea-b042aa7ebe07",
       "quality_score": 0.7765,
@@ -89407,7 +89407,7 @@
           ]
         }
       ],
-      "public_photo_count": 24
+      "public_photo_count": 25
     },
     "384": {
       "manhole_id": 384,
@@ -89889,7 +89889,7 @@
           ]
         }
       ],
-      "public_photo_count": 28
+      "public_photo_count": 29
     },
     "386": {
       "manhole_id": 386,
@@ -90130,7 +90130,7 @@
           ]
         }
       ],
-      "public_photo_count": 28
+      "public_photo_count": 29
     },
     "387": {
       "manhole_id": 387,
@@ -97103,7 +97103,7 @@
           ]
         }
       ],
-      "public_photo_count": 26
+      "public_photo_count": 27
     },
     "416": {
       "manhole_id": 416,
