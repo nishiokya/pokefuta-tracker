@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-17T23:47:59+00:00",
+  "generated_at": "2026-12-18T23:51:40+00:00",
   "legends": [
     {
       "id": "07ce4931-96e0-4d66-902f-97be711ac736",
@@ -40,6 +40,11 @@
       "id": "c713e125-557a-4c70-a59c-db840c53eed0",
       "name": "どんくん",
       "photo_id": "0ca4cd5b-10bf-4aa1-8eec-9b69c0c84442"
+    },
+    {
+      "id": "4c066a92-bb61-411c-8d11-262cd7b23bb7",
+      "name": "ひか",
+      "photo_id": "59743aaf-4cc8-4208-b98f-d4e3c88ae908"
     },
     {
       "id": "6e2bbf33-a6f6-4ae6-9a65-6303313d1443",
@@ -191,7 +196,7 @@
     "4b568972-7688-44da-a4ce-8feee257f6b7": "ranger",
     "4b6c6c44-1f13-4a09-9e2b-f44365d9a200": "rookie",
     "4b7539a0-448e-432c-ac3a-3942378af913": "rookie",
-    "4c066a92-bb61-411c-8d11-262cd7b23bb7": "crown",
+    "4c066a92-bb61-411c-8d11-262cd7b23bb7": "legend",
     "4c3ca213-0c3e-433a-af55-41b3a109e5bd": "regular",
     "4c75d284-3869-4d65-98b6-fe80590d5fa6": "rookie",
     "4c7ecce9-c4b0-4d4f-9543-15cfbc0510d2": "rookie",
@@ -512,6 +517,7 @@
     "e763c802-15f0-4b95-b30d-2de5f3ad4b21": "regular",
     "e816e8f2-3bbf-4c36-a9aa-fb031ef2d750": "rookie",
     "ea472f90-800c-45d5-b3d9-cc9a1b14db42": "rookie",
+    "eae95f09-6a03-41d7-ae00-d80ccf54e4cc": "rookie",
     "eb7bbe46-6e24-4239-ba97-d826e7308e29": "rookie",
     "eb90c578-3db0-467d-a4d7-1f9fdbb16301": "rookie",
     "ec3392eb-55b8-4eb3-8664-74e94c1f7940": "rookie",
