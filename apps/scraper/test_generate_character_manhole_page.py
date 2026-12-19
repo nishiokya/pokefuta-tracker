@@ -630,6 +630,14 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual(2, len({p["key"] for p in hero[:2]}))
         self.assertTrue(all(p["linked"] for p in hero))
 
+    def test_hero_fills_missing_styles_with_other_works_before_repeats(self):
+        sample = next(p for p in self.photos if p["linked"])
+        keys = ["chibi-maruko", "chibi-maruko", "gundam", "other"]
+        photos = [dict(sample, id=str(i), key=key) for i, key in enumerate(keys)]
+        hero, gallery = select_photos(photos, seed_date=date(2026, 12, 20))
+        self.assertEqual(["chibi-maruko", "gundam", "other"], [p["key"] for p in hero])
+        self.assertEqual(["chibi-maruko"], [p["key"] for p in gallery])
+
     def test_hero_and_gallery_split_without_duplicates(self):
         hero, gallery = select_photos(self.photos, seed_date=date(2026, 9, 26))
         self.assertEqual(HERO_PHOTO_LIMIT, len(hero))
@@ -763,12 +771,18 @@ class RealDatasetTest(unittest.TestCase):
 
     def test_cover_uses_three_distinct_works_with_reviewed_bounds(self):
         cover = self.html.split('<ul class="lp-hero-mosaic">')[1].split('</ul>')[0]
-        self.assertEqual(3, len(set(re.findall(r'data-content-id="([^"]+)"', cover))))
+        keys = re.findall(r'data-content-id="([^"]+)"', cover)
+        self.assertEqual(3, len(set(keys)))
+        self.assertTrue(set(keys[:2]) <= {"chibi-maruko", "idolmaster", "jashin-chan", "tokai-onair"})
+        self.assertIn(keys[2], ("gundam", "initial-d"))
         self.assertEqual(3, cover.count('cw-photo-visual--clipped'))
         self.assertEqual(3, cover.count('class="lp-photo-badge"'))
 
     def test_work_order_keeps_photographed_works_together(self):
         cards = re.findall(r'<a class="lp-work-card".*?</a>', self.html, re.S)
+        keys = re.findall(r'data-content-id="([^"]+)"', "".join(cards))
+        self.assertEqual(["chibi-maruko", "idolmaster", "jashin-chan", "tokai-onair",
+                          "gundam", "initial-d"], keys[:6])
         photos = ['lp-work-thumb' in card for card in cards]
         self.assertTrue(any(photos))
         self.assertEqual(sorted(photos, reverse=True), photos)

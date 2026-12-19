@@ -73,6 +73,9 @@ DESIGN_MANHOLES_LIST_URL = "https://pokefuta.com/design-manholes?from=data"
 # 写真。docs/design_manholes.ndjson（ポケふた写真館の投稿）の size=small だけを使う。
 CHARACTER_LINKAGE_PREFIXES = ("gundam:", "character:")
 DEFAULT_LIDS = ROOT / "dataset/design_manhole_lids.json"
+# 写真付き作品のおすすめ順。表紙はこの中から2作品、ガンダム・頭文字Dから1作品を日替わりで選ぶ。
+CUTE_WORKS = ("chibi-maruko", "idolmaster", "jashin-chan", "tokai-onair")
+COOL_WORKS = (GUNDAM_WORK_QUERY, "initial-d")
 HERO_PHOTO_LIMIT = 3
 GALLERY_PHOTO_LIMIT = 12
 PHOTO_BOX = 300  # size=small は 300×400。枠は正方形で予約する
@@ -497,7 +500,12 @@ def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple
     representatives = list(first.values())
     rng.shuffle(representatives)
     representatives.sort(key=lambda p: not p.get("lid"))
-    hero = [*representatives, *repeats, *others][:HERO_PHOTO_LIMIT]
+    cute = [p for p in representatives if p["key"] in CUTE_WORKS][:2]
+    cool = [p for p in representatives if p["key"] in COOL_WORKS][:1]
+    # 片方が不足したら、他の作品 → 同じ作品の別写真 → その他の投稿の順で補う。
+    selected = {p["key"] for p in cute + cool}
+    remaining = [p for p in representatives if p["key"] not in selected]
+    hero = [*cute, *cool, *remaining, *repeats, *others][:HERO_PHOTO_LIMIT]
     shown = {p["id"] for p in hero}
     rest = sorted((p for p in photos if p["id"] not in shown), key=lambda p: p["created_at"], reverse=True)
     rest.sort(key=lambda p: not p["linked"])  # 安定ソートで「キャラクターマンホール → 新しい順」
@@ -777,8 +785,14 @@ def generate_html(
     for photo in sorted(photos, key=lambda p: not p.get("lid")):
         if photo["linked"]:
             work_photos.setdefault(photo["key"], photo)
-    # 写真がある作品を先に、各グループ内は掲載枚数順。構造化データも同じ順序にする。
-    work_summaries.sort(key=lambda summary: _summary_key(summary) not in work_photos)
+    # 写真のあるおすすめ作品を先頭へ。残りは写真の有無ごとに元の掲載枚数順を保つ。
+    featured = {key: i for i, key in enumerate(CUTE_WORKS + COOL_WORKS)}
+
+    def work_order(summary: dict) -> int:
+        key = _summary_key(summary)
+        return featured.get(key, len(featured)) if key in work_photos else len(featured) + 1
+
+    work_summaries.sort(key=work_order)
     work_items_html = "\n".join(
         _work_card_html(summary, work_photos.get(_summary_key(summary))) for summary in work_summaries
     )
@@ -935,7 +949,7 @@ def generate_html(
       <div class="cm-section-head">
         <h2 id="lp-works-heading">作品から探す</h2>
         <select id="work-order" aria-label="作品の並び順" hidden>
-          <option value="photo">写真あり優先</option>
+          <option value="photo">おすすめ順</option>
           <option value="count">枚数が多い順</option>
           <option value="name">作品名順</option>
         </select>
