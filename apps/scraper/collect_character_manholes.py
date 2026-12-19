@@ -62,6 +62,7 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "シナモロール": {"marker_label": "シ", "marker_color": "#38bdf8"},
     "頭文字D": {"marker_label": "頭", "marker_color": "#dc2626"},
     "邪神ちゃんドロップキック": {"marker_label": "邪", "marker_color": "#7c3aed"},
+    "成瀬は天下を取りにいく": {"marker_label": "成", "marker_color": "#eab308"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -153,6 +154,12 @@ WORKS: List[Dict[str, Any]] = [
         # 展示の経緯は南島原ひまわり観光協会のおしらせで確認。座標はポケふた写真館に投稿された写真の位置情報。
         "source_type": "ndjson",
         "path": "dataset/minamishimabara_jashinchan_manholes.ndjson",
+    },
+    {
+        # 大津市の「成瀬」シリーズのマンホール（膳所駅前とシエリアシティ大津におの浜前の2枚。大津市の報道資料で確認）。
+        # 膳所駅前の座標はポケふた写真館に投稿された写真の位置情報、におの浜は設置住所の街区を国土地理院の住所検索で座標化。
+        "source_type": "ndjson",
+        "path": "dataset/otsu_naruse_manholes.ndjson",
     },
 ]
 
