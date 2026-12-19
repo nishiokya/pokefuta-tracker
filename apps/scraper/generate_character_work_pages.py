@@ -20,7 +20,7 @@ try:
         page_for_work,
     )
     from apps.scraper.generate_character_manhole_page import (
-        BASE_URL, ROOT, _is_active, load_ndjson,
+        BASE_URL, ROOT, _is_active, load_ndjson, valid_lid, lid_style, DEFAULT_LIDS,
     )
     from apps.scraper.manhole_groups import DEFAULT_GROUPS, expand_tags, group_for_work, load_groups
     from apps.scraper.photo_caption import JST
@@ -33,7 +33,7 @@ except ModuleNotFoundError as exc:
         page_for_work,
     )
     from generate_character_manhole_page import (
-        BASE_URL, ROOT, _is_active, load_ndjson,
+        BASE_URL, ROOT, _is_active, load_ndjson, valid_lid, lid_style, DEFAULT_LIDS,
     )
     from manhole_groups import DEFAULT_GROUPS, expand_tags, group_for_work, load_groups
     from photo_caption import JST
@@ -44,7 +44,6 @@ INDEX_ASSET_BASE = "../"
 DEFAULT_EVENTS = ROOT / "dataset/character_manhole_events.json"
 DEFAULT_GUNDAM = ROOT / "docs/gmanhole.ndjson"
 DEFAULT_DESIGN_MANHOLES = ROOT / "docs/design_manholes.ndjson"
-DEFAULT_LIDS = ROOT / "dataset/design_manhole_lids.json"
 OG_IMAGE = BASE_URL + "assets/ogp/pokefuta_map_ogp.png"
 IDOLMASTER_EVENT_TYPE = "idolmaster_20th_checkin"
 EVENT_REQUIRED_KEYS = {"type", "url", "project_url", "verified_at", "ends_at", "spots"}
@@ -118,22 +117,6 @@ def attach_user_photos(records: list[dict], submissions: list[dict], lids: dict 
     return enriched
 
 
-def valid_lid(value: object) -> dict | None:
-    """Only finite, in-frame bounds with real image dimensions may become CSS."""
-    if not isinstance(value, dict):
-        return None
-    box = value.get("box")
-    if not isinstance(box, list) or len(box) != 4:
-        return None
-    numbers = box + [value.get("width"), value.get("height")]
-    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in numbers):
-        return None
-    x0, y0, x1, y1 = box
-    if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1 and value["width"] > 0 and value["height"] > 0):
-        return None
-    return value
-
-
 def photo_credit(record: dict) -> str:
     sid = str(record.get("user_photo_id") or "")
     attr = f' data-photo-author="{escape(sid, quote=True)}"' if re.fullmatch(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}", sid) else ""
@@ -149,14 +132,7 @@ def photo_visual(record: dict, alt: str, *, eager: bool = False) -> str:
     url = escape(safe_url(record.get("user_photo_url")), quote=True)
     loading = 'loading="eager" fetchpriority="high"' if eager else 'loading="lazy"'
     lid = valid_lid(record.get("user_photo_lid"))
-    style = ""
-    if lid:
-        x0, y0, x1, y1 = lid["box"]
-        w, h = x1 - x0, y1 - y0
-        ratio = w * lid["width"] / (h * lid["height"])
-        style = (f' style="--lid-ratio:{ratio:.6f};--lid-size:{min(1, ratio)*100:.4f}%;'
-                 f'--lid-width:{100/w:.4f}%;--lid-height:{100/h:.4f}%;'
-                 f'--lid-left:{-x0/w*100:.4f}%;--lid-top:{-y0/h*100:.4f}%;"')
+    style = lid_style(lid)
     cls = "cw-photo-visual" + (" cw-photo-visual--clipped" if lid else "")
     return (f'<span class="{cls}"{style}><span class="cw-photo-frame">'
             f'<img src="{url}" alt="{escape(alt, quote=True)}" {loading} decoding="async" width="400" height="400">'
