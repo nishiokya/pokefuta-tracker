@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import math
 import random
 import re
 from collections import Counter, defaultdict
@@ -71,7 +72,8 @@ DESIGN_MANHOLES_LIST_URL = "https://pokefuta.com/design-manholes?from=data"
 
 # 写真。docs/design_manholes.ndjson（ポケふた写真館の投稿）の size=small だけを使う。
 CHARACTER_LINKAGE_PREFIXES = ("gundam:", "character:")
-HERO_PHOTO_LIMIT = 5
+DEFAULT_LIDS = ROOT / "dataset/design_manhole_lids.json"
+HERO_PHOTO_LIMIT = 3
 GALLERY_PHOTO_LIMIT = 12
 PHOTO_BOX = 300  # size=small は 300×400。枠は正方形で予約する
 UNLINKED_PHOTO_LABEL = "投稿されたデザインマンホール"
@@ -391,6 +393,34 @@ def _with_from_data(url: str) -> str:
     return url + ("&" if parsed.query else "?") + "from=data"
 
 
+def valid_lid(value: object) -> dict | None:
+    """Only finite, in-frame bounds with real image dimensions may become CSS."""
+    if not isinstance(value, dict):
+        return None
+    box = value.get("box")
+    if not isinstance(box, list) or len(box) != 4:
+        return None
+    numbers = box + [value.get("width"), value.get("height")]
+    if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in numbers):
+        return None
+    x0, y0, x1, y1 = box
+    if not (0 <= x0 < x1 <= 1 and 0 <= y0 < y1 <= 1 and value["width"] > 0 and value["height"] > 0):
+        return None
+    return value
+
+
+def lid_style(lid: dict | None) -> str:
+    style = ""
+    if lid:
+        x0, y0, x1, y1 = lid["box"]
+        w, h = x1 - x0, y1 - y0
+        ratio = w * lid["width"] / (h * lid["height"])
+        style = (f' style="--lid-ratio:{ratio:.6f};--lid-size:{min(1, ratio)*100:.4f}%;'
+                 f'--lid-width:{100/w:.4f}%;--lid-height:{100/h:.4f}%;'
+                 f'--lid-left:{-x0/w*100:.4f}%;--lid-top:{-y0/h*100:.4f}%;"')
+    return style
+
+
 def build_photos(path: Path | None, character_records: list[dict], gundam_records: list[dict]) -> list[dict]:
     """design_manholes.ndjson の写真を、キャラクターマンホールとの対応つきで返す。
 
@@ -402,6 +432,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
         return []
     targets = {f"character:{r.get('id')}": (r, False) for r in character_records}
     targets.update({f"gundam:{r.get('id')}": (r, True) for r in gundam_records})
+    lids = json.loads(DEFAULT_LIDS.read_text()) if DEFAULT_LIDS.exists() else {}
     photos = []
     for record in load_ndjson(path):
         url = str(record.get("photo_url") or "")
@@ -414,6 +445,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
         photo = {
             "id": str(record.get("id") or url),
             "photo_url": url,
+            "lid": valid_lid(lids.get(str(record.get("source_id")))),
             "created_at": str(record.get("created_at") or ""),
             "date": format_photo_date(record.get("created_at")),
         }
@@ -444,7 +476,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
 
 
 def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple[list[dict], list[dict]]:
-    """ヒーロー（最大5枚）とギャラリー（約12枚）に、重複なく振り分ける。
+    """ヒーロー（最大3枚）とギャラリー（約12枚）に、重複なく振り分ける。
 
     ヒーローはキャラクターマンホールの写真を先頭に、残りを JST の日付でシードした乱数で
     日替わりに（毎日のビルドで顔ぶれが変わる）。ギャラリーはヒーローに出なかった写真の新しい順。
@@ -453,6 +485,7 @@ def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple
     linked = [p for p in photos if p["linked"]]
     others = [p for p in photos if not p["linked"]]
     rng.shuffle(linked)
+    linked.sort(key=lambda p: not p.get("lid"))
     rng.shuffle(others)
     # 同じ作品の写真で埋まらないよう、作品ごとに1枚ずつ先に選ぶ。
     first, repeats = {}, []
@@ -463,6 +496,7 @@ def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple
             first[photo["key"]] = photo
     representatives = list(first.values())
     rng.shuffle(representatives)
+    representatives.sort(key=lambda p: not p.get("lid"))
     hero = [*representatives, *repeats, *others][:HERO_PHOTO_LIMIT]
     shown = {p["id"] for p in hero}
     rest = sorted((p for p in photos if p["id"] not in shown), key=lambda p: p["created_at"], reverse=True)
@@ -471,11 +505,18 @@ def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple
 
 
 def _photo_img(photo: dict, *, lazy: bool, size: int = PHOTO_BOX, priority: bool = False) -> str:
-    # 元画像は 300×400 の縦長。枠は正方形で予約し（width/height + CSS の aspect-ratio）、
-    # object-fit: cover で中央を切り抜くので、読み込み前後でレイアウトが動かない。
+    # 元画像の縦横比によらず、読み込み前に正方形の表示枠を確保する。
     attrs = 'loading="lazy" ' if lazy else ('fetchpriority="high" ' if priority else "")
     return (f'<img src="{escape(photo["photo_url"])}" alt="{escape(photo["alt"])}" '
             f'width="{size}" height="{size}" {attrs}decoding="async">')
+
+
+def _cover_photo(photo: dict, *, lazy: bool, priority: bool = False) -> str:
+    image = _photo_img(photo, lazy=lazy, priority=priority)
+    if not photo.get("lid"):
+        return image
+    return (f'<span class="cw-photo-visual cw-photo-visual--clipped"{lid_style(photo["lid"])}>'
+            f'<span class="cw-photo-frame">{image}</span></span>')
 
 
 def _hero_mosaic_html(photos: list[dict]) -> str:
@@ -484,8 +525,8 @@ def _hero_mosaic_html(photos: list[dict]) -> str:
     items = "".join(
         f'<li class="lp-hero-mosaic-item{" is-linked" if p["linked"] else ""}">'
         f'<a href="{escape(p["href"])}" data-track="click_character_photo" data-surface="character_hero" '
-        f'data-content-id="{escape(p["key"])}">{_photo_img(p, lazy=False, priority=i == 0)}'
-        + (f'<span class="lp-photo-badge">{escape(p["badge"])}</span>' if p["linked"] else "")
+        f'data-content-id="{escape(p["key"])}">{_cover_photo(p, lazy=False, priority=i == 0)}'
+        + (f'<span class="lp-photo-badge">{escape(p["city"] or p["badge"])}</span>' if p["linked"] else "")
         + '</a></li>'
         for i, p in enumerate(photos)
     )
@@ -494,7 +535,13 @@ def _hero_mosaic_html(photos: list[dict]) -> str:
     if len(linked) < len(photos):
         note = f"ほかは{UNLINKED_PHOTO_LABEL}です" if linked else UNLINKED_PHOTO_LABEL
         caption = f'<figcaption class="lp-hero-mosaic-caption">{escape(note)}</figcaption>'
-    return f'<figure class="lp-hero-photos"><ul class="lp-hero-mosaic">{items}</ul>{caption}</figure>'
+    route = """<svg class="lp-route" viewBox="0 0 560 284" fill="none" aria-hidden="true">
+      <path d="M7 57C96 -25 223 122 342 158S602 110 533 48C489 8 369 47 307 131S154 302 52 249"
+            stroke="#ed523b" stroke-width="3" stroke-dasharray="7 8" stroke-linecap="round"/>
+      <g fill="#ffc936"><path d="M179 6q1 24 21 25-20 2-21 26-2-24-22-26 20-1 22-25M408 206q1 18 18 20-17 1-18 20-2-19-18-20 16-2 18-20"/></g>
+      <g fill="#ed523b"><circle cx="7" cy="57" r="6"/><circle cx="52" cy="249" r="6"/></g>
+    </svg>"""
+    return f'<figure class="lp-hero-photos">{route}<ul class="lp-hero-mosaic">{items}</ul>{caption}</figure>'
 
 
 def _gallery_html(photos: list[dict]) -> str:
@@ -557,13 +604,14 @@ def _work_card_html(summary: dict, photo: dict | None = None) -> str:
     pref_text = _join_counts(summary["main_prefectures"], WORK_CARD_PREFECTURE_LIMIT)
     go_text = "設置場所ガイドへ →" if summary.get("path") else "地図で見る →"
     if summary.get("path") == "characters/idolmaster/":
-        go_text = "ふたマス一覧・設置場所マップへ →"
+        go_text = "ふたマス一覧へ →"
     return (
         f'<li><a class="lp-work-card" href="{href}" style="--c:{escape(summary["color"])}" '
         f'data-track="click_character_work" data-surface="character_works" data-content-id="{escape(_summary_key(summary))}">'
-        + (f'<span class="lp-work-thumb">{_photo_img(photo, lazy=True, size=96)}</span>' if photo
+        '<span class="lp-work-art">'
+        + (f'<span class="lp-work-thumb">{_cover_photo(photo, lazy=True)}</span>' if photo
            else _lid_html(summary["color"], summary["label"]))
-        + f'<strong>{escape(_short_work_name(summary["work"]))}</strong>'
+        + f'</span><strong>{escape(_short_work_name(summary["work"]))}</strong>'
         f'<span class="lp-work-count"><b class="cm-num">{summary["count"]}</b>枚</span>'
         + (f'<small class="lp-work-chars"><span>主なキャラクター</span>{escape(character_text)}</small>' if character_text else '')
         + (f'<small class="lp-work-prefs"><span>主な都道府県</span>{escape(pref_text)}</small>' if pref_text else '')
@@ -726,9 +774,11 @@ def generate_html(
         "ポケふた写真館に届いた実物のマンホール写真を、ここで紹介します。旅先で撮った1枚をお待ちしています。"
     )
     work_photos: dict[str, dict] = {}
-    for photo in photos:
+    for photo in sorted(photos, key=lambda p: not p.get("lid")):
         if photo["linked"]:
             work_photos.setdefault(photo["key"], photo)
+    # 写真がある作品を先に、各グループ内は掲載枚数順。構造化データも同じ順序にする。
+    work_summaries.sort(key=lambda summary: _summary_key(summary) not in work_photos)
     work_items_html = "\n".join(
         _work_card_html(summary, work_photos.get(_summary_key(summary))) for summary in work_summaries
     )
@@ -854,7 +904,7 @@ def generate_html(
 
     <section class="cm-hero cm-hero--lp{"" if hero_photos else " cm-hero--no-photos"}" id="lp-intro" aria-labelledby="lp-h1">
       <div>
-        <h1 id="lp-h1">アニメ・キャラクターマンホール<br><span>全国一覧・設置場所</span></h1>
+        <h1 id="lp-h1"><small>アニメ・キャラクターマンホール 全国一覧・設置場所</small>キャラ<em>ふた</em>図鑑</h1>
         <ul class="cm-stats" aria-label="掲載数">
           <li><strong class="cm-num">{total_count}</strong>枚</li>
           <li><strong class="cm-num">{work_count}</strong>作品</li>
@@ -864,13 +914,14 @@ def generate_html(
       </div>
       {_hero_mosaic_html(hero_photos)}
       <nav class="lp-hub" aria-label="探し方">
-        <a class="lp-hub-item" href="#works"><b>作品から</b></a>
-        <a class="lp-hub-item" href="#prefectures"><b>都道府県から</b></a>
+        <a class="lp-hub-item" href="#works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><b>作品から</b></a>
+        <a class="lp-hub-item" href="#prefectures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><b>都道府県から</b></a>
+        <a class="lp-hub-item" href="#photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><b>写真から</b></a>
         <a class="lp-hub-item lp-hub-map" href="{MAP_HREF}"
-           onclick="trackEvent('click_map_cta',{{surface:'character_search_hub',cta:'map_hub',from:'character_manholes_lp'}})"><b>地図で探す</b></a>
+           onclick="trackEvent('click_map_cta',{{surface:'character_search_hub',cta:'map_hub',from:'character_manholes_lp'}})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg><b>地図で探す</b></a>
         <form class="lp-hub-search" role="search" action="#places">
           <input id="place-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="作品・キャラクター・市町村・設置場所を検索" placeholder="作品・キャラ・地名で検索">
-          <button type="submit">検索</button>
+          <button type="submit" aria-label="検索"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 7 7"/></svg></button>
         </form>
       </nav>
     </section>
@@ -883,7 +934,11 @@ def generate_html(
     <section class="cm-section" id="works" aria-labelledby="lp-works-heading">
       <div class="cm-section-head">
         <h2 id="lp-works-heading">作品から探す</h2>
-        <span class="cm-note">全{work_count}作品 · 掲載枚数順</span>
+        <select id="work-order" aria-label="作品の並び順" hidden>
+          <option value="photo">写真あり優先</option>
+          <option value="count">枚数が多い順</option>
+          <option value="name">作品名順</option>
+        </select>
       </div>
       <ul class="lp-work-grid">
 {work_items_html}
@@ -965,6 +1020,24 @@ def generate_html(
   <script>
   // 設置場所名・市町村の絞り込み。JSが無くても一覧は静的HTMLで全件読める（段階的強化）。
   (function() {{
+    const order = document.getElementById('work-order');
+    const grid = document.querySelector('.lp-work-grid');
+    const works = Array.from(grid.children);
+    function sortWorks() {{
+      const items = works.slice();
+      if (order.value === 'count') {{
+        const count = el => Number(el.querySelector('.cm-num').textContent);
+        items.sort((a, b) => count(b) - count(a));
+      }} else if (order.value === 'name') {{
+        const name = el => el.querySelector('strong').textContent;
+        items.sort((a, b) => name(a).localeCompare(name(b), 'ja'));
+      }}
+      grid.replaceChildren(...items);
+    }}
+    order.hidden = false;
+    order.addEventListener('change', sortWorks);
+    window.addEventListener('pageshow', sortWorks);
+
     const input = document.getElementById('place-q');
     const status = document.getElementById('place-q-status');
     if (!input || !status) return;

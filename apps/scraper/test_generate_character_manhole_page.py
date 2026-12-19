@@ -395,7 +395,7 @@ class SeoStructureTest(_PageTestCase):
     def test_search_hub_offers_the_four_ways_to_search(self):
         hub = self.html[self.html.index('<nav class="lp-hub"'):]
         hub = hub[:hub.index("</nav>")]
-        for label in ("作品から", "都道府県から", "地図で探す"):
+        for label in ("作品から", "都道府県から", "写真から", "地図で探す"):
             with self.subTest(label=label):
                 self.assertIn(f"<b>{label}</b>", hub)
         self.assertIn('href="#works"', hub)
@@ -403,7 +403,8 @@ class SeoStructureTest(_PageTestCase):
         self.assertIn('<input id="place-q"', hub)
         self.assertIn(f'href="./gmanhole_map.html"', hub)
         self.assertIn('aria-label="作品・キャラクター・市町村・設置場所を検索"', hub)
-        # 表示は「作品・都道府県・地図」の1段 → 検索。CSS の order で入れ替えず HTML の順で並べ、
+        self.assertIn('href="#photos"', hub)
+        # 表示は「作品・都道府県・写真・地図」→ 検索。CSS の order で入れ替えず HTML の順で並べ、
         # Tab のフォーカス順と見た目の順を揃える
         self.assertLess(hub.index("<b>地図で探す</b>"), hub.index('<input id="place-q"'))
 
@@ -723,8 +724,9 @@ class MobileLayoutCssTest(unittest.TestCase):
 
     def test_phone_layout_uses_two_column_gallery_and_one_row_mosaic(self):
         self.assertIn(".lp-gallery { grid-template-columns: repeat(2, minmax(0, 1fr));", self.mobile)
-        # ヒーローを低く保つため、スマホの写真は横1列のスクロール（枚数は減らさない）
-        self.assertRegex(self.mobile, r"\.lp-hero-mosaic \{ display: flex;[^}]*overflow-x: auto")
+        self.assertIn(".lp-work-grid { grid-template-columns: repeat(2, minmax(0, 1fr));", self.mobile)
+        self.assertRegex(self.css, r"\.lp-hero-mosaic \{[^}]*display: flex;")
+        self.assertIn(".cm-hero.cm-hero--lp::before", self.css)
         # 並びは 見出し → 写真 → 探し方（写真の後ろに見出しを隠さない）
         self.assertIn('grid-template-areas: "copy" "photos" "hub";', self.css)
 
@@ -758,6 +760,19 @@ class RealDatasetTest(unittest.TestCase):
         self.assertIn("<span>市町村</span>", block)
         self.assertIn("<span>主な設置場所</span>", block)
         self.assertIn('class="lp-place-pref lp-place-pref--mini" id="pref-aomori"', self.html)
+
+    def test_cover_uses_three_distinct_works_with_reviewed_bounds(self):
+        cover = self.html.split('<ul class="lp-hero-mosaic">')[1].split('</ul>')[0]
+        self.assertEqual(3, len(set(re.findall(r'data-content-id="([^"]+)"', cover))))
+        self.assertEqual(3, cover.count('cw-photo-visual--clipped'))
+        self.assertEqual(3, cover.count('class="lp-photo-badge"'))
+
+    def test_work_order_keeps_photographed_works_together(self):
+        cards = re.findall(r'<a class="lp-work-card".*?</a>', self.html, re.S)
+        photos = ['lp-work-thumb' in card for card in cards]
+        self.assertTrue(any(photos))
+        self.assertEqual(sorted(photos, reverse=True), photos)
+        self.assertIn('id="work-order"', self.html)
 
     def test_real_data_shows_many_manhole_photos_all_small(self):
         imgs = re.findall(r'<img src="([^"]+)"', self.html)
