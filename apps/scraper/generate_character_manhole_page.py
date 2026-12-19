@@ -77,7 +77,7 @@ DEFAULT_LIDS = ROOT / "dataset/design_manhole_lids.json"
 CUTE_WORKS = ("chibi-maruko", "idolmaster", "jashin-chan", "tokai-onair")
 COOL_WORKS = (GUNDAM_WORK_QUERY, "initial-d")
 HERO_PHOTO_LIMIT = 3
-GALLERY_PHOTO_LIMIT = 12
+GALLERY_PHOTO_LIMIT = 20 - HERO_PHOTO_LIMIT  # 表紙とギャラリーで合計20枚を掲載する
 PHOTO_BOX = 300  # size=small は 300×400。枠は正方形で予約する
 UNLINKED_PHOTO_LABEL = "投稿されたデザインマンホール"
 PHOTO_HOST = "pokefuta.com"
@@ -479,7 +479,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
 
 
 def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple[list[dict], list[dict]]:
-    """ヒーロー（最大3枚）とギャラリー（約12枚）に、重複なく振り分ける。
+    """ヒーロー（最大3枚）とギャラリー（最大17枚）に、重複なく振り分ける。
 
     ヒーローはキャラクターマンホールの写真を先頭に、残りを JST の日付でシードした乱数で
     日替わりに（毎日のビルドで顔ぶれが変わる）。ギャラリーはヒーローに出なかった写真の新しい順。

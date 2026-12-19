@@ -638,6 +638,12 @@ class PhotoTest(unittest.TestCase):
         self.assertEqual(["chibi-maruko", "gundam", "other"], [p["key"] for p in hero])
         self.assertEqual(["chibi-maruko"], [p["key"] for p in gallery])
 
+    def test_cover_and_gallery_keep_up_to_twenty_unique_posts(self):
+        for count in (0, 2, 15, 16, 19, 20, 21):
+            with self.subTest(count=count):
+                hero, gallery = select_photos(self.photos[:count], seed_date=date(2026, 12, 20))
+                self.assertEqual(min(count, 20), len({p["id"] for p in hero + gallery}))
+
     def test_hero_and_gallery_split_without_duplicates(self):
         hero, gallery = select_photos(self.photos, seed_date=date(2026, 9, 26))
         self.assertEqual(HERO_PHOTO_LIMIT, len(hero))
