@@ -58,7 +58,11 @@ class CharacterManholeCollectorTests(unittest.TestCase):
             if line
         ]
 
-        self.assertEqual(len(records), 140)
+        self.assertEqual(len(records), 141)
+        self.assertEqual(
+            len([record for record in records if record["work"] == "ちびまる子ちゃん"]),
+            10,
+        )
         self.assertEqual(
             len([record for record in records if record["work"] == "シナモロール"]),
             8,
@@ -190,6 +194,29 @@ class CharacterManholeCollectorTests(unittest.TestCase):
 
         self.assertEqual(records[0]["address"], "静岡県静岡市葵区")
         self.assertEqual(records[0]["landmark"], "静岡市歴史博物館")
+
+    def test_static_place_may_override_source_url(self):
+        """設置場所ごとの出典があればそれを使い、無ければ作品の出典を使う。"""
+        records = collector.collect_static(
+            {
+                "work": "テスト作品",
+                "slug": "test",
+                "prefecture": "静岡県",
+                "source_url": "https://example.com/work",
+                "places": [
+                    {"character": "まる子", "landmark": "A", "city": "静岡市清水区",
+                     "lat": 35.0, "lng": 138.4},
+                    {"character": "まる子", "landmark": "B", "city": "静岡市清水区",
+                     "lat": 35.1, "lng": 138.5, "source_url": "https://example.com/place"},
+                ],
+            },
+            muni={},
+            no_geocode=True,
+        )
+
+        self.assertEqual(records[0]["source_url"], "https://example.com/work")
+        self.assertEqual(records[1]["source_url"], "https://example.com/place")
+        self.assertEqual(records[1]["id"], "test-2")
 
     def test_public_map_reads_marker_style_from_records(self):
         source = (ROOT / "apps/web/gmanhole_map.html").read_text(encoding="utf-8")

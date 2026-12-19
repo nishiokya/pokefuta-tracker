@@ -102,6 +102,8 @@ WORKS: List[Dict[str, Any]] = [
         # ちびまる子ちゃん(静岡市)はマイマップが無いため、公式発表の9設置場所を
         # OSM/Nominatim で座標化して検証済みの座標を静的に保持する。
         # 3デザイン(区ごと)×3配色=9枚。区ごとに3枚ずつ。
+        # 10枚目は下水道100周年より前(平成30年)の清水区デザイン。出典は市のカラーマンホール
+        # 一覧(Map④ JR清水駅西口)で、座標は写真館の投稿 cb28b187 の位置情報。
         "work": "ちびまる子ちゃん",
         "slug": "chibimaruko",
         "source_type": "static",
@@ -117,6 +119,8 @@ WORKS: List[Dict[str, Any]] = [
             {"character": "ちびまる子ちゃん", "landmark": "エスパルスドリームプラザ", "city": "静岡市清水区", "lat": 35.01083, "lng": 138.49276},
             {"character": "ちびまる子ちゃん", "landmark": "三保生涯学習交流館", "city": "静岡市清水区", "lat": 34.99849, "lng": 138.52039},
             {"character": "ちびまる子ちゃん", "landmark": "新清水駅", "city": "静岡市清水区", "lat": 35.01709, "lng": 138.48788},
+            {"character": "まる子・富士山", "landmark": "JR清水駅西口", "city": "静岡市清水区", "lat": 35.02363, "lng": 138.48874,
+             "source_url": "https://www.city.shizuoka.lg.jp/s2432/s009027.html"},
         ],
     },
     {
@@ -365,7 +369,7 @@ def collect_static(spec: Dict[str, Any], muni: Dict[str, Dict[str, str]], no_geo
             "address": address,
             "lat": lat,
             "lng": lng,
-            "source_url": spec["source_url"],
+            "source_url": place.get("source_url", spec["source_url"]),
             "map_mid": "",
             "status": "active",
             "first_seen": ts,
