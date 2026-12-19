@@ -58,7 +58,7 @@ class CharacterManholeCollectorTests(unittest.TestCase):
             if line
         ]
 
-        self.assertEqual(len(records), 141)
+        self.assertEqual(len(records), 143)
         self.assertEqual(
             len([record for record in records if record["work"] == "ちびまる子ちゃん"]),
             10,
@@ -74,6 +74,10 @@ class CharacterManholeCollectorTests(unittest.TestCase):
         self.assertEqual(
             len([record for record in records if record["work"] == "邪神ちゃんドロップキック"]),
             1,
+        )
+        self.assertEqual(
+            len([record for record in records if record["work"] == "成瀬は天下を取りにいく"]),
+            2,
         )
         self.assertEqual(
             len([record for record in records if record["prefecture"] == "愛知県"]),
