@@ -367,14 +367,24 @@ class SeoStructureTest(_PageTestCase):
         self.assertIn("アニメ・キャラクターマンホール", headings[0])
         self.assertIn("全国一覧・設置場所", headings[0])
 
-    def test_first_view_says_it_is_a_directory_of_all_listed_places(self):
+    def test_first_view_leads_to_works_before_explanatory_text(self):
         hero = self.html[self.html.index('id="lp-intro"'):self.html.index('class="lp-hub"')]
-        self.assertIn(f"全国{self.total_count}枚の設置場所を、作品・キャラクター・都道府県・市町村から探せる図鑑です。", hero)
+        self.assertIn(f'<strong class="cm-num">{self.total_count}</strong>枚', hero)
+        self.assertLess(self.html.index('id="works"'), self.html.index('class="lp-intro"'))
+
+    def test_search_results_and_directory_link_to_guides(self):
+        self.assertLess(self.html.index('id="place-results"'), self.html.index('id="works"'))
+        directory = self.html.split('id="places"', 1)[1].split('id="photos"', 1)[0]
+        self.assertIn('href="./characters/zombieland-saga/#spot-zls-1"', directory)
+        self.assertIn('href="./characters/gundam/"', directory)
+        self.assertEqual(self.total_count, directory.count('data-surface="character_places"'))
+        self.assertIn('data-surface="character_works"', self.html)
+        self.assertIn('PokefutaAnalytics.bindClickTracking', self.html)
 
     def test_required_h2_in_order(self):
         h2s = [re.sub(r"<[^>]+>", "", h) for h in re.findall(r"<h2[^>]*>(.*?)</h2>", self.html, re.S)]
         self.assertEqual([
-            "アニメ・キャラクターマンホールを作品から探す",
+            "作品から探す",
             "都道府県から設置場所を探す",
             "全国の主な設置場所",
             "投稿されたマンホール写真",
@@ -385,14 +395,14 @@ class SeoStructureTest(_PageTestCase):
     def test_search_hub_offers_the_four_ways_to_search(self):
         hub = self.html[self.html.index('<nav class="lp-hub"'):]
         hub = hub[:hub.index("</nav>")]
-        for label in ("作品から探す", "都道府県から探す", "設置場所名・市町村から探す", "地図で探す"):
+        for label in ("作品から", "都道府県から", "地図で探す"):
             with self.subTest(label=label):
                 self.assertIn(f"<b>{label}</b>", hub)
         self.assertIn('href="#works"', hub)
         self.assertIn('href="#prefectures"', hub)
         self.assertIn('<input id="place-q"', hub)
         self.assertIn(f'href="./gmanhole_map.html"', hub)
-        self.assertIn(f"地図で{self.total_count}件を見る", hub)
+        self.assertIn('aria-label="作品・キャラクター・市町村・設置場所を検索"', hub)
         # 表示は「作品・都道府県・地図」の1段 → 検索。CSS の order で入れ替えず HTML の順で並べ、
         # Tab のフォーカス順と見た目の順を揃える
         self.assertLess(hub.index("<b>地図で探す</b>"), hub.index('<input id="place-q"'))
@@ -402,9 +412,9 @@ class SeoStructureTest(_PageTestCase):
         self.assertNotRegex(css, r"\.lp-hub[^{]*\{[^}]*\border:")
 
     def test_intro_explains_the_topic_scope_and_caveats_in_300_to_500_chars(self):
-        intro = self.html[self.html.index('<section class="lp-intro"'):]
+        intro = self.html[self.html.index('<div class="lp-intro"'):]
         intro = intro[:intro.index("</section>")]
-        for label in ("キャラクターマンホールとは", "このページで分かること", "掲載範囲と注意"):
+        for label in ("作品ゆかりの街にある蓋", "このページで分かること", "掲載範囲と注意"):
             self.assertIn(f"<strong>{label}</strong>", intro)
         text = re.sub(r"\s+", "", re.sub(r"<strong>.*?</strong>|<[^>]+>", "", intro))
         self.assertGreaterEqual(len(text), 300)
@@ -488,12 +498,12 @@ class SeoStructureTest(_PageTestCase):
         self.assertRegex(
             self.html,
             r'(?s)<ul class="cm-stats"[^>]*>(?:(?!</ul>).)*</ul>\s*<p class="cm-hero-note">'
-            rf'掲載データ：{self.total_count}枚・3作品・3都道府県。全国すべてを網羅するものではありません',
+            r'出典を確認できたマンホールを掲載しています。',
         )
 
     def test_about_section_keeps_its_closing_caveat(self):
         about_start = self.html.index('id="lp-about-heading"')
-        tail = self.html[self.html.index("</ul>", about_start):self.html.index("</section>", about_start)]
+        tail = self.html[about_start:self.html.index("</section>", about_start)]
         self.assertIn(f"「全国{self.total_count}枚」は", tail)
         self.assertIn("手作業で出典を確認しながら追加", tail)
 
@@ -611,6 +621,13 @@ class PhotoTest(unittest.TestCase):
         photo = build_photos(path, self.character_records, self.gundam_records)[0]
         self.assertFalse(photo["linked"])
         self.assertEqual(UNLINKED_PHOTO_LABEL, photo["label"])
+
+    def test_hero_prefers_distinct_works_even_when_one_has_many_photos(self):
+        popular = next(p for p in self.photos if p["id"] == "p-gundam")
+        extra = [dict(popular, id=str(i)) for i in range(20)]
+        hero, _ = select_photos(extra + self.photos, seed_date=date(2026, 9, 26))
+        self.assertEqual(2, len({p["key"] for p in hero[:2]}))
+        self.assertTrue(all(p["linked"] for p in hero))
 
     def test_hero_and_gallery_split_without_duplicates(self):
         hero, gallery = select_photos(self.photos, seed_date=date(2026, 9, 26))

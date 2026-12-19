@@ -71,7 +71,7 @@ DESIGN_MANHOLES_LIST_URL = "https://pokefuta.com/design-manholes?from=data"
 
 # 写真。docs/design_manholes.ndjson（ポケふた写真館の投稿）の size=small だけを使う。
 CHARACTER_LINKAGE_PREFIXES = ("gundam:", "character:")
-HERO_PHOTO_LIMIT = 8
+HERO_PHOTO_LIMIT = 5
 GALLERY_PHOTO_LIMIT = 12
 PHOTO_BOX = 300  # size=small は 300×400。枠は正方形で予約する
 UNLINKED_PHOTO_LABEL = "投稿されたデザインマンホール"
@@ -301,6 +301,13 @@ def _work_meta_for(record: dict, is_gundam: bool) -> dict:
     }
 
 
+def _spot_href(record: dict, meta: dict) -> str:
+    href = meta["href"]
+    if record.get("id") and meta["key"] != GUNDAM_WORK_QUERY and href.startswith("./characters/"):
+        href += "#spot-" + quote(str(record["id"]), safe="")
+    return href
+
+
 def _location_item_html(record: dict, meta: dict, prefecture: str) -> str:
     city = str(record.get("city") or "")
     work = str(record.get("work") or meta["name"])
@@ -324,7 +331,9 @@ def _location_item_html(record: dict, meta: dict, prefecture: str) -> str:
     landmark_html = (f'<p>設置場所：{escape(landmark)}</p>'
                      if landmark and landmark not in name and landmark not in address else "")
     return (
-        f'<li style="--c:{escape(meta["color"])}"><strong>{escape(name)}</strong>'
+        f'<li style="--c:{escape(meta["color"])}"><strong>'
+        f'<a href="{escape(_spot_href(record, meta))}" data-track="click_character_work" '
+        f'data-surface="character_places" data-content-id="{escape(meta["key"])}">{escape(name)}</a></strong>'
         f'<p>{escape(work_line)} ／ {escape(prefecture)}{escape(city)}</p>{landmark_html}'
         f'<p>{escape(address)}{source_html}</p></li>'
     )
@@ -413,10 +422,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
             manhole, is_gundam = target
             meta = _work_meta_for(manhole, is_gundam)
             place = str(manhole.get("landmark") or manhole.get("title") or title).strip()
-            href = meta["href"]
-            # ガンダムは作品ガイド（./characters/gundam/）へ。ガイドに1基ずつの行は無いのでアンカーは付けない
-            if not is_gundam and href.startswith("./characters/"):
-                href += "#spot-" + quote(str(manhole.get("id")), safe="")
+            href = _spot_href(manhole, meta)
             label = _short_work_name(meta["name"])
             prefecture = str(manhole.get("prefecture") or "")
             city = str(manhole.get("city") or "")
@@ -438,7 +444,7 @@ def build_photos(path: Path | None, character_records: list[dict], gundam_record
 
 
 def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple[list[dict], list[dict]]:
-    """ヒーロー（6〜8枚）とギャラリー（約12枚）に、重複なく振り分ける。
+    """ヒーロー（最大5枚）とギャラリー（約12枚）に、重複なく振り分ける。
 
     ヒーローはキャラクターマンホールの写真を先頭に、残りを JST の日付でシードした乱数で
     日替わりに（毎日のビルドで顔ぶれが変わる）。ギャラリーはヒーローに出なかった写真の新しい順。
@@ -448,7 +454,16 @@ def select_photos(photos: list[dict], *, seed_date: date | None = None) -> tuple
     others = [p for p in photos if not p["linked"]]
     rng.shuffle(linked)
     rng.shuffle(others)
-    hero = (linked + others)[:HERO_PHOTO_LIMIT]
+    # 同じ作品の写真で埋まらないよう、作品ごとに1枚ずつ先に選ぶ。
+    first, repeats = {}, []
+    for photo in linked:
+        if photo["key"] in first:
+            repeats.append(photo)
+        else:
+            first[photo["key"]] = photo
+    representatives = list(first.values())
+    rng.shuffle(representatives)
+    hero = [*representatives, *repeats, *others][:HERO_PHOTO_LIMIT]
     shown = {p["id"] for p in hero}
     rest = sorted((p for p in photos if p["id"] not in shown), key=lambda p: p["created_at"], reverse=True)
     rest.sort(key=lambda p: not p["linked"])  # 安定ソートで「キャラクターマンホール → 新しい順」
@@ -468,19 +483,18 @@ def _hero_mosaic_html(photos: list[dict]) -> str:
         return ""
     items = "".join(
         f'<li class="lp-hero-mosaic-item{" is-linked" if p["linked"] else ""}">'
-        f'<a href="{escape(p["href"])}">{_photo_img(p, lazy=False, priority=i == 0)}'
+        f'<a href="{escape(p["href"])}" data-track="click_character_photo" data-surface="character_hero" '
+        f'data-content-id="{escape(p["key"])}">{_photo_img(p, lazy=False, priority=i == 0)}'
         + (f'<span class="lp-photo-badge">{escape(p["badge"])}</span>' if p["linked"] else "")
         + '</a></li>'
         for i, p in enumerate(photos)
     )
     linked = [p for p in photos if p["linked"]]
-    if linked:
-        names = "、".join(dict.fromkeys(f'{p["label"]}（{p["place"]}）' for p in linked))
-        note = f"うち{len(linked)}枚はキャラクターマンホール：{names}。ほかは{UNLINKED_PHOTO_LABEL}です。"
-    else:
-        note = f"キャラクターマンホールと確認できていない{UNLINKED_PHOTO_LABEL}を含みます。"
-    return (f'<figure class="lp-hero-photos"><ul class="lp-hero-mosaic">{items}</ul>'
-            f'<figcaption class="lp-hero-mosaic-caption">写真はポケふた写真館への投稿（{len(photos)}枚）。{escape(note)}</figcaption></figure>')
+    caption = ""
+    if len(linked) < len(photos):
+        note = f"ほかは{UNLINKED_PHOTO_LABEL}です" if linked else UNLINKED_PHOTO_LABEL
+        caption = f'<figcaption class="lp-hero-mosaic-caption">{escape(note)}</figcaption>'
+    return f'<figure class="lp-hero-photos"><ul class="lp-hero-mosaic">{items}</ul>{caption}</figure>'
 
 
 def _gallery_html(photos: list[dict]) -> str:
@@ -545,10 +559,11 @@ def _work_card_html(summary: dict, photo: dict | None = None) -> str:
     if summary.get("path") == "characters/idolmaster/":
         go_text = "ふたマス一覧・設置場所マップへ →"
     return (
-        f'<li><a class="lp-work-card" href="{href}" style="--c:{escape(summary["color"])}">'
+        f'<li><a class="lp-work-card" href="{href}" style="--c:{escape(summary["color"])}" '
+        f'data-track="click_character_work" data-surface="character_works" data-content-id="{escape(_summary_key(summary))}">'
         + (f'<span class="lp-work-thumb">{_photo_img(photo, lazy=True, size=96)}</span>' if photo
            else _lid_html(summary["color"], summary["label"]))
-        + f'<strong>{escape(summary["work"])}</strong>'
+        + f'<strong>{escape(_short_work_name(summary["work"]))}</strong>'
         f'<span class="lp-work-count"><b class="cm-num">{summary["count"]}</b>枚</span>'
         + (f'<small class="lp-work-chars"><span>主なキャラクター</span>{escape(character_text)}</small>' if character_text else '')
         + (f'<small class="lp-work-prefs"><span>主な都道府県</span>{escape(pref_text)}</small>' if pref_text else '')
@@ -702,14 +717,6 @@ def generate_html(
     )
 
     top_works = "、".join(f"{s['work']}（{s['count']}枚）" for s in work_summaries[:3])
-    all_cities = Counter(
-        str(r.get("city")) for r in (*character_records, *gundam_records) if r.get("city")
-    )
-    sample_city = all_cities.most_common(1)[0][0] if all_cities else "市町村名"
-    sample_character = next(
-        (s["characters"][0] for s in work_summaries if s.get("characters")), "キャラクター名"
-    )
-
     photos = build_photos(design_manhole_path, character_records, gundam_records)
     hero_photos, gallery_photos = select_photos(photos, seed_date=seed_date)
     gallery_lead = (
@@ -767,7 +774,7 @@ def generate_html(
     json_ld_itemlist = {
         "@type": "ItemList",
         "@id": works_list_id,
-        "name": "アニメ・キャラクターマンホールを作品から探す",
+        "name": "作品から探す",
         "numberOfItems": work_count,
         "itemListElement": [
             {
@@ -820,6 +827,7 @@ def generate_html(
       site_type: 'map',
       page_type: 'lp_character_manholes',
     }});
+    window.PokefutaAnalytics.bindClickTracking({{}}, {{detail: true}});
   </script>
   <!-- End GA -->
 </head>
@@ -846,50 +854,37 @@ def generate_html(
 
     <section class="cm-hero cm-hero--lp{"" if hero_photos else " cm-hero--no-photos"}" id="lp-intro" aria-labelledby="lp-h1">
       <div>
-        <p class="cm-eyebrow">CHARACTER MANHOLE DIRECTORY</p>
-        <h1 id="lp-h1">アニメ・キャラクターマンホール<br>全国一覧・設置場所</h1>
-        <p class="cm-hero-lead">全国{total_count}枚の設置場所を、作品・キャラクター・都道府県・市町村から探せる図鑑です。</p>
+        <h1 id="lp-h1">アニメ・キャラクターマンホール<br><span>全国一覧・設置場所</span></h1>
         <ul class="cm-stats" aria-label="掲載数">
           <li><strong class="cm-num">{total_count}</strong>枚</li>
           <li><strong class="cm-num">{work_count}</strong>作品</li>
           <li><strong class="cm-num">{pref_count}</strong>都道府県</li>
         </ul>
-        <p class="cm-hero-note">掲載データ：{total_count}枚・{work_count}作品・{pref_count}都道府県。全国すべてを網羅するものではありません。</p>
+        <p class="cm-hero-note">出典を確認できたマンホールを掲載しています。</p>
       </div>
       {_hero_mosaic_html(hero_photos)}
       <nav class="lp-hub" aria-label="探し方">
-        <a class="lp-hub-item" href="#works"><b>作品から探す</b><span>{work_count}作品</span></a>
-        <a class="lp-hub-item" href="#prefectures"><b>都道府県から探す</b><span>{pref_count}都道府県</span></a>
+        <a class="lp-hub-item" href="#works"><b>作品から</b></a>
+        <a class="lp-hub-item" href="#prefectures"><b>都道府県から</b></a>
         <a class="lp-hub-item lp-hub-map" href="{MAP_HREF}"
-           onclick="trackEvent('click_map_cta',{{surface:'character_search_hub',cta:'map_hub',from:'character_manholes_lp'}})"><b>地図で探す</b><span>地図で{total_count}件を見る →</span></a>
-        <form class="lp-hub-item lp-hub-search" role="search" action="#places">
-          <label for="place-q"><b>設置場所名・市町村から探す</b></label>
-          <input id="place-q" name="q" type="search" enterkeyhint="search" autocomplete="off" placeholder="例：{escape(sample_city)}、{escape(sample_character)}">
-          <span class="lp-hub-status" id="place-q-status" aria-live="polite"></span>
+           onclick="trackEvent('click_map_cta',{{surface:'character_search_hub',cta:'map_hub',from:'character_manholes_lp'}})"><b>地図で探す</b></a>
+        <form class="lp-hub-search" role="search" action="#places">
+          <input id="place-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="作品・キャラクター・市町村・設置場所を検索" placeholder="作品・キャラ・地名で検索">
+          <button type="submit">検索</button>
         </form>
       </nav>
     </section>
 
-    <section class="lp-intro" aria-label="このページについて">
-      <div>
-        <strong>キャラクターマンホールとは</strong>
-        <p>アニメ・漫画・ゲームのキャラクターを絵柄に入れたマンホールの蓋です。作品の舞台になった街や作者ゆかりの自治体が、観光やまちおこしの一環として設置していることが多く、その土地を訪ねないと見ることができません。</p>
-      </div>
-      <div>
-        <strong>このページで分かること</strong>
-        <p>全国{pref_count}都道府県・{work_count}作品の{total_count}枚について、作品名・キャラクター名・都道府県・市町村から設置場所を探せます。収録が多いのは{escape(top_works)}です。設置場所ごとに施設名・住所・出典と地図へのリンクを載せています。</p>
-      </div>
-      <div>
-        <strong>掲載範囲と注意</strong>
-        <p>収録は出典を確認できたものに限られ、全国の設置をすべて集めたものではありません。移設・撤去や施設の開放時間が変わることもあるため、訪問前に出典の最新案内をご確認ください。マンホールカードの配布状況とは別の一覧です。ポケモンのマンホールは<a href="./">ポケふた図鑑</a>で紹介しています。</p>
-      </div>
-    </section>
+    <div id="place-results">
+      <p id="place-q-status" role="status" tabindex="-1"></p>
+      <ul class="lp-location-list" hidden></ul>
+    </div>
 
     <section class="cm-section" id="works" aria-labelledby="lp-works-heading">
       <div class="cm-section-head">
-        <h2 id="lp-works-heading">アニメ・キャラクターマンホールを作品から探す</h2>
+        <h2 id="lp-works-heading">作品から探す</h2>
+        <span class="cm-note">全{work_count}作品 · 掲載枚数順</span>
       </div>
-      <p class="cm-lead">枚数の多い順です。作品を選ぶと、キャラクター・市町村・設置場所・住所・出典をまとめた作品ガイドへ進みます。アイマスは各シリーズをまとめて1作品として数えています。</p>
       <ul class="lp-work-grid">
 {work_items_html}
       </ul>
@@ -937,17 +932,20 @@ def generate_html(
       <div class="cm-section-head">
         <h2 id="lp-about-heading">キャラクターマンホールとは</h2>
       </div>
-      <ul class="lp-explain-grid">
-        <li class="lp-explain-card">
-          <strong>その土地に行かないと踏めない蓋</strong>
-          <p>自治体がアニメ・漫画・ご当地キャラの絵柄を入れて設置している蓋です。作品の舞台になった街や、作者の出身地に置かれていることが多く、その土地に行かないと踏めません。</p>
-        </li>
-        <li class="lp-explain-card">
-          <strong>作品や自治体の枠を越えて探せる一覧</strong>
-          <p>このページでは、作品ごと・自治体ごとに案内されている設置場所をまとめています。花・名所・市の鳥などの絵柄も含む<b>デザインマンホール</b>のうち、キャラクターを題材にした蓋を紹介しています。</p>
-        </li>
-      </ul>
-      <p class="cm-lead">掲載データは手作業で出典を確認しながら追加しているため、「全国{total_count}枚」は<b>まだすべてを網羅した数ではありません</b>。</p>
+      <div class="lp-intro">
+        <div>
+          <strong>作品ゆかりの街にある蓋</strong>
+          <p>アニメ・漫画・ゲームのキャラクターを絵柄に入れたマンホールの蓋です。作品の舞台になった街や作者ゆかりの自治体が、観光やまちおこしの一環として設置していることが多く、その土地を訪ねないと見ることができません。</p>
+        </div>
+        <div>
+          <strong>このページで分かること</strong>
+          <p>全国{pref_count}都道府県・{work_count}作品の{total_count}枚について、作品名・キャラクター名・都道府県・市町村から設置場所を探せます。収録が多いのは{escape(top_works)}です。設置場所ごとに施設名・住所・出典と地図へのリンクを載せています。</p>
+        </div>
+        <div>
+          <strong>掲載範囲と注意</strong>
+          <p>掲載データは手作業で出典を確認しながら追加しています。「全国{total_count}枚」は全国の設置をすべて網羅した数ではありません。移設・撤去や施設の開放時間が変わることもあるため、訪問前に出典の最新案内をご確認ください。マンホールカードの配布状況とは別の一覧です。ポケモンのマンホールは<a href="./">ポケふた図鑑</a>で紹介しています。</p>
+        </div>
+      </div>
     </section>
 
     <section class="cm-section" aria-labelledby="lp-faq-heading">
@@ -967,35 +965,40 @@ def generate_html(
   <script>
   // 設置場所名・市町村の絞り込み。JSが無くても一覧は静的HTMLで全件読める（段階的強化）。
   (function() {{
-    var input = document.getElementById('place-q');
-    var status = document.getElementById('place-q-status');
+    const input = document.getElementById('place-q');
+    const status = document.getElementById('place-q-status');
     if (!input || !status) return;
-    var blocks = [].slice.call(document.querySelectorAll('.lp-place-pref'));
-    function norm(s) {{ return (s || '').replace(/\\s+/g, '').toLowerCase(); }}
+    const results = document.getElementById('place-results');
+    const list = results.querySelector('ul');
+    const norm = s => s.normalize('NFKC').toLowerCase().replace(/\\s+/g, '');
+    const entries = Array.from(document.querySelectorAll('#places .lp-location-list li'),
+      li => ({{li, text: norm(li.textContent)}}));
     function apply() {{
-      var q = norm(input.value), hits = 0;
-      blocks.forEach(function(block) {{
-        var found = 0;
-        [].forEach.call(block.querySelectorAll('.lp-location-list li'), function(li) {{
-          var ok = !q || norm(block.dataset.pref + li.textContent).indexOf(q) !== -1;
-          li.hidden = !ok;
-          if (ok && q) found++;
-        }});
-        block.hidden = !!q && !found;
-        var details = block.querySelector('details');
-        if (details) details.open = !!q && found > 0;
-        hits += found;
-      }});
-      status.innerHTML = q
-        ? (hits ? hits + '件見つかりました <a href="#places">一覧を見る ↓</a>' : '見つかりませんでした')
-        : '';
+      const terms = input.value.trim().split(/\\s+/).map(norm).filter(Boolean);
+      list.replaceChildren();
+      if (terms.length) {{
+        for (const entry of entries) {{
+          if (!terms.every(term => entry.text.includes(term))) continue;
+          const row = entry.li.cloneNode(true);
+          row.querySelector('strong a').dataset.surface = 'character_search';
+          list.append(row);
+        }}
+      }}
+      const count = list.childElementCount;
+      list.hidden = !count;
+      status.textContent = !terms.length ? '' : count
+        ? count + '件の設置場所' : '見つかりませんでした。別の作品名や地名でお試しください。';
     }}
     input.addEventListener('input', apply);
     input.form.addEventListener('submit', function(event) {{
       event.preventDefault();
       apply();
-      document.getElementById('places').scrollIntoView();
+      if (!list.hidden) {{
+        status.focus({{preventScroll: true}});
+        results.scrollIntoView();
+      }} else input.focus();
     }});
+    window.addEventListener('pageshow', apply);
   }})();
   </script>
 </body>
