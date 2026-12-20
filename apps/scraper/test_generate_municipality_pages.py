@@ -219,31 +219,43 @@ class PageTest(unittest.TestCase):
         html = MODULE.build_ranking_page(self.items, 7, "2026年10月4日")
         self.assertIn('href="/municipalities/tokyo/machida/"', html)
         self.assertIn('href="/prefectures/chiba/"', html)
-        self.assertIn("県内のポケふたはすべて香取市にあります", html)
+        self.assertIn("県内のポケふたはここだけ", html)
         self.assertNotIn("八王子市", html)  # 1枚は件数だけ
 
-    def test_ranking_hero_links_the_top_municipalities(self) -> None:
+    def test_ranking_hero_answers_the_question_first(self) -> None:
         html = MODULE.build_ranking_page(self.items, 7, "2026年10月4日")
-        hero = html[html.index('<header class="hero">'):html.index("</header>")]
-        # 表の行と同じ行き先（香取は県の全数なので県ページ）
-        self.assertIn('href="/municipalities/tokyo/machida/"', hero)
-        self.assertIn('href="/prefectures/chiba/"', hero)
-        self.assertIn('data-surface="ranking_hero"', hero)
-        self.assertEqual(hero.count('class="hero-pick"'), 2)
+        hero = html[html.index('<header class="hero rank-hero">'):html.index("</header>")]
+        # 検索で来た人への答え（1位と枚数）と全国の集計。上位のカードはヒーローに出さない
+        # 同数の1位は並べて答える
+        self.assertIn("ポケふたがいちばん多い市区町村は<strong>千葉県香取市・東京都町田市（3枚）</strong>です。", hero)
+        self.assertIn("<dt>全国のポケふた</dt><dd>7<small>枚</small></dd>", hero)
+        self.assertNotIn("data-zukan-card", hero)
+        self.assertIn("<title>ポケふたが多い市区町村ランキング【2026年10月】｜ポケふた図鑑</title>", html)
+        self.assertIn('<meta name="description" content="ポケふたがいちばん多い市区町村は千葉県香取市・東京都町田市（3枚）です。', html)
+        self.assertNotIn("【", MODULE.build_ranking_page(self.items, 7, "x").split("</title>")[0])
 
-    def test_ranking_rows_show_lid_thumbs_in_route_order(self) -> None:
+    def test_ranking_page_lists_the_municipalities_in_json_ld(self) -> None:
+        html = MODULE.build_ranking_page(self.items, 7, "2026年10月4日")
+        data = json.loads(html.split('<script type="application/ld+json">')[1].split("</script>")[0])
+        items = data["mainEntity"]["itemListElement"]
+        self.assertEqual(items[0]["name"], "千葉県香取市（3枚）")
+        self.assertEqual(items[0]["url"], "https://data.pokefuta.com/prefectures/chiba/")
+        self.assertEqual(items[1]["url"], "https://data.pokefuta.com/municipalities/tokyo/machida/")
+
+    def test_ranking_cards_show_lid_thumbs_in_route_order(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             d = Path(tmp)
             for mid in ("1", "3", "2", "5", "6"):  # 香取の 7 は画像なし
                 (d / f"{mid}_lid.jpeg").write_bytes(b"x")
             html = MODULE.build_ranking_page(self.items, 7, "2026年10月4日", image_dir=d)
-            rows = re.findall(r"<tr>.*?</tr>", html.split("<tbody>")[1])
-            machida = [r for r in rows if "町田市" in r][0]
-            katori = [r for r in rows if "香取市" in r][0]
+            cards = re.findall(r"<li><a class=\"rank-card\".*?</a></li>", html)
+            machida = [c for c in cards if "町田市" in c][0]
+            katori = [c for c in cards if "香取市" in c][0]
             # 町田は南北に並ぶので、巡る順番（1→3→2）のとおりに並ぶ
             self.assertEqual(re.findall(r'src="/manhole/image/(\d+)_lid\.jpeg"', machida), ["1", "3", "2"])
             self.assertNotIn("stop-thumb-more", machida)
             self.assertIn(">+1</span>", katori)
+            self.assertIn('data-rank="1"', machida)
             self.assertNotRegex(html, r'<img src="/manhole[^>]*alt="[^"]+"')
         self.assertNotIn('<span class="stop-thumbs">', MODULE.build_ranking_page(self.items, 7, "2026年10月4日",
                                                                    image_dir=Path("/nonexistent")))
