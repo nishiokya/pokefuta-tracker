@@ -47,6 +47,18 @@ except ModuleNotFoundError as exc:
         raise
     from municipalities import page_paths as municipality_page_paths  # noqa: E402
     from prefectures import MANHOLE_PAGE_LANGS, PREFECTURE_SLUGS  # noqa: E402
+try:
+    from apps.scraper.visit_durations import _date_label, format_minutes, load_next_stops  # noqa: E402
+except ModuleNotFoundError as exc:
+    if exc.name != "apps":
+        raise
+    from visit_durations import _date_label, format_minutes, load_next_stops  # noqa: E402
+
+# 「次に寄れるポケふた」の説明（記録の多い順か、直線距離の近い順か）。docs/next-manhole-from-records.md
+NEXT_STOPS_LEAD = "このポケふたを撮った人が、同じ日に次に撮りに行ったポケふたです。多い順に並べています"
+# 時間は撮影の間隔（移動だけでなく、寄り道や食事も入る）
+NEXT_STOPS_TIME_NOTE = "時間は次の1枚を撮るまでの間隔で、寄り道や食事の時間も入ります。"
+NEARBY_DISTANCE_LEAD = "直線距離が近い順です。"
 
 # Constants
 BASE_URL = "https://data.pokefuta.com/"
@@ -912,8 +924,13 @@ def generate_html(
     reviews: list[dict] | None = None,
     plush_photos: list[dict] | None = None,
     plush_links: dict[str, str] | None = None,
+    next_stops: list[tuple[dict, float | None, int | None]] | None = None,
+    next_measured_on: str = "",
 ) -> str:
     """Generate complete HTML for a manhole detail page.
+
+    next_stops: この蓋を撮った人が同じ日に次に撮りに行った蓋（RelatedIndex.related の "next"）。
+    (蓋, 直線距離 km, 移動時間の中央値 分)。あれば「次に寄れるポケふた」をこの並びで出し、無ければ nearby（直線距離順）を出す。
 
     plush_photos: この蓋でぬいぐるみと一緒に撮られた写真（load_manhole_plush_photos の1蓋分）。あれば「みんなの写真」の下に段を出し、
     蓋に描かれたポケモンのぬいぐるみの広告（plush_links＝dataset/pokemon_plush_links.json）をその段の中に入れる。
@@ -1253,9 +1270,13 @@ def generate_html(
         else:
             extra_badges.append(f"<span class='hero-badge hero-badge-title'>{label}</span>")
     if nearby_count > 0 and "lone" not in title_keys and (nearby or trip):
-        extra_badges.append(
-            f"<a class='hero-badge hero-badge-anchor' href='#nearby'>30km以内に{nearby_count}件</a>"
-        )
+        # 「次に寄れる」が次に行った記録の順のときは、30km 以内の蓋が並ぶとは限らないのでリンクにしない
+        if next_stops and not trip:
+            extra_badges.append(f"<span class='hero-badge'>30km以内に{nearby_count}件</span>")
+        else:
+            extra_badges.append(
+                f"<a class='hero-badge hero-badge-anchor' href='#nearby'>30km以内に{nearby_count}件</a>"
+            )
     badges += extra_badges[:2]
     stats_html = f"<div class='hero-stats'>{''.join(badges)}</div>" if badges else ""
 
@@ -1540,31 +1561,53 @@ def generate_html(
                 for r in trip["route"] if str(r.get("id", "")).strip() != manhole_id
             ]
             return min(dists) if dists else None
+        if next_stops:
+            dists = [d for _, d, _ in next_stops if d is not None]
+            return min(dists) if dists else None
         return nearby[0][1] if nearby else None
 
     # Nearby manholes section（/trip/ のエリアに入っている蓋は、そのエリアの回り方に差し替える）
+    # 次に行った記録（visit_durations.json の next）がある蓋は記録の多い順、無い蓋は直線距離の近い順。2つは混ぜない
     nearby_html = _trip_section_html(trip, manhole_id, id_to_image_url) if trip else ""
-    if nearby and not trip:
+    if (next_stops or nearby) and not trip:
+        if next_stops:
+            basis = "next_record"
+            lead = NEXT_STOPS_LEAD + (f"（{_date_label(next_measured_on)}時点）" if next_measured_on else "") + "。"
+            if any(minutes is not None for _, _, minutes in next_stops):
+                lead += NEXT_STOPS_TIME_NOTE
+            stops = list(next_stops)
+        else:
+            basis = "distance"
+            lead = NEARBY_DISTANCE_LEAD
+            stops = [(other, dist, None) for other, dist in nearby]
         nearby_html = (
             f"<section id='nearby' class='nearby-section section-card'>"
             f"<h2>{_icon('icon-detail-nearby', 'icon-lg')} 次に寄れるポケふた</h2>"
+            f"<p class='design-note'>{escape(lead)}</p>"
             f"<ul class='related-list related-list--cards'>"
         )
-        for other, dist in nearby:
-            dist_str = f"{dist:.1f} km"
+        for position, (other, dist, travel_minutes) in enumerate(stops, start=1):
+            labels = [f"{dist:.1f} km"] if dist is not None else []
+            if travel_minutes is not None:
+                labels.append(f"次の撮影まで 約{format_minutes(travel_minutes)}")
             _nearby_params = _attr_json({
                 "surface": "manhole_related_nearby",
                 "from_manhole_id": manhole_id,
                 "to_manhole_id": str(other.get("id", "")).strip(),
-                "distance_km": round(dist, 1),
+                "basis": basis,
+                "position": position,
+                **({"distance_km": round(dist, 1)} if dist is not None else {}),
             })
             nearby_html += _render_related_card(
                 other, id_to_image_url,
-                extra_html=f"<span class='distance'>{escape(dist_str)}</span>",
+                extra_html=f"<span class='distance'>{escape('・'.join(labels))}</span>" if labels else "",
                 event_name="click_nearby_manhole",
                 onclick_params=_nearby_params,
             )
         nearby_html += "</ul></section>"
+
+    # 「次に寄れる」の欄が何で並んでいるか。view_manhole_detail に載せ、click_nearby_manhole の basis の分母にする
+    nearby_basis = "trip" if trip else ("next_record" if next_stops else ("distance" if nearby else "none"))
 
     _pokefuta_km = _nearest_pokefuta_km()
     _design_km = nearby_design[0][1] if nearby_design else None
@@ -1743,7 +1786,8 @@ def generate_html(
       prefecture: {prefecture_js},
       city: {city_js},
       pokemon_count: {len(pokemons)},
-      has_photo: {has_photo_js}
+      has_photo: {has_photo_js},
+      nearby_basis: {_js_json(nearby_basis)}
     }});
     // 楽天の枠（宿・レンタカー・ぬいぐるみ）のクリック。data-track は共通の bindClickTracking で拾う
     window.PokefutaAnalytics.bindClickTracking({{
@@ -1830,8 +1874,12 @@ def generate_html(
 class RelatedIndex:
     """詳細ページの「近く・同じ県・同じ自治体・同じポケモン」を引くための索引。訳したページも使う。"""
 
-    def __init__(self, manholes: list[dict]) -> None:
+    def __init__(self, manholes: list[dict], next_stops: dict | None = None) -> None:
+        """next_stops: visit_durations.load_next_stops() の戻り値（{"measured_on", "next"}）。None なら記録を使わない。"""
         self.manholes = manholes
+        self.by_id = {str(m.get("id", "")).strip(): m for m in manholes}
+        self.next_records: dict[str, list[dict]] = (next_stops or {}).get("next") or {}
+        self.next_measured_on: str = (next_stops or {}).get("measured_on", "")
         self.pref: dict[str, list[dict]] = {}
         self.city: dict[str, list[dict]] = {}
         self.pokemon: dict[str, list[dict]] = {}
@@ -1867,6 +1915,19 @@ class RelatedIndex:
             nearby.sort(key=lambda x: x[1])
         nearby = [(m, d) for m, d in nearby if d <= 30.0]
 
+        # 次に行った記録（30km の上限は付けない）。今のデータに無い蓋（廃止など）は飛ばす
+        next_stops: list[tuple[dict, float | None, int | None]] = []
+        for record in self.next_records.get(manhole_id, []):
+            other = self.by_id.get(str(record.get("id", "")).strip())
+            if other is None or other is manhole:
+                continue
+            olat, olng = other.get("lat"), other.get("lng")
+            dist = (
+                haversine(float(lat), float(lng), float(olat), float(olng))
+                if None not in (lat, lng, olat, olng) else None
+            )
+            next_stops.append((other, dist, record.get("median_minutes")))
+
         # Same prefecture manholes (stable sort: city then id)
         same_pref_all = [
             m for m in self.pref.get(prefecture, [])
@@ -1892,6 +1953,8 @@ class RelatedIndex:
         return {
             "nearby": nearby[:5],
             "nearby_count": len(nearby),
+            "next": next_stops[:5],
+            "next_measured_on": self.next_measured_on,
             "same_pref": same_pref,
             "pref_total": len(self.pref.get(prefecture, [])),
             "city_total": len(self.city.get(f"{prefecture}_{city}", [])),
@@ -1965,10 +2028,12 @@ def generate_all_pages(
     reviews: dict[str, list[dict]] | None = None,
     plush_photos: dict[str, list[dict]] | None = None,
     plush_links: dict[str, str] | None = None,
+    next_stops: dict | None = None,
 ) -> tuple[int, int, int]:
     """Generate HTML pages for all manholes.
 
     trips: マンホールID → /trip/ エリア（generate_trip_pages.trips_by_manhole）。
+    next_stops: visit_durations.load_next_stops()。「次に寄れるポケふた」を次に行った記録の順にする。
 
     Returns:
         (total_generated, photos_applied, photos_missing)
@@ -1984,7 +2049,7 @@ def generate_all_pages(
         logger.info("No per-manhole OGP directory — using default og:image")
 
     # Build cross-manhole indexes once
-    index = RelatedIndex(manholes)
+    index = RelatedIndex(manholes, next_stops)
 
     # 市区町村ページがある自治体（県の一部を占める3枚以上）。判定は municipalities.py に一本化
     municipality_paths = municipality_page_paths(manholes)
@@ -2031,6 +2096,8 @@ def generate_all_pages(
             reviews=None if reviews is None else reviews.get(normalize_id(manhole_id), []),
             plush_photos=(plush_photos or {}).get(normalize_id(manhole_id), []),
             plush_links=plush_links,
+            next_stops=rel["next"],
+            next_measured_on=rel["next_measured_on"],
         )
 
         page_dir = output_dir / "manholes" / manhole_id
@@ -2153,6 +2220,7 @@ def main() -> int:
         reviews=load_reviews(Path(args.reviews)),
         plush_photos=load_manhole_plush_photos(Path(args.tagged)),
         plush_links=load_plush_links(),
+        next_stops=load_next_stops(),
     )
 
     print(f"[generate_manhole_pages] total manholes: {len(manholes)}")

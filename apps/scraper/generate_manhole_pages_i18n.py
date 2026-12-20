@@ -90,6 +90,13 @@ TEXT: dict[str, dict[str, str]] = {
         "location_pin_fixed": "The official location was off, so the map and directions use where visitors took their photos",
         "nearby_heading": "Poké Lids nearby",
         "distance_km": "{km} km",
+        "nearby_lead_next": "Where people who photographed this Poké Lid went next on the same day, most common first (as of {date}).",
+        "nearby_lead_distance": "Closest first, by straight-line distance.",
+        "travel_minutes": "about {time} until the next photo",
+        "nearby_time_note": " Times are the gap until the next photo, so they include stops along the way.",
+        "minutes": "{n} min",
+        "hours_minutes": "{h} h {m} min",
+        "hours": "{h} h",
         "pokemon_heading": "Pokémon on this lid",
         "pokemon_types": "Type: {types}",
         "pokemon_generation": "Generation {n}",
@@ -150,6 +157,13 @@ TEXT: dict[str, dict[str, str]] = {
         "location_pin_fixed": "官方標示的位置與實際地點有落差，地圖與路線規劃改用投稿照片的拍攝地點",
         "nearby_heading": "附近的寶可夢人孔蓋",
         "distance_km": "{km}公里",
+        "nearby_lead_next": "拍下這個寶可夢人孔蓋的人，在同一天接著前往的寶可夢人孔蓋，依人數由多到少排列（{date}時點）。",
+        "nearby_lead_distance": "依直線距離由近到遠排列。",
+        "travel_minutes": "距離下一張照片約{time}",
+        "nearby_time_note": "時間是拍下一張照片前的間隔，也包含順道停留與用餐的時間。",
+        "minutes": "{n}分鐘",
+        "hours_minutes": "{h}小時{m}分鐘",
+        "hours": "{h}小時",
         "pokemon_heading": "人孔蓋上的寶可夢",
         "pokemon_types": "屬性：{types}",
         "pokemon_generation": "第{n}世代",
@@ -276,6 +290,14 @@ def _related_card(page: DetailPage, other: dict, id_to_image_url: dict[str, str]
         f"<small lang='ja'>{escape(_ja_name(other))}</small></span>"
         f"</div>{extra_html}</li>"
     )
+
+
+def _travel_time(page: DetailPage, minutes: float) -> str:
+    """日本語版の format_minutes と同じ丸め（1時間未満は5分単位、以上は10分単位）。"""
+    if minutes < 60:
+        return page.t("minutes", n=max(5, round(minutes / 5) * 5))
+    hours, rest = divmod(round(minutes / 10) * 10, 60)
+    return page.t("hours_minutes", h=hours, m=rest) if rest else page.t("hours", h=hours)
 
 
 def _related_section(page: DetailPage, *, section_id: str, css: str, heading: str, lead: str, items: str) -> str:
@@ -474,22 +496,39 @@ def build_page(
         + "</dl></section>"
     )
 
-    # ---- nearby（ポケふた旅のエリアの説明文は日本語だけなので、訳では距離順の5枚を出す）
+    # ---- nearby（ポケふた旅のエリアの説明文は日本語だけなので、訳ではエリアの蓋でも次に行った記録か距離順の5枚を出す）
+    # 次に行った記録（visit_durations.json の next）がある蓋は記録の多い順、無い蓋は直線距離の近い順。2つは混ぜない
     nearby_html = ""
-    if related["nearby"]:
-        items = "".join(
-            _related_card(
-                page, other, id_to_image_url, "click_nearby_manhole",
-                {"surface": "manhole_related_nearby", "from_manhole_id": manhole_id, "distance_km": round(dist, 1)},
-                extra_html=f"<span class='distance'>{escape(page.t('distance_km', km=f'{dist:.1f}'))}</span>",
-            )
-            for other, dist in related["nearby"]
-        )
+    if related.get("next") or related["nearby"]:
+        if related.get("next"):
+            basis, stops = "next_record", related["next"]
+            lead = page.t("nearby_lead_next", date=related.get("next_measured_on", ""))
+            if any(minutes is not None for _, _, minutes in stops):
+                lead += page.t("nearby_time_note")
+        else:
+            basis, stops = "distance", [(other, dist, None) for other, dist in related["nearby"]]
+            lead = page.t("nearby_lead_distance")
+        cards = []
+        for position, (other, dist, travel) in enumerate(stops, start=1):
+            labels = [page.t("distance_km", km=f"{dist:.1f}")] if dist is not None else []
+            if travel is not None:
+                labels.append(page.t("travel_minutes", time=_travel_time(page, travel)))
+            params = {"surface": "manhole_related_nearby", "from_manhole_id": manhole_id,
+                      "basis": basis, "position": position}
+            if dist is not None:
+                params["distance_km"] = round(dist, 1)
+            cards.append(_related_card(
+                page, other, id_to_image_url, "click_nearby_manhole", params,
+                extra_html=f"<span class='distance'>{escape(' · '.join(labels))}</span>" if labels else "",
+            ))
         nearby_html = _related_section(
             page, section_id="", css="nearby-section",
             heading=f"{ja._icon('icon-detail-nearby', 'icon-lg')} {escape(page.t('nearby_heading'))}",
-            lead="", items=items,
+            lead=lead, items="".join(cards),
         )
+
+    # 「近く」の欄が何で並んでいるか（view_manhole_detail に載せ、click_nearby_manhole の basis の分母にする）
+    nearby_basis = "next_record" if related.get("next") else ("distance" if related["nearby"] else "none")
 
     # ---- pokemon
     pokemon_html = ""
@@ -664,7 +703,8 @@ def build_page(
       prefecture: {ja._js_json(prefecture)},
       city: {ja._js_json(manhole.get("city", ""))},
       pokemon_count: {len(pokemons)},
-      has_photo: {json.dumps(bool(photo_url))}
+      has_photo: {json.dumps(bool(photo_url))},
+      nearby_basis: {ja._js_json(nearby_basis)}
     }});
   </script>
 
@@ -712,6 +752,7 @@ def generate_all(
     output_dir: Path,
     locale: Locale | None = None,
     ogp_dir: Optional[Path] = None,
+    next_stops: dict | None = None,
 ) -> int:
     # 訳の無い自治体は日本語名のまま出す（県ページの訳と同じ。デプロイは止めない）
     missing = pref_i18n.missing_municipalities(manholes, municipality_names, lang)
@@ -721,7 +762,7 @@ def generate_all(
             file=sys.stderr,
         )
     page = DetailPage(lang, municipality_names, locale)
-    index = ja.RelatedIndex(manholes)
+    index = ja.RelatedIndex(manholes, next_stops)
     id_to_image_url = ja.local_image_urls(manholes, image_dir)
     total = 0
     for manhole in manholes:
@@ -764,6 +805,7 @@ def main(argv: list[str] | None = None) -> int:
         output,
         # 日本語版と同じ OGP 画像（generate_manhole_ogp.py が先に dist に作る）
         ogp_dir=ja.manhole_ogp_dir(ROOT / "dist"),
+        next_stops=ja.load_next_stops(),
     )
     print(f"[manhole-pages-{args.lang}] wrote {count} pages to {output}")
     return 0

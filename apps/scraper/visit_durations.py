@@ -46,6 +46,17 @@ def load_durations(path: Path = DEFAULT_DURATIONS, areas_path: Path = DEFAULT_TR
     return durations
 
 
+def load_next_stops(path: Path = DEFAULT_DURATIONS) -> dict:
+    """蓋の詳細の「次に寄れるポケふた」: {"measured_on": 集計日, "next": {蓋の id: [{id, median_minutes}, ...]}}。
+
+    集計が無い・next が無いときは next が空で、詳細ページは今までどおり直線距離の近い順を出す。
+    """
+    if not path.exists():
+        return {"measured_on": "", "next": {}}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {"measured_on": str(data.get("measured_on", "")), "next": data.get("next") or {}}
+
+
 def _ids_key(ids) -> str:
     return ",".join(sorted(str(i) for i in ids))
 
