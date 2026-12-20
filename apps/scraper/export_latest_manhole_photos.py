@@ -37,6 +37,10 @@ DEFAULT_FEATURED_PHOTO_OVERRIDES = "dataset/manhole_featured_photos.json"
 # 図鑑の写真ギャラリー（/gallery/）の特集。写真館の /photos/plush・/photos/snow（PLUSH_PAGE_LIMIT）と同じ上限
 # night（夜）・feet（足元）・landscape（風景ごと）は図鑑だけの特集（2026-12-20）
 TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
+# 写真のひとこと（visit.comment）を載せる特集。tagged-photos.json はコミットされ、非公開に戻したひとことが
+# 公開の Git 履歴に残るので（AGENTS.md の「訪れた人のひとこと」）、新しい特集には載せない。
+# plush・snow は #895 から載せている（外すかは別に決める）
+TAGGED_COMMENT_FEATURES = ("plush", "snow")
 DEFAULT_TAGGED_LIMIT = 300
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
@@ -415,6 +419,7 @@ def is_plush_pokemon_photo(photo: dict[str, Any]) -> bool:
 def to_tagged_entry(
     photo: dict[str, Any],
     user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+    include_comment: bool = True,
 ) -> dict[str, Any]:
     """特集の1枚。写真館の PlushPhoto（src/lib/plush-photos.ts）に合わせる。
 
@@ -426,7 +431,7 @@ def to_tagged_entry(
     """
     visit = normalize_visit(photo.get("visit"))
     display_name, public_user_id = _lookup_user_info(user_info_by_auth_uid, visit.get("user_id"))
-    comment = visit.get("comment")
+    comment = visit.get("comment") if include_comment else None
     plush_score = _ai_tags(photo).get("plush_score")
     return {
         "id": photo["id"],
@@ -480,7 +485,10 @@ def build_tagged_payload(
         features[feature] = {
             # 上限で切る前の枚数
             "total": len(ordered),
-            "photos": [to_tagged_entry(photo, user_info_by_auth_uid) for photo in ordered[:limit]],
+            "photos": [
+                to_tagged_entry(photo, user_info_by_auth_uid, include_comment=feature in TAGGED_COMMENT_FEATURES)
+                for photo in ordered[:limit]
+            ],
         }
     # ポケモンのページ用。ぬいぐるみのポケモン名が付いた写真は features.plush の上限（limit）の外でも全部入れる
     # （features.plush に混ぜると /gallery/plush/ の枚数・上限の注記が変わるので別のキー）。投稿の新しい順

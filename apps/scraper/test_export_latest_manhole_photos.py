@@ -470,6 +470,13 @@ class TaggedPhotosTest(unittest.TestCase):
         # 風景は投稿者の「周辺の風景」と AI の scene=landscape の両方。投稿の新しい順
         self.assertEqual([p["id"] for p in features["landscape"]["photos"]], ["poster-landscape", "scene-landscape"])
 
+    def test_new_features_never_carry_visit_comments(self, *_mocks):
+        tags = {"snow": True, "night": True, "feet": True, "scene": "landscape"}
+        _, tagged, _ = self._build([_tagged("p1", tags, comment="ひとこと")])
+        self.assertEqual(tagged["features"]["snow"]["photos"][0]["comment"], "ひとこと")
+        for feature in ("night", "feet", "landscape"):
+            self.assertIsNone(tagged["features"][feature]["photos"][0]["comment"], feature)
+
     def test_plush_is_newest_upload_first_and_snow_is_newest_shot_first(self, *_mocks):
         snow = {"snow": True}
         _, tagged, _ = self._build([
