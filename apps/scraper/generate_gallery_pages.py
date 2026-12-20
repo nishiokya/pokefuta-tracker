@@ -346,10 +346,14 @@ FEATURES: dict[str, dict[str, Any]] = {
 }
 
 
-def feedback_url(page_name: str, path: str) -> str:
-    """感想は公式 X へ（写真館の featureFeedbackUrl と同じ宛先）。"""
-    text = quote(f"@pokemonmanhole {page_name}の感想: ")
+def share_x_url(page_name: str, path: str) -> str:
+    """X の投稿画面（詳細ページの「Xで共有」と同じ形）。"""
+    text = quote(f"{page_name}｜ポケふた図鑑\n\n#ポケふた #ポケモンマンホール")
     return f"https://x.com/intent/post?text={text}&url={quote(BASE_URL + path, safe='')}"
+
+
+def share_line_url(path: str) -> str:
+    return f"https://social-plugins.line.me/lineit/share?url={quote(BASE_URL + path, safe='')}"
 
 
 PHOTO_MEDIA_CSS = """
@@ -403,6 +407,8 @@ STYLE = """
       border-radius: 999px; background: white; color: #5b4688; font-size: .78rem; font-weight: 900;
       text-decoration: none; box-shadow: inset 0 0 0 1px rgba(123,99,168,.4);
     }
+    .lab-share { margin: 8px 0 0; font-weight: 800; }
+    .lab a + a { margin-left: 6px; }
     .gl-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
       margin: 18px 0 0; padding: 0; list-style: none;
@@ -597,9 +603,12 @@ def build_feature_page(key: str, photos: list[dict[str, Any]], limit: int, manho
       <h1>{escape(meta["title"])}</h1>
       <p class="lead">{escape(meta["lead"])}</p>
       <p class="count">{escape(meta["count_label"])} {count}枚{capped}<small>{escape(meta["sort_label"])}</small></p>
-      <div class="lab"><b>ポケふたラボ・実験中</b>{escape(meta["lab_note"])}<br>
-        <a href="{_attr(feedback_url(meta["title"], path))}" target="_blank" rel="noopener noreferrer"
-          data-track="gallery_feedback_click" data-destination="x" data-surface="gallery_lab">感想をおくる</a></div>
+      <div class="lab"><b>ポケふたラボ・実験中</b>{escape(meta["lab_note"])}
+        <p class="lab-share">気に入ったら SNS で共有してください</p>
+        <a href="{_attr(share_x_url(meta["title"], path))}" target="_blank" rel="noopener noreferrer"
+          data-track="gallery_share_click" data-destination="x" data-surface="gallery_lab">Xで共有</a>
+        <a href="{_attr(share_line_url(path))}" target="_blank" rel="noopener noreferrer"
+          data-track="gallery_share_click" data-destination="line" data-surface="gallery_lab">LINEで送る</a></div>
     </header>
 
     {body}
