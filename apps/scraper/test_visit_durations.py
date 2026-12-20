@@ -117,17 +117,22 @@ class RankingTest(unittest.TestCase):
 
     def test_ranking_row_shows_the_typical_time(self) -> None:
         html = MUNI_PAGE.build_ranking_page(self.items, 4, "2026年10月11日", durations=self.durations)
-        self.assertIn("全部のポケふたを見るのにかかった時間は、平均的な人で約35分です", html)
-        self.assertNotIn("平均的な人", MUNI_PAGE.build_ranking_page(self.items, 4, "2026年10月11日"))
+        self.assertIn("全部回る目安 約35分", html)
+        self.assertIn("所要時間の中央値", html)
+        plain = MUNI_PAGE.build_ranking_page(self.items, 4, "2026年10月11日")
+        self.assertNotIn("全部回る目安", plain)
+        self.assertNotIn("所要時間の中央値", plain)
 
     def test_ranking_announces_the_trip_pages(self) -> None:
         trips = [("斑鳩", "/trip/ikaruga/", 3, "約30分〜55分")]
         html = MUNI_PAGE.build_ranking_page(self.items, 4, "2026年10月11日", trips=trips)
-        self.assertIn("ポケふた旅をはじめました", html)
-        self.assertIn('class="trip-hero"', html)
+        self.assertIn("まとめて回るならポケふた旅", html)
+        self.assertIn('class="trip-band"', html)
+        # ランキングの後ろに置く（答えより先に出さない）
+        self.assertLess(html.index('id="ranking-heading"'), html.index('class="trip-band"'))
         self.assertIn('href="/trip/ikaruga/"', html)
         self.assertIn('href="/trip/"', html)
-        self.assertNotIn("ポケふた旅をはじめました", MUNI_PAGE.build_ranking_page(self.items, 4, "x"))
+        self.assertNotIn("まとめて回るならポケふた旅", MUNI_PAGE.build_ranking_page(self.items, 4, "x"))
 
 if __name__ == "__main__":
     unittest.main()

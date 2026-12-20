@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import math
+import re
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
@@ -478,17 +479,6 @@ EXTRA_CSS = """
     .hero-pick strong { color: #6b4aa2; }
     .hero-pick small { color: #62564a; font-size: .78rem; }
     .hero-pick .stop-thumbs img { width: 40px; height: 40px; }
-    /* スマホで3枚を縦に積むとヒーローが画面1枚分になるので、横に並べてスクロールさせる。
-       次のカードの端が見えるよう1枚は幅の8割。横スクロールするのは .hero-picks--scroll だけ（旅行ページは使わない） */
-    @media (max-width: 700px) {
-      .hero-picks--scroll {
-        margin: 16px -18px 0; padding: 0 18px 4px; display: grid; grid-auto-flow: column;
-        grid-template-columns: none; grid-auto-columns: 80%; overflow-x: auto;
-        scroll-snap-type: x mandatory; scrollbar-width: none;
-      }
-      .hero-picks--scroll::-webkit-scrollbar { display: none; }
-      .hero-picks--scroll .hero-pick { scroll-snap-align: start; }
-    }
     /* 代表写真は1枚だけ。県ページ用の4枚並び（72px）や右列いっぱいの円にならないよう大きさを決める */
     .hero-side .hero-photos[data-count="1"] { justify-items: center; }
     .hero-side .hero-photos[data-count="1"] a { width: min(100%, 220px); }
@@ -504,7 +494,7 @@ EXTRA_CSS = """
 
 def _head(
     title: str, description: str, canonical: str, json_ld: dict, with_map: bool,
-    site_suffix: bool = False, og_image: str = "",
+    site_suffix: bool = False, og_image: str = "", extra_css: str = "",
 ) -> str:
     # 旅・特集もこの関数を使う。<title> のサイト名は市区町村ページだけで付ける
     head_title = f"{title}｜ポケふた図鑑" if site_suffix else title
@@ -537,7 +527,7 @@ def _head(
   <link rel="icon" href="/assets/pokefuta-marker.svg" type="image/svg+xml">
 {leaflet_css}  <script type="application/ld+json">{_json_for_script(json_ld)}</script>
   <style>
-{pref.PAGE_CSS}{EXTRA_CSS}{rakuten.CSS}{pref.CARD_CSS}  </style>
+{pref.PAGE_CSS}{EXTRA_CSS}{extra_css}{rakuten.CSS}{pref.CARD_CSS}  </style>
 </head>
 """
 
@@ -743,9 +733,80 @@ def build_page(
 # 「ポケふたがある市町村が多い都道府県」に並べる数
 COVERAGE_TABLE_LIMIT = 10
 
+# ランキングページだけの見た目。検索から来た人が「どこが一番多いか」を1画面目で読めるよう、
+# ヒーローに答えの1文と集計を置き、ランキングは枚数ごとのまとまり（9枚・6枚・5枚…）にカードで並べる。
+# PC は3列、スマホは1列。カードの中は 順位｜名前・県｜枚数 の1行、その下に蓋の画像と補足
+RANKING_CSS = """
+    .rank-hero { grid-template-columns: minmax(0, 1fr) 340px; align-items: stretch; }
+    /* 「ラ／ンキング」のように語の途中で折り返さないよう、<wbr> の所でだけ折り返す */
+    .rank-hero h1 { font-size: clamp(1.65rem, 4vw, 2.6rem); word-break: keep-all; }
+    .rank-hero .hero-main { position: relative; z-index: 1; align-self: center; }
+    .rank-answer { max-width: 680px; margin: 0; color: #3a3128; font-size: 1.02rem; font-weight: 650; line-height: 1.75; }
+    .rank-answer strong { color: #b5483c; }
+    .rank-stats {
+      position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0;
+    }
+    .rank-stats div {
+      display: grid; align-content: center; padding: 12px 14px; border-radius: 15px;
+      background: rgba(255,255,255,.74); box-shadow: inset 0 0 0 1px rgba(93,67,35,.11);
+    }
+    .rank-stats dt { color: #75685c; font-size: .74rem; font-weight: 850; white-space: nowrap; }
+    .rank-stats dd { margin: 0; color: #57408f; font-size: 1.6rem; font-weight: 900; line-height: 1.25; }
+    .rank-stats dd small { margin-left: 2px; font-size: .8rem; }
+    .rank-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+      gap: 10px; margin: 0; padding: 0; list-style: none;
+    }
+    .rank-grid > li { display: grid; min-width: 0; }
+    .rank-card {
+      display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+      align-content: start; gap: 4px 10px; padding: 12px 14px;
+    }
+    .rank-badge {
+      display: grid; place-items: center; min-width: 42px; height: 42px; padding: 0 4px;
+      border-radius: 12px; background: #f0e9fb; color: #57408f; font-size: .9rem; font-weight: 900;
+    }
+    .rank-card[data-rank="1"] .rank-badge { background: #f6d77a; color: #5b4300; }
+    .rank-card[data-rank="2"] .rank-badge { background: #dfe3e8; color: #3d4652; }
+    .rank-card[data-rank="3"] .rank-badge { background: #ecc39c; color: #5a3517; }
+    .rank-name { min-width: 0; }
+    .rank-name b { display: block; overflow: hidden; color: #176f68; font-size: 1.08rem; text-overflow: ellipsis; white-space: nowrap; }
+    .rank-name small { color: #75685c; font-size: .78rem; font-weight: 800; }
+    .rank-count { color: #332f2a; font-size: 1.5rem; font-weight: 900; line-height: 1; white-space: nowrap; }
+    .rank-count small { margin-left: 1px; font-size: .78rem; }
+    .rank-card .stop-thumbs, .rank-meta { grid-column: 1 / -1; }
+    .rank-card .stop-thumbs { margin: 4px 0 0; }
+    .rank-card .stop-thumbs img { width: 34px; height: 34px; }
+    .rank-meta { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+    .rank-meta:empty { display: none; }
+    .rank-meta span { color: #62564a; font-size: .76rem; font-weight: 750; }
+    .rank-meta .rank-time { color: #6b4aa2; }
+    .rank-meta .rank-tag { padding: 1px 8px; border-radius: 999px; background: #f3efe7; }
+    .rank-singles { margin: 16px 0 0; color: #62564a; font-size: .88rem; }
+    .trip-band .related-links { margin-bottom: 12px; }
+    .faq h3 { margin: 16px 0 4px; font-size: 1rem; }
+    .faq h3:first-of-type { margin-top: 0; }
+    .faq p { margin: 0; color: #3a3128; }
+    .coverage-bar {
+      display: inline-block; width: 80px; height: 8px; margin-left: 8px; overflow: hidden;
+      border-radius: 999px; background: #ece4d7; vertical-align: middle;
+    }
+    .coverage-bar i { display: block; height: 100%; background: #6b4aa2; }
+    @media (max-width: 700px) {
+      .rank-hero { display: block; }
+      .rank-stats { margin-top: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rank-stats div { padding: 8px 12px; }
+      .rank-stats dt { white-space: normal; }
+      .rank-stats dd { font-size: 1.25rem; }
+      /* スマホはヒーローのすぐ下がランキングなので、ボタンは出さずに1画面目に1位のカードを入れる */
+      .rank-hero .hero-actions { display: none; }
+      .coverage-bar { display: none; }
+    }
+"""
+
 
 def _coverage_sections(coverage: dict[str, PrefectureCoverage] | None) -> str:
-    """都道府県単位のカバー率。全市町村にある県と、設置市町村が多い県。"""
+    """都道府県単位のカバー率。全市町村にある県と、ポケふたがある市町村が多い県。"""
     if not coverage:
         return ""
 
@@ -780,43 +841,115 @@ def _coverage_sections(coverage: dict[str, PrefectureCoverage] | None) -> str:
         f'<td class="num">{c.covered_rank}位</td>'
         f"<td>{pref_link(c.prefecture, 'coverage_table')}"
         f"{'<small>全市町村に設置</small>' if c.is_complete else ''}</td>"
-        f'<td class="num">{c.covered}/{c.total}</td>'
-        f'<td class="num">{c.percent}%</td>'
+        f'<td class="num">{c.covered}<small>/{c.total}市町村中</small></td>'
+        f'<td class="num">{c.percent}%'
+        f'<span class="coverage-bar" aria-hidden="true"><i style="width:{min(c.percent, 100)}%"></i></span></td>'
         "</tr>"
         for c in ranked
     )
     return (
         complete_html
         + '<section aria-labelledby="coverage-rank-heading">'
+        '<div class="section-heading-row">'
         '<h2 id="coverage-rank-heading">ポケふたがある市町村が多い都道府県</h2>'
+        "<p>県内の何市町村にポケふたがあるか。枚数ではなく、設置されている市町村の数で並べています。</p>"
+        "</div>"
         '<table class="ranking-table">'
-        "<thead><tr><th>順位</th><th>都道府県</th><th>設置市町村</th><th>割合</th></tr></thead>"
+        "<thead><tr><th>順位</th><th>都道府県</th><th>ポケふたがある市町村</th><th>県内の割合</th></tr></thead>"
         f"<tbody>{rows}</tbody></table>"
         '<p class="route-note">市町村数は総務省の公表値（東京都は特別区を含む）。政令市は1市として数えています。</p>'
         "</section>"
     )
 
 
-def _ranking_picks(listed: list[Municipality], image_dir: Path) -> str:
-    """ヒーローに出す上位3つの市区町村（蓋の写真つきカード）。行き先は表の行と同じ。"""
-    cards = []
-    for m in listed[:3]:
-        target = m.path or f"/prefectures/{quote(m.prefecture_slug)}/"
-        cards.append(
-            pref.card_open("hero-pick", href=target, attrs={
-                "data-track": "municipality_ranking_row_click", "data-surface": "ranking_hero",
-                "data-destination": m.slug or m.prefecture_slug,
-            })
-            +
-            f'<span>{m.national_rank}位・{escape(m.prefecture)}</span>'
-            f'<b>{escape(m.name)} {m.count}枚</b>'
-            f'{stop_thumbs_html(shortest_route(m.records), m.count, image_dir)}</a>'
-        )
-    return f'<div class="hero-picks hero-picks--scroll">{"".join(cards)}</div>' if cards else ""
+def _ranking_target(m: Municipality) -> tuple[str, str, str]:
+    """カードの行き先・計測用の行き先・補足のタグ。ページの無い自治体は県ページへ送る。"""
+    if m.path:
+        return m.path, m.slug or "", ""
+    tag = "県内のポケふたはここだけ" if m.covers_prefecture else ""
+    return f"/prefectures/{quote(m.prefecture_slug)}/", m.prefecture_slug, tag
 
 
-def _trip_announce(trips: list[tuple[str, str, int, str]] | None) -> str:
-    """ルート案内（/trip/）のお知らせ。ランキングから回り方へ進めるようにする。"""
+def _typical_minutes(m: Municipality, durations: dict | None) -> int | None:
+    # 全部を1日で回った人の中央値（「平均的な人」）。外れ値に引っ張られる平均は使わない
+    # 一部の地点の時間（measured_label、宇治の川沿いなど）は「全部」の時間ではないので出さない
+    entry = find_entry(m.records, durations or {})
+    if entry and entry.get("median_minutes") is not None and not entry.get("measured_label"):
+        return entry["median_minutes"]
+    return None
+
+
+def _ranking_card(m: Municipality, durations: dict | None, image_dir: Path) -> str:
+    target, destination, tag = _ranking_target(m)
+    meta = ""
+    if tag:
+        meta += f'<span class="rank-tag">{escape(tag)}</span>'
+    minutes = _typical_minutes(m, durations)
+    if minutes is not None:
+        meta += f'<span class="rank-time">全部回る目安 約{escape(format_minutes(minutes))}</span>'
+    return (
+        "<li>"
+        + pref.card_open("rank-card", href=target, attrs={
+            "data-track": "municipality_ranking_row_click", "data-surface": "ranking_table",
+            "data-destination": destination, "data-rank": str(m.national_rank),
+        })
+        + f'<span class="rank-badge">{m.national_rank}位</span>'
+        f'<span class="rank-name"><b>{escape(m.name)}</b><small>{escape(m.prefecture)}</small></span>'
+        f'<span class="rank-count">{m.count}<small>枚</small></span>'
+        f'{stop_thumbs_html(shortest_route(m.records), m.count, image_dir)}'
+        f'<span class="rank-meta">{meta}</span>'
+        "</a></li>"
+    )
+
+
+def _tiers(listed: list[Municipality]) -> list[tuple[int, list[Municipality]]]:
+    """枚数ごとのまとまり。listed は多い順に並んでいる。"""
+    return [(count, list(group)) for count, group in itertools.groupby(listed, key=lambda m: m.count)]
+
+
+def _ranking_sections(listed: list[Municipality], durations: dict | None, image_dir: Path) -> str:
+    # 枚数ごとに見出しで区切ると、上位の1自治体だけの段で PC の横幅が空くので、1つの並びにする。
+    # 同じ枚数は同じ順位（バッジ）で分かる
+    cards = "".join(_ranking_card(m, durations, image_dir) for m in listed)
+    return f'<ol class="rank-grid">{cards}</ol>' if cards else ""
+
+
+def _join_places(group: list[Municipality], limit: int = 2) -> str:
+    names = [f"{m.prefecture}{m.name}" for m in group[:limit]]
+    text = "・".join(names)
+    if len(group) > limit:
+        text += f"ほか{len(group) - limit}自治体"
+    return text
+
+
+def _ranking_answer(listed: list[Municipality]) -> tuple[str, str]:
+    """ヒーローの答え（HTML）と、description・FAQ に使う同じ内容の文。"""
+    tiers = _tiers(listed)
+    if not tiers:
+        return "", ""
+    top_count, top_group = tiers[0]
+    top = _join_places(top_group, limit=3)
+    html = f"ポケふたがいちばん多い市区町村は<strong>{escape(top)}（{top_count}枚）</strong>です。"
+    text = f"ポケふたがいちばん多い市区町村は{top}（{top_count}枚）です。"
+    rest = []
+    for count, group in tiers[1:3]:
+        each = "各" if len(group) > 1 else ""
+        rest.append(f"{group[0].national_rank}位は{_join_places(group)}（{each}{count}枚）")
+    if rest:
+        tail = "、".join(rest) + "と続きます。"
+        html += escape(tail)
+        text += tail
+    return html, text
+
+
+def _as_of_month(today: str) -> str:
+    """「2026年12月20日」→「2026年12月」。形が違うときは空（タイトルに付けない）。"""
+    match = re.match(r"(\d{4})年(\d{1,2})月", today)
+    return f"{match.group(1)}年{match.group(2)}月" if match else ""
+
+
+def _trip_section(trips: list[tuple[str, str, int, str]] | None) -> str:
+    """ルート案内（/trip/）。ランキングを見たあと「まとめて回るなら」と進めるようにする。"""
     if not trips:
         return ""
     chips = "".join(
@@ -825,19 +958,42 @@ def _trip_announce(trips: list[tuple[str, str, int, str]] | None) -> str:
         f'{f"<small>{escape(time)}</small>" if time else ""}</a>'
         for name, path, count, time in trips
     )
-    # ヒーローカードと同じ作り（グラデーションの面・キッカー・大きい見出し・ボタン）にして、
-    # ランキング表の手前で「回り方はこちら」と目に入るようにする
     return (
-        '<section class="trip-hero" aria-labelledby="trip-announce-heading">'
-        '<p class="hero-kicker">NEW ルート案内</p>'
-        '<h2 id="trip-announce-heading">ポケふた旅をはじめました</h2>'
-        '<p class="trip-hero-lead">ポケふたが近くに集まっているエリアを、回る順番・かかる時間の目安・'
-        'Googleマップで開ける順路つきでまとめました。旅行やおでかけの計画にどうぞ。</p>'
+        '<section class="trip-band" aria-labelledby="trip-announce-heading">'
+        '<div class="section-heading-row">'
+        '<h2 id="trip-announce-heading">まとめて回るならポケふた旅</h2>'
+        "<p>ポケふたが近くに集まっているエリアを、回る順番・時間の目安・Googleマップの順路つきで案内しています。</p>"
+        "</div>"
         f'<div class="related-links">{chips}</div>'
-        '<div class="hero-actions"><a class="button primary" href="/trip/" '
-        'data-track="municipality_trip_click" data-surface="trip_announce" data-destination="trip_index">'
-        'ポケふた旅を見る</a></div></section>'
+        '<a class="inline-link" href="/trip/" data-track="municipality_trip_click" data-surface="trip_announce" '
+        'data-destination="trip_index">ポケふた旅の一覧を見る</a></section>'
     )
+
+
+def _faq_section(
+    listed: list[Municipality], answer: str, coverage: dict[str, PrefectureCoverage] | None,
+) -> str:
+    """検索でよく聞かれる問いに1文で答える。中身はランキングと同じデータから作る。"""
+    items: list[tuple[str, str]] = []
+    if answer:
+        items.append(("ポケふたがいちばん多い市区町村はどこ？", answer))
+    solo = [m for m in listed if m.covers_prefecture]
+    if solo:
+        names = "、".join(f"{m.prefecture}の{m.name}（{m.count}枚）" for m in solo)
+        items.append((
+            "県内のポケふたが1つの市町村に集まっているのは？",
+            f"{names}です。その県のポケふたを全部見るなら、この市町村だけ回れば足ります。",
+        ))
+    complete = complete_prefectures(coverage) if coverage else []
+    if complete:
+        items.append((
+            "県内のすべての市町村にポケふたがある県は？",
+            f"{'・'.join(complete)}です（{len(complete)}県）。",
+        ))
+    if not items:
+        return ""
+    body = "".join(f"<h3>{escape(q)}</h3><p>{escape(a)}</p>" for q, a in items)
+    return f'<section class="faq" aria-labelledby="faq-heading"><h2 id="faq-heading">よくある質問</h2>{body}</section>'
 
 
 def build_ranking_page(
@@ -852,52 +1008,35 @@ def build_ranking_page(
     listed = [m for m in municipalities if m.count >= RANKING_MIN_MANHOLES]
     singles = sum(1 for m in municipalities if m.count < RANKING_MIN_MANHOLES)
     canonical = f"{BASE_URL}/municipalities/"
-    top = listed[0] if listed else None
-    title = "ポケふたが多い市区町村ランキング"
+    month = _as_of_month(today)
+    heading = "ポケふたが多い市区町村ランキング"
+    title = f"{heading}【{month}】" if month else heading
+    answer_html, answer_text = _ranking_answer(listed)
     description = (
-        f"全国{total_manholes}枚のポケふたを市区町村別に集計。"
-        + (f"最多は{top.prefecture}{top.name}の{top.count}枚。" if top else "")
-        + f"{RANKING_MIN_MANHOLES}枚以上ある{len(listed)}自治体を多い順に、設置場所の一覧・地図へのリンクつきで紹介します。"
+        answer_text
+        + f"全国{total_manholes}枚・{len(municipalities)}市区町村のうち、"
+        f"{RANKING_MIN_MANHOLES}枚以上ある{len(listed)}自治体を枚数順に、設置場所と回る時間の目安つきで紹介します。"
     )
-
-    rows = []
-    for m in listed:
-        if m.path:
-            target = m.path
-            note = ""
-            track_destination = m.slug or ""
-        else:
-            target = f"/prefectures/{quote(m.prefecture_slug)}/"
-            note = (
-                f"{_short_prefecture_name(m.prefecture)}のポケふたはすべて{m.name}にあります"
-                if m.covers_prefecture else f"{m.prefecture}のページで見る"
-            )
-            track_destination = m.prefecture_slug
-        note_html = f"<small>{escape(note)}</small>" if note else ""
-        # 全部を1日で回った人の中央値（「平均的な人」）。外れ値に引っ張られる平均は使わない
-        # 一部の地点の時間（measured_label、宇治の川沿いなど）は「全部」の時間ではないので出さない
-        entry = find_entry(m.records, durations or {})
-        if entry and entry.get("median_minutes") is not None and not entry.get("measured_label"):
-            note_html += (
-                f'<small class="ranking-time">全部のポケふたを見るのにかかった時間は、'
-                f'平均的な人で約{escape(format_minutes(entry["median_minutes"]))}です</small>'
-            )
-        rows.append(
-            "<tr>"
-            f'<td class="num">{m.national_rank}位</td>'
-            f'<td><a href="{_escape_attr(target)}" data-track="municipality_ranking_row_click" '
-            f'data-surface="ranking_table" data-destination="{_escape_attr(track_destination)}">'
-            f'{escape(m.name)}</a>{stop_thumbs_html(shortest_route(m.records), m.count, image_dir)}'
-            f'{note_html}</td>'
-            f"<td>{escape(m.prefecture)}</td>"
-            f'<td class="num">{m.count}枚</td>'
-            "</tr>"
-        )
-    lead = (
-        f"全国{total_manholes}枚のポケふたは{len(municipalities)}の市区町村に設置されています。"
-        f"{RANKING_MIN_MANHOLES}枚以上ある{len(listed)}自治体を多い順に並べました。"
-        f"ほかの{singles}自治体には1枚ずつあります。"
+    any_time = any(_typical_minutes(m, durations) is not None for m in listed)
+    time_note = (
+        '<p class="route-note">「全部回る目安」は、その市区町村のポケふたを1日で全部訪れた'
+        "写真館の利用者の所要時間の中央値です。</p>"
+        if any_time else ""
     )
+    item_list = {
+        "@type": "ItemList",
+        "name": heading,
+        "numberOfItems": len(listed),
+        "itemListOrder": "https://schema.org/ItemListOrderDescending",
+        "itemListElement": [
+            {
+                "@type": "ListItem", "position": i,
+                "name": f"{m.prefecture}{m.name}（{m.count}枚）",
+                "url": BASE_URL + _ranking_target(m)[0],
+            }
+            for i, m in enumerate(listed, 1)
+        ],
+    }
     json_ld = {
         "@context": "https://schema.org",
         "@type": "CollectionPage",
@@ -905,6 +1044,7 @@ def build_ranking_page(
         "description": description,
         "url": canonical,
         "isPartOf": {"@type": "WebSite", "name": "ポケふた図鑑", "url": BASE_URL},
+        "mainEntity": item_list,
         "breadcrumb": {
             "@type": "BreadcrumbList",
             "itemListElement": [
@@ -914,31 +1054,53 @@ def build_ranking_page(
             ],
         },
     }
-    return _head(title, description, canonical, json_ld, with_map=False, site_suffix=True) + f"""<body>
+    kicker = f"{month}時点・市区町村別" if month else "市区町村別 ポケふたガイド"
+    trip_button = (
+        '<a class="button tertiary" href="/trip/" data-track="municipality_trip_click" '
+        'data-surface="hero" data-destination="trip_index">まとめて回れるエリア</a>'
+        if trips else ""
+    )
+    return _head(
+        title, description, canonical, json_ld, with_map=False, site_suffix=True, extra_css=RANKING_CSS,
+    ) + f"""<body>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
       <a href="/summary/">全国一覧</a><span>›</span>
       <span>市区町村ランキング</span>
     </nav>
-    <header class="hero">
+    <header class="hero rank-hero">
       <div class="hero-main">
-        <p class="hero-kicker">市区町村別 ポケふたガイド</p>
-        <h1>ポケふたが多い市区町村ランキング</h1>
-        <p>{escape(lead)}</p>
+        <p class="hero-kicker">{escape(kicker)}</p>
+        <h1>ポケふたが多い<wbr>市区町村ランキング</h1>
+        <p class="rank-answer">{answer_html}</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#ranking-heading" data-track="municipality_ranking_jump"
+            data-surface="hero" data-destination="ranking">ランキングを見る</a>
+          {trip_button}
+        </div>
       </div>
-      {_ranking_picks(listed, image_dir)}
+      <dl class="rank-stats" aria-label="全国の集計">
+        <div><dt>全国のポケふた</dt><dd>{total_manholes}<small>枚</small></dd></div>
+        <div><dt>ポケふたがある市区町村</dt><dd>{len(municipalities)}</dd></div>
+        <div><dt>{RANKING_MIN_MANHOLES}枚以上ある市区町村</dt><dd>{len(listed)}</dd></div>
+        <div><dt>1枚だけの市区町村</dt><dd>{singles}</dd></div>
+      </dl>
     </header>
 
-    {_trip_announce(trips)}
-
     <section aria-labelledby="ranking-heading">
-      <h2 id="ranking-heading">{RANKING_MIN_MANHOLES}枚以上ある市区町村</h2>
-      <table class="ranking-table">
-        <thead><tr><th>順位</th><th>市区町村</th><th>都道府県</th><th>枚数</th></tr></thead>
-        <tbody>{"".join(rows)}</tbody>
-      </table>
+      <div class="section-heading-row">
+        <h2 id="ranking-heading">{RANKING_MIN_MANHOLES}枚以上ある{len(listed)}市区町村</h2>
+        <p>枚数が同じ自治体は同じ順位です。カードから設置場所の一覧・地図・回る順番を見られます。</p>
+      </div>
+      {_ranking_sections(listed, durations, image_dir)}
+      <p class="rank-singles">ほかの{singles}市区町村には1枚ずつあります。都道府県のページから探せます。</p>
+      {time_note}
     </section>
+
+    {_trip_section(trips)}
+
+    {_faq_section(listed, answer_text, coverage)}
 
     {_coverage_sections(coverage)}
 
