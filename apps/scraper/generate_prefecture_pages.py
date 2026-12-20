@@ -615,6 +615,9 @@ def _affiliate_card_html(prefecture: str, slug: str, records: list[dict]) -> str
     )
 
 
+_LAZY = 'loading="lazy" '
+
+
 def _hero_photos(records: list[dict]) -> str:
     """ヒーローに出す蓋の写真（一覧タイルと同じ切り抜き）。最初の画面で、この県の蓋が見えるように。
     自治体が偏らないよう、まず自治体ごとに1枚ずつ、足りなければ残りから一覧と同じ順で埋める。"""
@@ -641,7 +644,8 @@ def _hero_photos(records: list[dict]) -> str:
         f'data-position="{position}" data-destination="{escape_attr(mid)}" '
         f'data-content-id="{escape_attr(mid)}" data-surface="hero_photos">'
         f'<img {responsive_attrs(url, "(min-width: 960px) 140px, 70px")} alt="{escape_attr(name)}のポケふた" '
-        f'decoding="async" width="360" height="360"></a>'
+        # 3枚目からは PC で隠す（PAGE_CSS）。遅延読み込みにして、隠れている PC では取りにいかない
+        f'{_LAZY if position > 2 else ""}decoding="async" width="360" height="360"></a>'
         for position, (_, mid, name, url) in enumerate(picked, start=1)
     )
     return f'<div class="hero-photos" data-count="{len(picked)}">{links}</div>'
@@ -1911,8 +1915,11 @@ def _municipality_link_item(name: str, count: int, path: str | None) -> str:
 
 
 def _municipality_guide(
-    prefecture: str, records: list[dict], municipality_paths: dict[str, str] | None = None
+    prefecture: str, records: list[dict], municipality_paths: dict[str, str] | None = None,
+    coverage_text: str = "",
 ) -> str:
+    """coverage_text: 何市町村にあるか（_coverage_text）。あれば「ポケふたがある市町村（5/25）」の段を別に立てず、
+    この欄の説明に1文で入れる（ヒーローにも「設置市町村 5/25」があり、段が2つ続いていた。2026-12-20）。"""
     config = _seo_config(prefecture, records)
     municipalities = _municipality_counts(records)
     if not config or not municipalities:
@@ -1931,7 +1938,7 @@ def _municipality_guide(
     return (
         '<section class="municipality-guide" aria-labelledby="municipality-heading">'
         f'<h2 id="municipality-heading">{escape(search_name)}のポケふたはどこ？市町村別の設置枚数</h2>'
-        f'<p>{escape(lead)}各地点の住所と行き方は、下の地図と一覧から確認できます。</p>'
+        f'<p>{escape(lead)}{escape(coverage_text)}各地点の住所と行き方は、下の地図と一覧から確認できます。</p>'
         # 「場所一覧を見る」「地図を見る」のジャンプは置かない。地図はこの欄のすぐ下で、
         # ヒーローにも「地図で探す」があり、ボタンの段が場所を取るだけだった
         f'<ul>{items}</ul></section>'
@@ -2048,6 +2055,19 @@ def _coverage_sentence(coverage: PrefectureCoverage, complete: list[str]) -> str
         only = next(iter(coverage.counts))
         return f"{area}{coverage.total}市町村のうち、ポケふたがあるのは{only}だけです。"
     return f"{area}{coverage.total}市町村のうち{coverage.covered}市町村にあります。"
+
+
+def _coverage_text(prefecture: str, coverage: PrefectureCoverage | None, pending: list[str] | None) -> str:
+    """「市町村別の設置枚数」の説明に足す1文。全市町村にある県・1市町村だけの県は _coverage_html の段のまま（空を返す）。"""
+    if not coverage or coverage.covered <= 1 or coverage.is_complete:
+        return ""
+    text = (
+        f"{_area_word(prefecture)}{coverage.total}市町村のうち{coverage.covered}市町村（{coverage.percent}%）にあり、"
+        f"ポケふたがある市町村の数は全国{coverage.covered_rank}位です。"
+    )
+    if pending:
+        text += f"ほかに{'・'.join(pending)}の{len(pending)}か所で設置が発表されていて、写真が届きしだい図鑑に載せます。"
+    return text
 
 
 def _coverage_html(
@@ -2359,6 +2379,12 @@ PAGE_CSS = """    :root { color-scheme: light; }
     /* 県ページのヒーローは詰める。集計は3枚のカードでなく1行、右上の飾りの輪も出さない
        （スマホで高さ600pxあり、地図が1画面目に入っていなかった） */
     .prefecture-hero::after { display: none; }
+    /* PC は写真を横に2枚だけ。2×2 だと写真の列が左の文章より背が高く、文章の下が大きく空いていた（2026-12-20）。
+       スマホは見出しの下に4枚を横一列のまま */
+    @media (min-width: 701px) {
+      .prefecture-hero .hero-photos > a:nth-child(n+3) { display: none; }
+      .prefecture-hero .hero-photos[data-count="3"] > a:first-child { grid-column: auto; width: auto; justify-self: stretch; }
+    }
     .prefecture-hero .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 12px; }
     .prefecture-hero .stats .stat {
       display: flex; align-items: baseline; gap: 6px; padding: 0; background: none;
@@ -2982,15 +3008,14 @@ def build_page(
     related_html = _related_prefectures(prefecture, empty_prefectures)
     design_html = _design_manhole_section(prefecture, slug, design_posts)
     duration_html = _visit_duration_html(prefecture, records, durations)
-    municipality_guide_html = (
-        duration_html
-        + _trip_links_html(prefecture, trips, duration_html)
-        + (
-            _visit_guide_html(records, visit_guide)
-            or _municipality_guide(prefecture, records, municipality_paths)
-        )
-    )
+    visit_guide_html = _visit_guide_html(records, visit_guide)
+    coverage_text = "" if visit_guide_html else _coverage_text(prefecture, coverage, pending)
+    guide_html = visit_guide_html or _municipality_guide(prefecture, records, municipality_paths, coverage_text)
+    municipality_guide_html = duration_html + _trip_links_html(prefecture, trips, duration_html) + guide_html
     coverage_html = _coverage_html(prefecture, count, coverage, complete or [], municipality_paths, pending)
+    # 市町村の数は「市町村別の設置枚数」の説明に入れたので、同じ内容の段を重ねない
+    if coverage_text and guide_html:
+        coverage_html = ""
     # 1市町村だけの県で「市町村別の設置枚数」が既に出ているなら、同じことを2回言わない
     # （「県内43市町村のうち指宿市だけ」はヒーローの導入に入っている）
     if coverage and coverage.covered == 1 and not coverage.is_complete and municipality_guide_html:

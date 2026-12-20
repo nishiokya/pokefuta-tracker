@@ -63,6 +63,35 @@ class GeneratePrefecturePagesTest(unittest.TestCase):
             self.assertIn("現在未設置", yamanashi)
             self.assertIn("canonical", yamanashi)
 
+    def _akita(self) -> str:
+        coverage = MODULE.prefecture_coverage(self.records)
+        records = [r for r in self.records if r.get("prefecture") == "秋田県"]
+        return MODULE.build_page(
+            "秋田県", "akita", records, MODULE.build_rankings(self.records)["秋田県"],
+            self.pokemon_slugs, self.trivia.get("秋田県"), photos=self.photos,
+            coverage=coverage["秋田県"], complete=MODULE.complete_prefectures(coverage),
+        )
+
+    def test_coverage_is_one_sentence_in_the_municipality_guide(self) -> None:
+        """「ポケふたがある市町村（5/25）」の段は、すぐ上の「市町村別の設置枚数」とヒーローの「設置市町村」と
+        同じことを言っていたので、全国順位だけ市町村別の欄の説明に1文で入れる。"""
+        html = self._akita()
+        self.assertNotIn('aria-labelledby="coverage-heading"', html)
+        guide = html[html.index('aria-labelledby="municipality-heading"'):]
+        guide = guide[:guide.index("</section>")]
+        self.assertIn("市町村のうち", guide)
+        self.assertIn("ポケふたがある市町村の数は全国", guide)
+
+    def test_pc_hero_shows_two_photos_and_lazy_loads_the_rest(self) -> None:
+        html = self._akita()
+        photos = html[html.index('<div class="hero-photos"'):]
+        photos = photos[:photos.index("</div>")]
+        imgs = photos.split("<img ")[1:]
+        self.assertGreaterEqual(len(imgs), 3)
+        self.assertTrue(all('loading="lazy"' not in img for img in imgs[:2]))
+        self.assertTrue(all('loading="lazy"' in img for img in imgs[2:]))
+        self.assertIn(".prefecture-hero .hero-photos > a:nth-child(n+3) { display: none; }", html)
+
     def test_fukui_page_has_required_sections_and_links(self) -> None:
         records = [r for r in self.records if r.get("prefecture") == "福井県"]
         html = MODULE.build_page(
