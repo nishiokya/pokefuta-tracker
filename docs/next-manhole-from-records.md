@@ -30,13 +30,17 @@
 
 ### 1. データ
 
-- 新しいスクリプト `apps/tools/build_next_manholes.py`。`build_visit_durations.py` の読み込み（`read_copy`・`_time`・`FALLBACK_SECONDS`）を使い回す
-- 出力は `dataset/next_manholes.json`。**手で回して PR にする**（所要時間と同じ。毎日は回さない）
+- 新しいファイルは作らない（`dataset/` の JSON はすでに27個ある）。所要時間と同じ `dataset/visit_durations.json` に `next` を足し、`apps/tools/build_visit_durations.py` が両方を書く
+  - 同じバックアップ・同じ除外（写真のある visit だけ、撮影時刻が投稿時刻と2分未満のものは除く）・同じ公開ルールなので、1回回せば集計日もそろう
+  - **手で回して PR にする**（所要時間と同じ。毎日は回さない）
+  - ファイル名は変えない（参照が約30か所ある）。かわりにスクリプトが `_comment` も書き、`entries` と `next` の中身・作り方・公開ルールを説明する（今の `visit_durations.json` には説明が無い。手で書くと次の更新で消えるのでスクリプトが書く）
   ```json
   {
+    "_comment": "apps/tools/build_visit_durations.py が DB バックアップから作る集計。手で編集しない。entries: …。next: …",
     "measured_on": "2026-12-20",
     "min_public_people": 3,
-    "entries": {
+    "entries": [ "…今のまま（組ごとの所要時間）…" ],
+    "next": {
       "123": [
         {"id": "124", "median_minutes": 18},
         {"id": "130"}
@@ -44,6 +48,7 @@
     }
   }
   ```
+  - 今の読み手（旅・県・市・トップ・蓋の詳細）は `entries` だけを読むので、`next` を足しても変わらない
   - キーはこの蓋の id、値は次に行った蓋を多い順に並べたもの（最大5件）
   - `median_minutes` は、この蓋→次の蓋の移動にかかった時間の中央値。3人以上いるときだけ書く
 - ルールは所要時間と同じ（2026-10-11 のユーザー決定、プライバシーポリシー「3. 公開される情報」）
