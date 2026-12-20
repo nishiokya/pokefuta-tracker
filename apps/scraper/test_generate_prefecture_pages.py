@@ -2042,6 +2042,41 @@ class DesignManholeSectionTest(unittest.TestCase):
         self.assertEqual(MODULE.DESIGN_SHOWCASE_LIMIT, html.count('class="photo-card"'))
         self.assertIn(f"{MODULE.DESIGN_SHOWCASE_LIMIT + 3}枚のうち新しい{MODULE.DESIGN_SHOWCASE_LIMIT}枚", html)
 
+    GROUPS = {
+        "gundam": {"slug": "gundam", "label": "ガンダム"},
+        "baseball": {"slug": "baseball", "label": "野球"},
+        "carp": {"slug": "carp", "label": "カープ", "parent": "baseball"},
+    }
+
+    def test_posts_carry_tags_and_section_links_tags_to_studio_tag_pages(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "design.ndjson"
+            path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in self.ROWS), encoding="utf-8")
+            posts = MODULE.load_design_posts(path, {"a": ["gundam"], "b": ["carp", "baseball", "unknown"]})["愛知県"]
+        self.assertEqual({"b": ["carp", "baseball", "unknown"], "a": ["gundam"]},
+                         {post["id"]: post["tags"] for post in posts})
+        html = MODULE._design_manhole_section("愛知県", "aichi", posts, self.GROUPS)
+        # 県内のタグ一覧（多い順・台帳に無いタグは出さない）
+        row = html[html.index('class="design-tag-row"'):html.index("</nav>")]
+        self.assertIn('href="https://pokefuta.com/design-manholes/tags/gundam?from=data&amp;pref=aichi"', row)
+        self.assertIn("ガンダム<small>1</small>", row)
+        self.assertIn("野球<small>1</small>", row)
+        self.assertNotIn("unknown", html)
+        # カードでは子のタグ（カープ）があれば親（野球）を省く
+        self.assertIn('class="design-card-tag" href="https://pokefuta.com/design-manholes/tags/carp?', html)
+        self.assertNotIn('class="design-card-tag" href="https://pokefuta.com/design-manholes/tags/baseball?', html)
+        # タグが無ければ一覧もチップも出さない
+        plain = MODULE._design_manhole_section("愛知県", "aichi", self.posts["愛知県"], self.GROUPS)
+        self.assertNotIn("design-tag-row", plain)
+        self.assertNotIn('class="design-card-tag"', plain)
+
+    def test_design_tags_match_the_studio_tag_api(self) -> None:
+        tags_by_post, groups = MODULE.load_design_tags(MODULE.DEFAULT_DESIGN_MANHOLES)
+        self.assertIn("gundam", groups)
+        # 設置場所に紐付いた（canonical_ref gundam:*）だけの投稿にもガンダムのタグが付く
+        self.assertIn("gundam", tags_by_post.get("90e3e7de-6d50-42d6-8741-df6e7a7dc999", []))
+
     def test_page_shows_the_section_with_and_without_pokefuta(self) -> None:
         records = MODULE.load_records(MODULE.DEFAULT_MANHOLES)
         slugs = MODULE.load_pokemon_slugs(MODULE.DEFAULT_POKEMON)
