@@ -1,4 +1,4 @@
-"""マンホール詳細の「ぬいぐるみと一緒に撮った写真」の段と、蓋のポケモンのぬいぐるみの広告（楽天ブックス）。"""
+"""マンホール詳細の「ぬいぐるみと一緒に撮った写真」の段。ぬいぐるみの広告（楽天ブックス）は出さない。"""
 
 import importlib.util
 import json
@@ -27,13 +27,12 @@ def _manhole(pokemons=("ピカチュウ",)) -> dict:
             "lat": 35.45, "lng": 139.63, "pokemons": list(pokemons), "titles": [], "tags": []}
 
 
-def _html(photos, pokemons=("ピカチュウ",), links=None) -> str:
+def _html(photos, pokemons=("ピカチュウ",)) -> str:
     return pages.generate_html(
         manhole=_manhole(pokemons), photo=None, pokemon_meta={}, nearby=[], same_pref=[], pref_total=0,
         same_pokemon=[], id_to_image_url={},
         ja_to_slug={"ピカチュウ": "pikachu", "イーブイ": "eevee", "ヤドン": "slowpoke"},
         plush_photos=photos,
-        plush_links={"pikachu": "ポケモン ピカチュウ ぬいぐるみ", "eevee": "ポケモン イーブイ ぬいぐるみ"} if links is None else links,
     )
 
 
@@ -48,26 +47,18 @@ class PlushSectionTests(unittest.TestCase):
         self.assertNotIn("plush-photos", html)
         self.assertNotIn("広告・楽天ブックス", html)
 
-    def test_section_order_photos_ad_note(self):
-        html = _html([_photo("p1")])
+    def test_section_has_photos_and_no_plush_ad(self):
+        html = _html([_photo("p1")], pokemons=("ヤドン", "イーブイ", "ピカチュウ"))
         sec = _section(html)
         self.assertIn("ぬいぐるみと一緒に撮った写真", sec)
         self.assertIn("https://pokefuta.com/api/photo/p1?size=small", sec)
-        self.assertLess(sec.index("plush-photo-list"), sec.index('<aside class="rakuten-affiliate rakuten-affiliate--plush"'))
-        self.assertLess(sec.index('<aside class="rakuten-affiliate rakuten-affiliate--plush"'), sec.index("plush-photo-note"))
-        self.assertIn("ピカチュウと一緒にポケふためぐりに", sec)
-        self.assertIn('data-track="pokemon_affiliate_click" data-surface="manhole" data-destination="rakuten_books"', sec)
+        self.assertLess(sec.index("plush-photo-list"), sec.index("plush-photo-note"))
         self.assertIn("href='/gallery/plush/'", sec)
-        # 「みんなの写真」の後ろ（このテストの蓋は写真が無いので段の位置はテンプレートで見る）
+        self.assertNotIn("rakuten-affiliate", sec)
+        for ad in ("広告・楽天ブックス", "のぬいぐるみを探す", 'data-destination="rakuten_books"'):
+            self.assertNotIn(ad, html)
         for leak in ("投稿者A", "pub-1"):
             self.assertNotIn(leak, html)
-
-    def test_ad_only_for_listed_pokemon_and_at_most_two(self):
-        sec = _section(_html([_photo("p1")], pokemons=("ヤドン", "イーブイ", "ピカチュウ")))
-        self.assertNotIn("ヤドンのぬいぐるみ", sec)  # 広告の一覧に無い
-        self.assertIn("イーブイと一緒にポケふためぐりに", sec)
-        self.assertEqual(sec.count("のぬいぐるみを探す"), 2)
-        self.assertNotIn("rakuten-affiliate", _section(_html([_photo("p1")], links={})))
 
     def test_caps_at_limit(self):
         photos = [_photo(f"p{i}") for i in range(pages.PLUSH_PHOTO_LIMIT + 2)]

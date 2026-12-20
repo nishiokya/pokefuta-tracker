@@ -26,7 +26,6 @@ from manhole_records import geo_label  # noqa: E402
 from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
 from generate_pokemon_pages import _FORM_PREFIX, _normalize_katakana  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as load_pokemon_metadata_with_forms  # noqa: E402
-from generate_pokemon_pages import load_plush_links  # noqa: E402
 from generate_gallery_pages import PHOTO_MEDIA_CSS, format_date_jst, plush_media  # noqa: E402
 from manhole_page_css import PAGE_CSS  # noqa: E402
 import rakuten_affiliate as rakuten  # noqa: E402
@@ -802,7 +801,6 @@ def _reviews_section_html(
 
 TAGGED_PHOTOS_JSON = Path("docs/api/tagged-photos.json")
 PLUSH_PHOTO_LIMIT = 6  # マンホール詳細に出す「ぬいぐるみと一緒に撮った写真」の最大枚数。超えたら /gallery/plush/ へ
-PLUSH_ADS_MAX = 2  # 蓋に描かれたポケモンのぬいぐるみの広告ボタンの最大数
 
 
 def load_manhole_plush_photos(path: Path = TAGGED_PHOTOS_JSON) -> dict[str, list[dict]]:
@@ -841,34 +839,8 @@ def load_manhole_plush_photos(path: Path = TAGGED_PHOTOS_JSON) -> dict[str, list
     return by_manhole
 
 
-def plush_ad_html(names: list[str], plush_links: dict[str, str], ja_to_slug: dict[str, str]) -> str:
-    """蓋に描かれたポケモンのうち、dataset/pokemon_plush_links.json に載っているもののぬいぐるみ（広告・楽天ブックス）。
-    クリックはページの data-track の一括の計測で拾う。"""
-    picks = []
-    for name in names:
-        slug = ja_to_slug.get(name, "")
-        query = plush_links.get(slug, "")
-        if query and all(slug != s for s, _, _ in picks):
-            picks.append((slug, name, query))
-    picks = picks[:PLUSH_ADS_MAX]
-    if not picks:
-        return ""
-    buttons = "".join(
-        f'<a href="{escape(rakuten.link(rakuten.books_search_url(query)), {chr(34): "&quot;"})}" target="_blank"'
-        f' rel="nofollow sponsored noopener" data-track="pokemon_affiliate_click" data-surface="manhole"'
-        f' data-destination="rakuten_books">{escape(name)}のぬいぐるみを探す</a>'
-        for _, name, query in picks
-    )
-    return (
-        '<aside class="rakuten-affiliate rakuten-affiliate--plush" aria-label="広告">'
-        "<small>広告・楽天ブックス</small>"
-        f"<p>{escape(picks[0][1])}と一緒にポケふためぐりに</p>"
-        f'<div class="rakuten-affiliate-links">{buttons}</div></aside>'
-    )
-
-
-def plush_section_html(manhole_id: str, photos: list[dict], ad_html: str, alt_place: str) -> str:
-    """「ぬいぐるみと一緒に撮った写真」の段。写真が無ければ空。並びは写真 → 広告 → 注記（ポケモンのページと同じ）。"""
+def plush_section_html(manhole_id: str, photos: list[dict], alt_place: str) -> str:
+    """「ぬいぐるみと一緒に撮った写真」の段。写真が無ければ空。ぬいぐるみの広告は置かない（ポケモンのページだけ）。"""
     if not photos:
         return ""
     cards = ""
@@ -883,7 +855,6 @@ def plush_section_html(manhole_id: str, photos: list[dict], ad_html: str, alt_pl
         "<section class='section-card plush-photos'>"
         "<h2>ぬいぐるみと一緒に撮った写真</h2>"
         f"<ul class='plush-photo-list'>{cards}</ul>"
-        f"{ad_html}"
         "<p class='plush-photo-note'>ぬいぐるみの写真は AI が見つけています。まちがいもあります。</p>"
         f"<a class='gallery-more' href='/gallery/plush/' onclick=\"trackEvent('click_manhole_plush_more', {onclick})\">"
         "ぬいぐるみ特集をもっと見る →</a>"
@@ -899,7 +870,6 @@ PLUSH_SECTION_CSS = PHOTO_MEDIA_CSS + """
     .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
       border-radius: 12px; background: #efe4cc; }
     .plush-photo-card time { display: block; margin-top: 4px; font-size: 12px; color: #666; }
-    .plush-photos .rakuten-affiliate { margin: 14px 0 0; }
     .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
 """
 
@@ -923,7 +893,6 @@ def generate_html(
     trip: dict | None = None,
     reviews: list[dict] | None = None,
     plush_photos: list[dict] | None = None,
-    plush_links: dict[str, str] | None = None,
     next_stops: list[tuple[dict, float | None, int | None]] | None = None,
     next_measured_on: str = "",
 ) -> str:
@@ -932,8 +901,7 @@ def generate_html(
     next_stops: この蓋を撮った人が同じ日に次に撮りに行った蓋（RelatedIndex.related の "next"）。
     (蓋, 直線距離 km, 移動時間の中央値 分)。あれば「次に寄れるポケふた」をこの並びで出し、無ければ nearby（直線距離順）を出す。
 
-    plush_photos: この蓋でぬいぐるみと一緒に撮られた写真（load_manhole_plush_photos の1蓋分）。あれば「みんなの写真」の下に段を出し、
-    蓋に描かれたポケモンのぬいぐるみの広告（plush_links＝dataset/pokemon_plush_links.json）をその段の中に入れる。
+    plush_photos: この蓋でぬいぐるみと一緒に撮られた写真（load_manhole_plush_photos の1蓋分）。あれば「みんなの写真」の下に段を出す。
 
     reviews: この蓋の訪れた人のひとこと（manhole_reviews.load_reviews の1蓋分、新しい順）。
     None は口コミのデータが無い実行（ファイル無し）で、そのときは代表写真のひとことを今までどおりヒーローに出す。
@@ -1200,7 +1168,6 @@ def generate_html(
 
     plush_html = plush_section_html(
         manhole_id, plush_photos or [],
-        plush_ad_html(pokemons, plush_links or {}, ja_to_slug or {}) if plush_photos else "",
         f"{prefecture}{city}" or h1,
     )
 
@@ -2027,7 +1994,6 @@ def generate_all_pages(
     trips: dict[str, dict] | None = None,
     reviews: dict[str, list[dict]] | None = None,
     plush_photos: dict[str, list[dict]] | None = None,
-    plush_links: dict[str, str] | None = None,
     next_stops: dict | None = None,
 ) -> tuple[int, int, int]:
     """Generate HTML pages for all manholes.
@@ -2095,7 +2061,6 @@ def generate_all_pages(
             trip=(trips or {}).get(manhole_id),
             reviews=None if reviews is None else reviews.get(normalize_id(manhole_id), []),
             plush_photos=(plush_photos or {}).get(normalize_id(manhole_id), []),
-            plush_links=plush_links,
             next_stops=rel["next"],
             next_measured_on=rel["next_measured_on"],
         )
@@ -2219,7 +2184,6 @@ def main() -> int:
         trips=_load_trips(manholes),
         reviews=load_reviews(Path(args.reviews)),
         plush_photos=load_manhole_plush_photos(Path(args.tagged)),
-        plush_links=load_plush_links(),
         next_stops=load_next_stops(),
     )
 
