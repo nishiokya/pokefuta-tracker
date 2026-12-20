@@ -259,7 +259,7 @@ def _timeline_html(feature: dict) -> str:
         return ""
     return (
         '\n    <section aria-labelledby="timeline-heading">'
-        '\n      <h2 id="timeline-heading">お披露目と設置</h2>'
+        f'\n      <h2 id="timeline-heading">{escape(feature.get("timeline_heading") or "お披露目と設置")}</h2>'
         f'\n      <ol class="feature-timeline">{items}</ol>'
         '\n    </section>\n'
     )

@@ -2,6 +2,7 @@ manhole_titles.jsonは手動で更新している
 dataset/prefecture_events.json は手動更新（都道府県ページに出す開催中スタンプラリー等のリンク。end_date 過ぎは日次再生成で自動非表示）
 dataset/features/<slug>.json は手動更新（特集。1本1ファイルで /features/<slug>/ ができる。highlight_until まではトップと /summary/ にも出る。書式は apps/scraper/features.py。本文とニュース（<section id="news">）は <slug>.html に HTML でも書け、許可タグ以外があると特集ごと出ない。書き方・作業の流れは dataset/features/README.md。PR では check-features.yml が検査する）
 dataset/pokemon_plush_links.json は手動更新（ポケモンのページ（日本語）に「ぬいぐるみを楽天ブックスで探す」（広告・楽天アフィリエイト）を出すポケモンと検索語。GA4 でアクセスの多いポケモンのページを選び、楽天ブックスにそのポケモンのぬいぐるみがあることを確かめてから足す。2026-11-28 に上位20匹で始めた。様子を見て、商品の一覧を出す（楽天の商品検索 API）かを決める）
+dataset/pokemon_park.tsv は手動更新（ポケモン公園。開園したら1行足し、manhole_id に園内のポケふたの番号を書く（公園との対応は距離で推さない）。status が open で manhole_id がある公園は、マンホール詳細ページに「ポケモン公園の中」の札と欄が出る。同じ蓋を特集 dataset/features/pokemon-parks.json の manholes にも足す（test_pokemon_parks が両方の食い違いを検査）。出典 official_url はポケモン公式か自治体のページ。2026-12-20 時点で6県13か所）
 dataset/pokemon_representatives.json は手動更新（ポケモンごとの代表のマンホール。manhole-ai の Tools/pokemon-rep で選び、export_reps.py の出力を入れる。トップの「人気のポケモンから探す」、/pokemon/ のカード、ポケモンのページの上の1枚と og:image のように1枚だけ出す所で使い、ポケモンのページの一覧は全部出す）
 dataset/prefecture_oshi_pokemon.json は手動更新（公式の推しポケモン。/prefectures/ の「47都道府県のご当地ポケモン一覧」に出す。ポケモンローカルActs（https://local.pokemon.jp/municipality/）の県のページで確かめたものだけ、source_url と verified_at を付けて足す。2026-12-04 時点で12道県）
 dataset/trip_areas.json は手動更新（/trip/ のエリア。マンホールIDの組を登録すると、日次の Pages デプロイでページができる。地点が欠けた・設置予定のエリアは出ない）

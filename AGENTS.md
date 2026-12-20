@@ -6,6 +6,7 @@ dataset/design_manhole_overrides.json はユーザー投稿を既存図鑑へ紐
 dataset/manhole_groups.json は手動更新（デザインふた投稿に付けるタグ＝グループの台帳。`catalog` は設置場所の一覧がある作品で、紐付いた投稿（`canonical_ref`）に自動で付く。`open` は一覧が無いもので、overrides の `tags` で手で付ける。`parent` は1段だけ。Pages のデプロイで `generate_character_work_pages.py` が `api/design_manhole_tags.json` に書き出し、写真館の /design-manholes が読む。slug は写真館の URL に入るので、出したあとは変えない）
 dataset/prefecture_events.json は手動更新（都道府県ページに出す開催中スタンプラリー等のリンク。end_date 過ぎは日次再生成で自動非表示）
 dataset/pokemon_plush_links.json は手動更新（ポケモンのページ（日本語）に「ぬいぐるみを楽天ブックスで探す」（広告・楽天アフィリエイト）を出すポケモンと検索語。GA4 でアクセスの多いポケモンのページを選び、楽天ブックスにそのポケモンのぬいぐるみがあることを確かめてから足す。2026-11-28 に上位20匹で始めた。様子を見て、商品の一覧を出す（楽天の商品検索 API）かを決める）
+dataset/pokemon_park.tsv は手動更新（ポケモン公園。開園したら1行足し、manhole_id に園内のポケふたの番号を書く（公園との対応は距離で推さない）。status が open で manhole_id がある公園は、マンホール詳細ページに「ポケモン公園の中」の札と欄が出る。同じ蓋を特集 dataset/features/pokemon-parks.json の manholes にも足す（test_pokemon_parks が両方の食い違いを検査）。出典 official_url はポケモン公式か自治体のページ。2026-12-20 時点で6県13か所）
 dataset/pokemon_representatives.json は手動更新（ポケモンごとの代表のマンホール `{ポケモン名: マンホールID}`。manhole-ai の Tools/pokemon-rep で選び、export_reps.py の出力を入れる。生成物ではないので上書き・削除しない。トップの「人気のポケモンから探す」、/pokemon/ のカード、ポケモンのページの上の1枚と og:image のように1枚だけ出す所で使い、ポケモンのページの一覧は全部出す。代表が対象外・非公開なら最新公開写真へ自動フォールバックする）
 dataset/prefecture_visit_guides.json は手動更新（県ページの設置場所案内・回り方・公式出典・確認日）。参照する全IDが設置済みである場合だけ表示する。設置場所名と住所は既存データから生成し、移動時間などは公式情報を確認して記載する
 pokefuta.ndjsonはapps/scraperで更新している

@@ -725,6 +725,32 @@ PAGE_CSS = f"""    * {{
       color: #5b4392;
     }}
 
+    .hero-badge-park {{
+      background: #eaf6ee;
+      border-color: #8cc5a0;
+      color: #1f6a3a;
+    }}
+
+    .park-note {{
+      background: #f4fbf6;
+      border-color: #cfe8d7;
+    }}
+
+    .park-note p {{
+      margin: 0 0 6px;
+      font-size: 14px;
+      line-height: 1.7;
+    }}
+
+    .park-note .park-links {{
+      margin: 8px 0 0;
+      font-weight: 600;
+    }}
+
+    .park-note a {{
+      color: #1f6a3a;
+    }}
+
     .provisional-note p {{
       margin: 0 0 6px;
       font-size: 14px;

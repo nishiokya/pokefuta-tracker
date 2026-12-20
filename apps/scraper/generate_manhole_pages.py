@@ -31,6 +31,7 @@ from manhole_page_css import PAGE_CSS  # noqa: E402
 from poster_identity import avatar_html, tier_badge_html  # noqa: E402
 from manhole_reviews import display_reviews, extract_tips, load_reviews, missing_tip_prompt, REVIEW_MAX_CHARS  # noqa: E402
 from manhole_tile_image import small_image_url  # noqa: E402
+import pokemon_parks  # noqa: E402
 from photo_caption import (  # noqa: E402
     format_display_name,
     format_photo_date,
@@ -873,6 +874,43 @@ PLUSH_SECTION_CSS = PHOTO_MEDIA_CSS + """
 """
 
 
+def _park_section_html(park: dict, park_count: int, manhole_id: str) -> str:
+    """ポケモン公園の中にある蓋の欄。遊具で遊べることと、公式のお知らせ・特集へのリンク。"""
+    name = park.get("name", "")
+    host = pokemon_parks.host_place(park)
+    where = f"「{escape(name)}」（{escape(host)}）" if host and host not in name else f"「{escape(name)}」"
+    oshi = park.get("pokemon", "")
+    opened = pokemon_parks.open_date_label(park)
+    lead = f"このポケふたは{where}にあります。"
+    lead += f"{escape(oshi)}をはじめポケモンの遊具がある公園" if oshi else "ポケモンの遊具がある公園"
+    lead += f"で、{opened}に開園しました。" if opened else "です。"
+    params = _attr_json({"surface": "pokemon_park", "manhole_id": manhole_id, "park_id": park.get("id", "")})
+    links = []
+    url = park.get("official_url", "")
+    if pokemon_parks.is_official_url(url):
+        host_name = urlparse(url).hostname or ""
+        label = "ポケモン公式のお知らせ" if host_name.endswith("pokemon.jp") else (
+            "自治体のお知らせ" if host_name.endswith((".lg.jp", ".jp")) and (".pref." in host_name or ".city." in host_name)
+            else "開園のお知らせ"
+        )
+        links.append(
+            f"<a href=\"{escape(url)}\" target=\"_blank\" rel=\"noopener noreferrer\" "
+            f"onclick=\"trackEvent('click_park_official', {params})\">{label}</a>"
+        )
+    count = f"（{park_count}か所）" if park_count else ""
+    links.append(
+        f"<a href=\"{pokemon_parks.FEATURE_PATH}\" onclick=\"trackEvent('click_park_feature', {params})\">"
+        f"全国のポケモン公園とポケふた{count}</a>"
+    )
+    return (
+        "<section id='pokemon-park' class='park-note section-card'>"
+        "<h2>ポケモン公園の中にあるポケふた</h2>"
+        f"<p>{lead}ポケふたを見たあとに、子どもと遊具で遊べます。</p>"
+        f"<p class='park-links'>{' ・ '.join(links)}</p>"
+        "</section>"
+    )
+
+
 def generate_html(
     manhole: dict,
     photo: Optional[dict],
@@ -894,8 +932,13 @@ def generate_html(
     plush_photos: list[dict] | None = None,
     next_stops: list[tuple[dict, float | None, int | None]] | None = None,
     next_measured_on: str = "",
+    park: dict | None = None,
+    park_count: int = 0,
 ) -> str:
     """Generate complete HTML for a manhole detail page.
+
+    park: この蓋があるポケモン公園（pokemon_parks.parks_by_manhole の1件）。あれば札と「ポケモン公園の中にある
+    ポケふた」の欄を出す。park_count は全国の公園の数（特集へのリンクに添える）。
 
     next_stops: この蓋を撮った人が同じ日に次に撮りに行った蓋（RelatedIndex.related の "next"）。
     (蓋, 直線距離 km, 移動時間の中央値 分)。あれば「次に寄れるポケふた」をこの並びで出し、無ければ nearby（直線距離順）を出す。
@@ -1209,7 +1252,7 @@ def generate_html(
         pokemon_tags_html = f"<div class='hero-pokemon-tags'>{tags}</div>"
 
     # HERO card: badges
-    # 設置前・NEW のほかは2つまで。その蓋ならではの称号1つと「30km以内にN件」（次に寄れる欄へ）。
+    # 設置前・仮番号・ポケモン公園・NEW のほかは2つまで。その蓋ならではの称号1つと「30km以内にN件」（次に寄れる欄へ）。
     # 県・市区町村・同じポケモンの枚数は下の各欄とパンくずにあるので出さない（2026-11、札が2〜3段に折り返していた）
     title_keys: set[str] = {t["key"] for t in titles}
     badges: list[str] = []
@@ -1217,6 +1260,8 @@ def generate_html(
         badges.append("<span class='hero-badge hero-badge-pre'>🚧 設置前</span>")
     if is_provisional:
         badges.append("<a class='hero-badge hero-badge-provisional hero-badge-anchor' href='#provisional'>公式サイト未掲載・仮番号</a>")
+    if park:
+        badges.append("<a class='hero-badge hero-badge-park hero-badge-anchor' href='#pokemon-park'>🛝 ポケモン公園の中</a>")
     added_at = manhole.get("added_at", "") or ""
     try:
         added_year = datetime.date.fromisoformat(added_at[:10]).year
@@ -1312,6 +1357,8 @@ def generate_html(
             f"{_post_html}{_source_html}"
             f"</section>"
         )
+
+    park_html = _park_section_html(park, park_count, manhole_id) if park else ""
 
     # Location info
     location_html = f"""
@@ -1795,6 +1842,8 @@ def generate_html(
 
     {provisional_html}
 
+    {park_html}
+
     {location_html}
 
     <!-- adsense:manhole -->
@@ -1985,6 +2034,7 @@ def generate_all_pages(
     reviews: dict[str, list[dict]] | None = None,
     plush_photos: dict[str, list[dict]] | None = None,
     next_stops: dict | None = None,
+    parks: list[dict] | None = None,
 ) -> tuple[int, int, int]:
     """Generate HTML pages for all manholes.
 
@@ -2011,6 +2061,7 @@ def generate_all_pages(
     municipality_paths = municipality_page_paths(manholes)
 
     id_to_image_url = local_image_urls(manholes, image_dir)
+    park_index = pokemon_parks.parks_by_manhole(parks or [])
 
     for manhole in manholes:
         manhole_id = str(manhole.get("id", "")).strip()
@@ -2053,6 +2104,8 @@ def generate_all_pages(
             plush_photos=(plush_photos or {}).get(normalize_id(manhole_id), []),
             next_stops=rel["next"],
             next_measured_on=rel["next_measured_on"],
+            park=park_index.get(normalize_id(manhole_id)),
+            park_count=len(park_index),
         )
 
         page_dir = output_dir / "manholes" / manhole_id
@@ -2175,6 +2228,7 @@ def main() -> int:
         reviews=load_reviews(Path(args.reviews)),
         plush_photos=load_manhole_plush_photos(Path(args.tagged)),
         next_stops=load_next_stops(),
+        parks=pokemon_parks.load_parks(),
     )
 
     print(f"[generate_manhole_pages] total manholes: {len(manholes)}")
