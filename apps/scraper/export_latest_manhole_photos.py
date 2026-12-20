@@ -339,6 +339,8 @@ def load_featured_photo_overrides(path: Optional[str]) -> dict[str, str]:
 
     overrides: dict[str, str] = {}
     for manhole_id, photo_id in raw.items():
+        if str(manhole_id).startswith("_"):
+            continue  # _comment などの説明
         manhole_key = str(manhole_id).strip()
         photo_key = str(photo_id).strip()
         if not manhole_key.isdigit() or not photo_key:

@@ -1,1 +1,3 @@
-{}
+{
+  "_comment": "マンホール詳細の代表写真を人が固定するための上書き（キーは図鑑のマンホールID、値は写真ID）。ふだんは空で、代表は自動採点で選ぶ。import-manhole-photos.yml で export_latest_manhole_photos.py が読む。_ で始まるキーは読み飛ばす。"
+}

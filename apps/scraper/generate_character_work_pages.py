@@ -181,7 +181,8 @@ def load_events(path: Path) -> dict[str, dict]:
     return {
         slug: event
         for slug, raw in raw_events.items()
-        if (event := validate_event(str(slug), raw)) is not None
+        if not str(slug).startswith("_")  # _comment などの説明
+        and (event := validate_event(str(slug), raw)) is not None
     }
 
 

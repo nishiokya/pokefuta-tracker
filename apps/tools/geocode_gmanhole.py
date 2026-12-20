@@ -39,6 +39,9 @@ def write_ndjson(path: Path, rows: list[dict[str, Any]]) -> None:
     )
 
 
+# dataset/gmanhole_geocode_audit.json の先頭に書く説明（丸ごと書き直すので、ここで書く）
+AUDIT_COMMENT = "ガンダムマンホールの住所→緯度経度の引き当ての記録（どの候補をなぜ選んだか）。apps/tools/geocode_gmanhole.py が実行のたびに丸ごと書き直す（手で編集しない）。manhole-semantic-editor が座標を直すときに参照する。"
+
 def load_overrides(path: Path) -> dict[str, dict[str, Any]]:
     if not path.exists():
         return {}
@@ -487,7 +490,7 @@ def main() -> None:
 
     write_ndjson(Path(args.output), rows)
     Path(args.audit).write_text(
-        json.dumps({"generated_at": generated_at, "records": audits}, ensure_ascii=False, indent=2) + "\n",
+        json.dumps({"_comment": AUDIT_COMMENT, "generated_at": generated_at, "records": audits}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
     cache_path.write_text(

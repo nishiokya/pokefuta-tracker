@@ -1,4 +1,5 @@
 {
+  "_comment": "ポケふたとガンダムマンホールを一緒に巡れる場所の手動マスター。手で編集し、generate_summary_pages.py（ガンダム×ポケふたのページ）と generate_social_posts.py（X 投稿の下書き）が spots を読む。",
   "version": 1,
   "description": "ポケふたとガンダムマンホールを一緒に巡る現地体験の手動マスター",
   "spots": [
