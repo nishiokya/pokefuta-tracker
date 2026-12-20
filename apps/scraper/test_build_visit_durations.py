@@ -112,6 +112,15 @@ class BuildNextTest(unittest.TestCase):
             visits.append(_visit(f"u{n}b", f"u{n}", "2", "01:30:00"))
         self.assertNotIn("2", [s["id"] for s in self.build(visits).get("1", [])])
 
+    def test_public_records_must_be_in_the_same_order(self) -> None:
+        """非公開で A→公開で B→公開で A を撮り直した日は、公開の記録は B→A なので A→B には数えない。"""
+        visits = []
+        for n in range(3):
+            visits.append(_visit(f"u{n}a", f"u{n}", "1", "01:00:00", "f"))
+            visits.append(_visit(f"u{n}b", f"u{n}", "2", "01:30:00"))
+            visits.append(_visit(f"u{n}c", f"u{n}", "1", "02:00:00"))
+        self.assertNotIn("1", self.build(visits))
+
     def test_other_days_are_not_joined(self) -> None:
         visits = []
         for n in range(3):

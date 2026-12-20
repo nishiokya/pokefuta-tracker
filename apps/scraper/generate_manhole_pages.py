@@ -56,6 +56,8 @@ except ModuleNotFoundError as exc:
 
 # 「次に寄れるポケふた」の説明（記録の多い順か、直線距離の近い順か）。docs/next-manhole-from-records.md
 NEXT_STOPS_LEAD = "このポケふたを撮った人が、同じ日に次に撮りに行ったポケふたです。多い順に並べています"
+# 時間は撮影の間隔（移動だけでなく、寄り道や食事も入る）
+NEXT_STOPS_TIME_NOTE = "時間は次の1枚を撮るまでの間隔で、寄り道や食事の時間も入ります。"
 NEARBY_DISTANCE_LEAD = "直線距離が近い順です。"
 
 # Constants
@@ -1268,9 +1270,13 @@ def generate_html(
         else:
             extra_badges.append(f"<span class='hero-badge hero-badge-title'>{label}</span>")
     if nearby_count > 0 and "lone" not in title_keys and (nearby or trip):
-        extra_badges.append(
-            f"<a class='hero-badge hero-badge-anchor' href='#nearby'>30km以内に{nearby_count}件</a>"
-        )
+        # 「次に寄れる」が次に行った記録の順のときは、30km 以内の蓋が並ぶとは限らないのでリンクにしない
+        if next_stops and not trip:
+            extra_badges.append(f"<span class='hero-badge'>30km以内に{nearby_count}件</span>")
+        else:
+            extra_badges.append(
+                f"<a class='hero-badge hero-badge-anchor' href='#nearby'>30km以内に{nearby_count}件</a>"
+            )
     badges += extra_badges[:2]
     stats_html = f"<div class='hero-stats'>{''.join(badges)}</div>" if badges else ""
 
@@ -1567,6 +1573,8 @@ def generate_html(
         if next_stops:
             basis = "next_record"
             lead = NEXT_STOPS_LEAD + (f"（{_date_label(next_measured_on)}時点）" if next_measured_on else "") + "。"
+            if any(minutes is not None for _, _, minutes in next_stops):
+                lead += NEXT_STOPS_TIME_NOTE
             stops = list(next_stops)
         else:
             basis = "distance"
@@ -1581,7 +1589,7 @@ def generate_html(
         for position, (other, dist, travel_minutes) in enumerate(stops, start=1):
             labels = [f"{dist:.1f} km"] if dist is not None else []
             if travel_minutes is not None:
-                labels.append(f"移動 約{format_minutes(travel_minutes)}")
+                labels.append(f"次の撮影まで 約{format_minutes(travel_minutes)}")
             _nearby_params = _attr_json({
                 "surface": "manhole_related_nearby",
                 "from_manhole_id": manhole_id,
@@ -1597,6 +1605,9 @@ def generate_html(
                 onclick_params=_nearby_params,
             )
         nearby_html += "</ul></section>"
+
+    # 「次に寄れる」の欄が何で並んでいるか。view_manhole_detail に載せ、click_nearby_manhole の basis の分母にする
+    nearby_basis = "trip" if trip else ("next_record" if next_stops else ("distance" if nearby else "none"))
 
     _pokefuta_km = _nearest_pokefuta_km()
     _design_km = nearby_design[0][1] if nearby_design else None
@@ -1775,7 +1786,8 @@ def generate_html(
       prefecture: {prefecture_js},
       city: {city_js},
       pokemon_count: {len(pokemons)},
-      has_photo: {has_photo_js}
+      has_photo: {has_photo_js},
+      nearby_basis: {_js_json(nearby_basis)}
     }});
     // 楽天の枠（宿・レンタカー・ぬいぐるみ）のクリック。data-track は共通の bindClickTracking で拾う
     window.PokefutaAnalytics.bindClickTracking({{

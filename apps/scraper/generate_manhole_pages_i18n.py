@@ -92,7 +92,8 @@ TEXT: dict[str, dict[str, str]] = {
         "distance_km": "{km} km",
         "nearby_lead_next": "Where people who photographed this Poké Lid went next on the same day, most common first (as of {date}).",
         "nearby_lead_distance": "Closest first, by straight-line distance.",
-        "travel_minutes": "about {time} to get there",
+        "travel_minutes": "about {time} until the next photo",
+        "nearby_time_note": " Times are the gap until the next photo, so they include stops along the way.",
         "minutes": "{n} min",
         "hours_minutes": "{h} h {m} min",
         "hours": "{h} h",
@@ -158,7 +159,8 @@ TEXT: dict[str, dict[str, str]] = {
         "distance_km": "{km}公里",
         "nearby_lead_next": "拍下這個寶可夢人孔蓋的人，在同一天接著前往的寶可夢人孔蓋，依人數由多到少排列（{date}時點）。",
         "nearby_lead_distance": "依直線距離由近到遠排列。",
-        "travel_minutes": "移動約{time}",
+        "travel_minutes": "距離下一張照片約{time}",
+        "nearby_time_note": "時間是拍下一張照片前的間隔，也包含順道停留與用餐的時間。",
         "minutes": "{n}分鐘",
         "hours_minutes": "{h}小時{m}分鐘",
         "hours": "{h}小時",
@@ -501,6 +503,8 @@ def build_page(
         if related.get("next"):
             basis, stops = "next_record", related["next"]
             lead = page.t("nearby_lead_next", date=related.get("next_measured_on", ""))
+            if any(minutes is not None for _, _, minutes in stops):
+                lead += page.t("nearby_time_note")
         else:
             basis, stops = "distance", [(other, dist, None) for other, dist in related["nearby"]]
             lead = page.t("nearby_lead_distance")
@@ -522,6 +526,9 @@ def build_page(
             heading=f"{ja._icon('icon-detail-nearby', 'icon-lg')} {escape(page.t('nearby_heading'))}",
             lead=lead, items="".join(cards),
         )
+
+    # 「近く」の欄が何で並んでいるか（view_manhole_detail に載せ、click_nearby_manhole の basis の分母にする）
+    nearby_basis = "next_record" if related.get("next") else ("distance" if related["nearby"] else "none")
 
     # ---- pokemon
     pokemon_html = ""
@@ -696,7 +703,8 @@ def build_page(
       prefecture: {ja._js_json(prefecture)},
       city: {ja._js_json(manhole.get("city", ""))},
       pokemon_count: {len(pokemons)},
-      has_photo: {json.dumps(bool(photo_url))}
+      has_photo: {json.dumps(bool(photo_url))},
+      nearby_basis: {ja._js_json(nearby_basis)}
     }});
   </script>
 

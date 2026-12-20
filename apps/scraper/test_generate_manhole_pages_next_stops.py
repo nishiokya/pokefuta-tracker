@@ -70,8 +70,9 @@ class NearbySectionTest(unittest.TestCase):
         self.assertIn("同じ日に次に撮りに行ったポケふたです。多い順に並べています（2026年12月20日時点）。", section)
         self.assertLess(section.index("/manholes/4/"), section.index("/manholes/3/"))
         self.assertNotIn("/manholes/2/", section)  # 記録の無い近い蓋で埋めない
-        self.assertIn("移動 約50分", section)
-        self.assertIn("移動 約20分", section)
+        self.assertIn("次の撮影まで 約50分", section)
+        self.assertIn("次の撮影まで 約20分", section)
+        self.assertIn(pages.NEXT_STOPS_TIME_NOTE, section)
         self.assertIn("&quot;basis&quot;: &quot;next_record&quot;", section)
         self.assertIn("&quot;position&quot;: 1", section)
 
@@ -80,8 +81,21 @@ class NearbySectionTest(unittest.TestCase):
         self.assertIn(pages.NEARBY_DISTANCE_LEAD, section)
         self.assertNotIn("次に撮りに行った", section)
         self.assertLess(section.index("/manholes/2/"), section.index("/manholes/3/"))
-        self.assertNotIn("移動 約", section)
+        self.assertNotIn("次の撮影まで", section)
         self.assertIn("&quot;basis&quot;: &quot;distance&quot;", section)
+
+    def test_view_event_carries_the_basis(self) -> None:
+        with_records = _html(pages.RelatedIndex(MANHOLES, NEXT).related(MANHOLES[0]))
+        without = _html(pages.RelatedIndex(MANHOLES).related(MANHOLES[0]))
+        self.assertIn('nearby_basis: "next_record"', with_records)
+        self.assertIn('nearby_basis: "distance"', without)
+
+    def test_30km_badge_links_to_the_section_only_when_it_lists_by_distance(self) -> None:
+        with_records = _html(pages.RelatedIndex(MANHOLES, NEXT).related(MANHOLES[0]))
+        without = _html(pages.RelatedIndex(MANHOLES).related(MANHOLES[0]))
+        self.assertIn("<span class='hero-badge'>30km以内に2件</span>", with_records)
+        self.assertNotIn("href='#nearby'>30km以内", with_records)
+        self.assertIn("href='#nearby'>30km以内に2件</a>", without)
 
     def test_trip_area_lids_keep_the_trip_section(self) -> None:
         rel = pages.RelatedIndex(MANHOLES, NEXT).related(MANHOLES[0])

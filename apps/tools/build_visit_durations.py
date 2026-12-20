@@ -43,7 +43,7 @@ COMMENT = (
     " entries: 地点の組（自治体・都道府県・trip_areas.json のエリア）を1日で全部回った人の、1枚目から最後の1枚までの時間"
     "（p25/median/p75 分）と、よく回られる順（common_order）。回った人が多い順に並ぶ。"
     " next: 蓋の id → その蓋を撮った人が同じ日に次に撮った別の蓋を、公開の記録の人数が多い順（同数は直線距離の近い順）に最大5件。"
-    "median_minutes はその蓋からその蓋までの移動時間の中央値。蓋の詳細の「次に寄れるポケふた」が読む。"
+    "median_minutes はその蓋を撮ってから次の蓋を撮るまでの時間の中央値（移動だけでなく寄り道・食事も入る）。蓋の詳細の「次に寄れるポケふた」が読む。"
 )
 
 
@@ -164,7 +164,9 @@ def build_next(
 
     - 「次」: その人のその日の記録を、各蓋を最初に撮った時刻で並べて、すぐ次の蓋。A→B と B→A は別に数える
     - 出すかどうか: その組（A の次に B）を、A も B も公開の記録で撮った人が MIN_PUBLIC_PEOPLE 人以上
-      （並びは非公開も含めた記録で決める。間に非公開の蓋を挟んだ A→B は、本当の「次」ではないので数えない）
+      （隣り合うかは非公開も含めた全記録で決める。間に非公開の蓋を挟んだ A→B は、本当の「次」ではないので数えない。
+      さらに公開の記録だけでも A が B より先に撮られていること。非公開で A→公開で B→公開で A を撮り直した日は、
+      公開の記録は B→A なので A→B には数えない）
     - 並び: 公開の記録の人数が多い順。同数は直線距離の近い順、その次は id
     - median_minutes: 非公開の記録も含めた全員の、A を撮ってから B を撮るまでの時間の中央値。1人1回（最初の日）
     - 人数は出力しない
@@ -177,7 +179,7 @@ def build_next(
         seq = sorted(shots, key=lambda m: shots[m])
         for a, b in zip(seq, seq[1:]):
             pair = (a, b)
-            if a in public and b in public:
+            if a in public and b in public and public[a] < public[b]:
                 public_people[pair].add(user)
             gap = (shots[b] - shots[a]).total_seconds() / 60
             if user not in minutes[pair] or date < minutes[pair][user][0]:
