@@ -13,6 +13,9 @@ highlight_until までの間は /summary/ の上の方にも出す（新作の�
     published        公開日 YYYY-MM-DD。これより前は出さない。一覧は新しい順
     highlight_until  任意。この日まで /summary/ に出す
     prefecture       任意。県ページへの導線と地図の計測に使う
+    theme            任意。true にすると、県や回をまたいで蓋を集める特集（例: ポケモン公園）。
+                     ふつうの特集は1枚の蓋を1本にしか載せない（ID の書き間違いを拾うため）が、theme の特集は
+                     ほかの特集と同じ蓋を載せてよい
     kicker / lead / description  任意。見出しの上の札・導入文・meta description
     date_label       任意。published の日付に添える言葉（既定「公開」）。過去の新作をあとから特集にするときは
                      published をお披露目の日にして「お披露目」とする（このときは記事の公開日として扱わない）
@@ -25,6 +28,7 @@ highlight_until までの間は /summary/ の上の方にも出す（新作の�
                      書き方と使えるタグは dataset/features/README.md
     timeline         任意。[{"when": "2026年10月16日", "date": "2026-10-16"（任意）, "text": "お披露目式"}]
                      お披露目・設置予定などを見出しの直後に出す
+    timeline_heading 任意。timeline の見出し（既定「お披露目と設置」。ポケモン公園の特集は「開園の順番」）
     news             任意。[{"title": 記事名, "source": 媒体名, "href": "https://...", "date": "2026-10-16"（任意）}]
                      公式発表・報道。並べた順に出す（公式を先に）。<slug>.html の <section id="news"> に
                      HTML で書いてもよい（そのときは news は書かない。書き方は dataset/features/README.md）
@@ -43,7 +47,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FEATURES_DIR = ROOT / "dataset" / "features"
 FEATURES_BASE = "/features/"
-_OPTIONAL_TEXT_KEYS = ("prefecture", "kicker", "lead", "description", "date_label", "date_text")
+_OPTIONAL_TEXT_KEYS = ("prefecture", "kicker", "lead", "description", "date_label", "date_text", "timeline_heading")
 _SLUG_RE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 JST = timezone(timedelta(hours=9))
@@ -87,6 +91,7 @@ def _valid(entry: object, name: str) -> bool:
              or (isinstance(entry["highlight_until"], str) and bool(_DATE_RE.match(entry["highlight_until"]))))
         # body_html は <slug>.html を検査した結果だけが入る。JSON に直接書くと検査を素通りするので断る
         and "body_html" not in entry
+        and isinstance(entry.get("theme", False), bool)
         and isinstance(entry.get("manholes"), list)
         and all(
             isinstance(m, dict) and isinstance(m.get("id"), (str, int)) and str(m["id"]).strip()
@@ -488,7 +493,7 @@ def check_feature_groups(features: list[dict], min_listed_ratio: float = 0.5) ->
     """特集に載せた蓋とそのグループが合っているかの簡易チェック。問題を文章で返す（無ければ空）。
 
     - 特集の prefecture と蓋の県が違う
-    - 同じ蓋が1つの特集に二重に入っている／別の特集にも入っている
+    - 同じ蓋が1つの特集に二重に入っている／別の特集にも入っている（theme の特集どうし・theme とふつうの特集は除く）
     - 導入文などに市町村名を並べている特集で、載せた蓋の市町村が本文に出てこない
       （半分以上の蓋の市町村が本文にある特集だけを「市町村を並べている」とみなす。全35市町村のような特集は対象外）
     """
@@ -499,7 +504,8 @@ def check_feature_groups(features: list[dict], min_listed_ratio: float = 0.5) ->
         ids = [str(r.get("id")) for r in records]
         for mid in sorted({i for i in ids if ids.count(i) > 1}):
             problems.append(f"{slug}: 蓋 {mid} が二重に入っている")
-        for mid in dict.fromkeys(ids):
+        # theme の特集は県や回をまたいで集めるので、ほかの特集と同じ蓋が入るのが正しい
+        for mid in () if f.get("theme") else dict.fromkeys(ids):
             if mid in owner:
                 problems.append(f"{slug}: 蓋 {mid} は {owner[mid]} にも入っている")
             else:

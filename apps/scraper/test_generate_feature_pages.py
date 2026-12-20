@@ -452,6 +452,13 @@ class FeatureGroupCheckTests(unittest.TestCase):
         self.assertIn("a: 蓋 100 は長野県（特集は沖縄県）", joined)
         self.assertIn("c: 蓋 488 は b にも入っている", joined)
 
+    def test_theme_feature_may_share_manholes(self) -> None:
+        problems = FEATURES.check_feature_groups([
+            self._feature("a", [_record("487", "国頭")]),
+            self._feature("parks", [_record("487", "国頭")], theme=True, prefecture=""),
+        ])
+        self.assertEqual(problems, [])
+
     def test_kana_variants_and_county_names_match(self) -> None:
         recs = [{**_record("466", "金ヶ崎"), "prefecture": "岩手県"},
                 {**_record("386", "三重郡菰野町"), "prefecture": "岩手県"}]

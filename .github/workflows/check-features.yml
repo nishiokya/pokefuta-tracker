@@ -9,6 +9,9 @@ on:
       - 'apps/scraper/features.py'
       - 'apps/scraper/generate_feature_pages.py'
       - 'apps/scraper/test_generate_feature_pages.py'
+      - 'dataset/pokemon_park.tsv'
+      - 'apps/scraper/pokemon_parks.py'
+      - 'apps/scraper/test_pokemon_parks.py'
 
 permissions:
   contents: read
@@ -37,4 +40,4 @@ jobs:
         run: python3 apps/scraper/features.py
 
       - name: Test feature pages
-        run: python3 -m unittest apps.scraper.test_generate_feature_pages
+        run: python3 -m unittest apps.scraper.test_generate_feature_pages apps.scraper.test_pokemon_parks
