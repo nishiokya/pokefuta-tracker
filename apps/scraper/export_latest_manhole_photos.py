@@ -37,10 +37,6 @@ DEFAULT_FEATURED_PHOTO_OVERRIDES = "dataset/manhole_featured_photos.json"
 # 図鑑の写真ギャラリー（/gallery/）の特集。写真館の /photos/plush・/photos/snow（PLUSH_PAGE_LIMIT）と同じ上限
 # night（夜）・feet（足元）・landscape（風景ごと）は図鑑だけの特集（2026-12-20）
 TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
-# 写真のひとこと（visit.comment）を載せる特集。tagged-photos.json はコミットされ、非公開に戻したひとことが
-# 公開の Git 履歴に残るので（AGENTS.md の「訪れた人のひとこと」）、新しい特集には載せない。
-# plush・snow は #895 から載せている（外すかは別に決める）
-TAGGED_COMMENT_FEATURES = ("plush", "snow")
 DEFAULT_TAGGED_LIMIT = 300
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
@@ -419,7 +415,6 @@ def is_plush_pokemon_photo(photo: dict[str, Any]) -> bool:
 def to_tagged_entry(
     photo: dict[str, Any],
     user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
-    include_comment: bool = True,
 ) -> dict[str, Any]:
     """特集の1枚。写真館の PlushPhoto（src/lib/plush-photos.ts）に合わせる。
 
@@ -431,7 +426,6 @@ def to_tagged_entry(
     """
     visit = normalize_visit(photo.get("visit"))
     display_name, public_user_id = _lookup_user_info(user_info_by_auth_uid, visit.get("user_id"))
-    comment = visit.get("comment") if include_comment else None
     plush_score = _ai_tags(photo).get("plush_score")
     return {
         "id": photo["id"],
@@ -444,7 +438,6 @@ def to_tagged_entry(
         ),
         "created_at": photo.get("created_at"),
         "shot_at": visit.get("shot_at"),
-        "comment": comment.strip() if isinstance(comment, str) and comment.strip() else None,
         "poster_name": display_name.strip() if isinstance(display_name, str) and display_name.strip() else None,
         "poster_public_id": public_user_id,
         "ai_tags": _tagged_ai_tags(photo),
@@ -485,10 +478,7 @@ def build_tagged_payload(
         features[feature] = {
             # 上限で切る前の枚数
             "total": len(ordered),
-            "photos": [
-                to_tagged_entry(photo, user_info_by_auth_uid, include_comment=feature in TAGGED_COMMENT_FEATURES)
-                for photo in ordered[:limit]
-            ],
+            "photos": [to_tagged_entry(photo, user_info_by_auth_uid) for photo in ordered[:limit]],
         }
     # ポケモンのページ用。ぬいぐるみのポケモン名が付いた写真は features.plush の上限（limit）の外でも全部入れる
     # （features.plush に混ぜると /gallery/plush/ の枚数・上限の注記が変わるので別のキー）。投稿の新しい順
@@ -505,9 +495,9 @@ def build_tagged_payload(
     }
 
 
-# ポケモンのページは訪問のひとことと投稿者を表示しないので、名前付きの写真の項目には載せない。
-# ひとことは非公開に戻しても公開の Git 履歴に残るため、リポジトリにコミットしない（AGENTS.md、Codex の指摘）
-NAMED_PLUSH_OMIT_KEYS = ("comment", "poster_name", "poster_public_id")
+# ポケモンのページは投稿者を表示しないので、名前付きの写真の項目には載せない。
+# ひとことは to_tagged_entry がもう載せない（artifact の photo_comments で渡す）
+NAMED_PLUSH_OMIT_KEYS = ("poster_name", "poster_public_id")
 
 
 def to_named_plush_entry(
@@ -618,9 +608,12 @@ def build_reviews_payload(
 
     出す利用者の情報は表示名と public_user_id まで（auth の user_id は出さない）。
     photo_ids は蓋の写真（風景を除く）で、詳細ページがギャラリーの画像と突き合わせるのに使う。
+    photo_comments は写真の id → その訪問のひとこと（風景の写真も含む）。図鑑の写真ギャラリー（/gallery/）の
+    写真カードのひとこと。tagged-photos.json はコミットされるので、ひとことはこちらで渡す（2026-12-20）。
     数字だけ・定型文の除外は生成側（manhole_reviews.py）でやる。
     """
     reviews: dict[str, list[dict[str, Any]]] = {}
+    photo_comments: dict[str, str] = {}
     for visit in visits:
         comment = visit.get("comment")
         manhole_id = visit.get("manhole_id")
@@ -628,6 +621,9 @@ def build_reviews_payload(
             continue
         display_name, public_user_id = _lookup_user_info(user_info_by_auth_uid, visit.get("user_id"))
         photos = visit.get("photo") if isinstance(visit.get("photo"), list) else []
+        for photo in photos:
+            if isinstance(photo, dict) and photo.get("id"):
+                photo_comments[str(photo["id"])] = comment.strip()
         reviews.setdefault(str(int(manhole_id)), []).append({
             "comment": comment.strip(),
             "display_name": display_name,
@@ -646,6 +642,7 @@ def build_reviews_payload(
         "source": "pokefuta visit.comment (is_public)",
         "count": sum(len(entries) for entries in reviews.values()),
         "reviews": {key: reviews[key] for key in sorted(reviews, key=int)},
+        "photo_comments": {key: photo_comments[key] for key in sorted(photo_comments)},
     }
 
 

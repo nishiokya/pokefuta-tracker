@@ -271,7 +271,8 @@ jobs:
           python3 apps/scraper/generate_feature_pages.py
           echo "[dist] Generate photo gallery pages (/gallery/) from docs/api/tagged-photos.json"
           python3 -m unittest apps.scraper.test_generate_gallery_pages
-          python3 apps/scraper/generate_gallery_pages.py --manholes build/pokefuta_with_provisional.ndjson --output dist/gallery
+          python3 apps/scraper/generate_gallery_pages.py --manholes build/pokefuta_with_provisional.ndjson --output dist/gallery \
+            --reviews build/manhole-reviews.json
           echo "[dist] Test theme (tag) metadata and landing page generation"
           python3 -m unittest \
             apps.scraper.test_tag_meta \

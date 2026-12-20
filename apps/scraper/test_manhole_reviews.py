@@ -209,6 +209,8 @@ class ExportShapeTests(unittest.TestCase):
         })
         # 風景だけの訪問のひとことも残る（写真は付かない）
         self.assertEqual(payload["reviews"]["5"][0]["photo_ids"], [])
+        # ギャラリー用の写真 → ひとことは風景の写真も含む。空のひとことは入れない
+        self.assertEqual(payload["photo_comments"], {"p-lid": "駅前", "p-view": "駅前", "p-view2": "風景だけ"})
         # auth の user_id は出さない
         self.assertNotIn("auth-", json.dumps(payload))
 
