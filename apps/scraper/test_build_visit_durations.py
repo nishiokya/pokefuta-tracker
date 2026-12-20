@@ -64,5 +64,89 @@ class BuildTest(unittest.TestCase):
         self.assertIsNone(MODULE.measured_on_from_path(Path("/tmp/data.sql")))
 
 
+def _day(user: str, stops: list[tuple[str, str]], is_public: str = "t") -> list[dict]:
+    """1人の1日: [(蓋, 撮影時刻)] の順に撮る。"""
+    return [_visit(f"{user}{i}", user, mid, shot, is_public) for i, (mid, shot) in enumerate(stops)]
+
+
+# 153 の位置（父島）。EWKB（SRID 4326）の16進
+POINT_153 = "0101000020E610000008ABB18435C66140B7990AF148183B40"
+
+
+class BuildNextTest(unittest.TestCase):
+    manholes = [_manhole("1"), _manhole("2"), _manhole("3")]
+
+    def build(self, visits: list[dict], manholes: list[dict] | None = None) -> dict:
+        return MODULE.build_next(manholes or self.manholes, visits, {v["id"] for v in visits})
+
+    def three(self, stops: list[tuple[str, str]], prefix: str = "u", is_public: str = "t") -> list[dict]:
+        return sum((_day(f"{prefix}{n}", stops, is_public) for n in range(3)), [])
+
+    def test_needs_three_public_people(self) -> None:
+        stops = [("1", "01:00:00"), ("2", "01:30:00")]
+        two = _day("u0", stops) + _day("u1", stops) + _day("p0", stops, "f") + _day("p1", stops, "f")
+        self.assertEqual(self.build(two), {})
+        self.assertEqual(self.build(two + _day("u2", stops)), {"1": [{"id": "2", "median_minutes": 30}]})
+
+    def test_direction_is_kept(self) -> None:
+        """A の次に B は、B の次に A とは別に数える。"""
+        result = self.build(self.three([("1", "01:00:00"), ("2", "01:30:00")]))
+        self.assertIn("1", result)
+        self.assertNotIn("2", result)
+
+    def test_minutes_include_private_records(self) -> None:
+        visits = self.three([("1", "01:00:00"), ("2", "01:10:00")])
+        visits += self.three([("1", "01:00:00"), ("2", "03:00:00")], prefix="p", is_public="f")
+        self.assertEqual(self.build(visits)["1"][0]["median_minutes"], 65)
+
+    def test_reshoot_of_the_same_lid_is_skipped(self) -> None:
+        stops = [("1", "01:00:00"), ("1", "01:05:00"), ("2", "01:30:00")]
+        self.assertEqual(self.build(self.three(stops)), {"1": [{"id": "2", "median_minutes": 30}]})
+
+    def test_private_lid_in_between_breaks_the_pair(self) -> None:
+        """間に非公開で撮った蓋がある A→B は、本当の「次」ではないので数えない。"""
+        visits = []
+        for n in range(3):
+            visits += _day(f"u{n}", [("1", "01:00:00")])
+            visits.append(_visit(f"u{n}p", f"u{n}", "3", "01:10:00", "f"))
+            visits.append(_visit(f"u{n}b", f"u{n}", "2", "01:30:00"))
+        self.assertNotIn("2", [s["id"] for s in self.build(visits).get("1", [])])
+
+    def test_other_days_are_not_joined(self) -> None:
+        visits = []
+        for n in range(3):
+            visits.append(_visit(f"u{n}a", f"u{n}", "1", "01:00:00"))
+            later = _visit(f"u{n}b", f"u{n}", "2", "01:00:00")
+            later["shot_at"] = "2026-10-03 01:00:00+00"
+            later["created_at"] = "2026-10-04 00:00:00+00"
+            visits.append(later)
+        self.assertEqual(self.build(visits), {})
+
+    def test_more_people_first_then_nearer(self) -> None:
+        visits = self.three([("1", "01:00:00"), ("3", "01:30:00")], prefix="a")
+        visits += self.three([("1", "01:00:00"), ("2", "01:30:00")], prefix="b")
+        visits += _day("c0", [("1", "01:00:00"), ("2", "01:30:00")])
+        self.assertEqual([s["id"] for s in self.build(visits)["1"]], ["2", "3"])
+
+    def test_ties_go_to_the_nearer_lid(self) -> None:
+        manholes = [dict(_manhole("1"), location=POINT_153), dict(_manhole("2"), location="\\N"),
+                    dict(_manhole("3"), location=POINT_153)]
+        visits = self.three([("1", "01:00:00"), ("2", "01:30:00")], prefix="a")
+        visits += self.three([("1", "01:00:00"), ("3", "01:30:00")], prefix="b")
+        # 2 は位置が読めない（距離は無限大）ので、同じ人数なら位置のある 3 が先
+        self.assertEqual([s["id"] for s in self.build(visits, manholes)["1"]], ["3", "2"])
+
+    def test_no_head_count_in_the_output(self) -> None:
+        stop = self.build(self.three([("1", "01:00:00"), ("2", "01:30:00")]))["1"][0]
+        self.assertEqual(set(stop), {"id", "median_minutes"})
+
+    def test_manhole_points_reads_ewkb(self) -> None:
+        points = MODULE.manhole_points([{"id": "153", "location": POINT_153}, {"id": "x", "location": "\\N"}])
+        self.assertEqual(set(points), {"153"})
+        lat, lng = points["153"]
+        self.assertAlmostEqual(lat, 27.094863, places=5)
+        self.assertAlmostEqual(lng, 142.194033, places=5)
+
+
 if __name__ == "__main__":
     unittest.main()
