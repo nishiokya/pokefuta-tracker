@@ -35,7 +35,8 @@ DEFAULT_MANHOLE_COMMENT_DISPLAY_NAME = "tako"
 DEFAULT_GALLERY_LIMIT = 13
 DEFAULT_FEATURED_PHOTO_OVERRIDES = "dataset/manhole_featured_photos.json"
 # 図鑑の写真ギャラリー（/gallery/）の特集。写真館の /photos/plush・/photos/snow（PLUSH_PAGE_LIMIT）と同じ上限
-TAGGED_FEATURES = ("plush", "snow")
+# night（夜）・feet（足元）・landscape（風景ごと）は図鑑だけの特集（2026-12-20）
+TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
 DEFAULT_TAGGED_LIMIT = 300
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
@@ -380,6 +381,14 @@ def tagged_features_of(photo: dict[str, Any]) -> list[str]:
         features.append("plush")
     if tags.get("snow") is True:
         features.append("snow")
+    # 夜は撮影時刻と蓋の位置から求めた太陽高度（AI ではない）。足元は k11 の公開用属性モデル
+    if tags.get("night") is True:
+        features.append("night")
+    if tags.get("feet") is True:
+        features.append("feet")
+    # 風景ごと: 投稿者が「周辺の風景」を選んだ写真か、AI の scene が landscape（写真館の「風景」タグ）
+    if photo.get("is_landscape") is True or tags.get("scene") == "landscape":
+        features.append("landscape")
     return features
 
 
@@ -445,10 +454,11 @@ def order_tagged(feature: str, photos: list[dict[str, Any]]) -> list[dict[str, A
     """特集の並び。写真館の各ページと同じ。
 
     ぬいぐるみ: 投稿の新しい順（新しく上がった写真が上）
-    雪: 撮影日（無ければ投稿日）の新しい順、同じなら投稿の新しい順（sortByShotAtDesc。季節の写真なので）
+    雪・夜: 撮影日（無ければ投稿日）の新しい順、同じなら投稿の新しい順（sortByShotAtDesc。季節・時刻の写真なので）
+    足元・風景: 投稿の新しい順
     上限で切るのはこの並びの後（写真館は投稿の新しい順で切ってから並べ直していた）。
     """
-    if feature == "snow":
+    if feature in ("snow", "night"):
         return sorted(
             photos,
             key=lambda photo: (photo_sort_date(photo).timestamp(), *_created_key(photo)),
@@ -548,11 +558,11 @@ def iter_supabase_rows(
 
 
 def iter_photos(include_private: bool, batch_size: int, timeout: int) -> Iterator[dict[str, Any]]:
-    """公開写真（風景を除く）と、特集のタグ（ぬいぐるみ・雪）が付いた風景の写真を読む。
+    """公開写真を風景の写真も含めて全部読む。
 
-    風景の写真は蓋の代表・ギャラリーには使わない（build_payloads が外す）。特集は写真館の
-    /photos/plush・/photos/snow と同じく風景の写真も出すので、タグの付いたものだけを足す
-    （2026-11-23 時点で風景 43枚。風景を全部読むより少ない）。
+    風景の写真は蓋の代表・ギャラリーには使わない（build_payloads が外す）。特集は風景の写真も出し、
+    /gallery/landscape/ には風景の写真が全部入るので、2026-12-20 から絞らずに読む
+    （それまでは特集のタグの付いた風景だけを足していた。2026-11-23 時点で風景 43枚）。
     """
     select_visit = (
         "visit(shot_at,is_public,user_id,comment)"
@@ -564,8 +574,6 @@ def iter_photos(include_private: bool, batch_size: int, timeout: int) -> Iterato
             "id,manhole_id,storage_key,content_type,width,height,file_size,created_at,is_landscape,"
             f"quality_score,quality_eligible,ai_tags,{select_visit}"
         ),
-        # 風景でない写真＋特集のタグが付いた風景の写真。PostgREST の or= は jsonb の ->> も使える
-        "or": "(is_landscape.eq.false," + ",".join(f"ai_tags->>{tag}.eq.true" for tag in TAGGED_FEATURES) + ")",
         "manhole_id": "not.is.null",
         "storage_key": "not.is.null",
         "order": "created_at.desc,id.desc",

@@ -271,16 +271,13 @@ class BuildPayloadFeaturedPhotoTest(unittest.TestCase):
                 payload = export.build_payload(True, 100, 10, "tako", gallery_limit, {})
             self.assertEqual(payload["photos"]["1"]["photo_id"], "public-best-rep", gallery_limit)
 
-    def test_query_filters_landscapes_before_pagination(self):
+    def test_query_reads_landscapes_too(self):
         with mock.patch.object(export, "iter_supabase_rows", return_value=iter([])) as rows:
             list(export.iter_photos(False, 100, 10))
         query = rows.call_args.args[1]
-        # 風景は特集のタグが付いたものだけ読む（全部は読まない）
+        # 風景の写真も全部読む（/gallery/landscape/ に入る。蓋の代表・ギャラリーからは build_payloads が外す）
         self.assertNotIn("is_landscape", query)
-        self.assertEqual(
-            query["or"],
-            "(is_landscape.eq.false,ai_tags->>plush.eq.true,ai_tags->>snow.eq.true)",
-        )
+        self.assertNotIn("or", query)
         self.assertEqual(query["visit.is_public"], "eq.true")
         self.assertIn("is_landscape", query["select"])
         self.assertIn("visit!inner(shot_at,", query["select"])
@@ -455,6 +452,23 @@ class TaggedPhotosTest(unittest.TestCase):
         self.assertTrue(snow[0]["is_landscape"])
         # 風景だけの投稿者の名前も引く
         self.assertIn("user-2", users.call_args.args[0])
+
+    def test_night_feet_landscape_features(self, *_mocks):
+        _, tagged, _ = self._build([
+            _tagged("night-old-shot", {"night": True}, created_at="2026-12-01T00:00:00Z", shot_at="2026-01-01T12:00:00Z"),
+            _tagged("night-new-shot", {"night": True}, created_at="2026-11-01T00:00:00Z", shot_at="2026-10-01T12:00:00Z"),
+            _tagged("feet", {"feet": True}),
+            _tagged("scene-landscape", {"scene": "landscape"}, created_at="2026-11-02T00:00:00Z"),
+            _tagged("poster-landscape", {}, is_landscape=True, created_at="2026-11-03T00:00:00Z"),
+            _tagged("plain", {"scene": "centered_clean", "night": False, "feet": False}),
+            _tagged("private-night", {"night": True}, is_public=False),
+        ], include_private=True)
+        features = tagged["features"]
+        # 夜は撮影日の新しい順
+        self.assertEqual([p["id"] for p in features["night"]["photos"]], ["night-new-shot", "night-old-shot"])
+        self.assertEqual([p["id"] for p in features["feet"]["photos"]], ["feet"])
+        # 風景は投稿者の「周辺の風景」と AI の scene=landscape の両方。投稿の新しい順
+        self.assertEqual([p["id"] for p in features["landscape"]["photos"]], ["poster-landscape", "scene-landscape"])
 
     def test_plush_is_newest_upload_first_and_snow_is_newest_shot_first(self, *_mocks):
         snow = {"snow": True}

@@ -127,7 +127,7 @@ class GenerateTest(unittest.TestCase):
         counts = gallery.generate(tagged, manholes, tmp / "gallery")
         pages = {
             key: (tmp / "gallery" / key / "index.html").read_text(encoding="utf-8")
-            for key in ("", "plush", "snow")
+            for key in ("", *gallery.FEATURES)
         }
         return counts, pages
 
@@ -141,7 +141,7 @@ class GenerateTest(unittest.TestCase):
                         "snow": {"photos": [_photo("s1", tags={"snow": True})]},
                     },
                 })
-                self.assertEqual(counts, {"plush": 0, "snow": 1})
+                self.assertEqual(counts, {"plush": 0, "snow": 1, "night": 0, "feet": 0, "landscape": 0})
                 self.assertIn("まだ写真がありません", pages["plush"])
                 self.assertIn('class="gl-card"', pages["snow"])
 
@@ -163,9 +163,13 @@ class GenerateTest(unittest.TestCase):
             },
         }
         counts, pages = self._generate(payload)
-        self.assertEqual(counts, {"plush": 2, "snow": 1})
+        self.assertEqual(counts, {"plush": 2, "snow": 1, "night": 0, "feet": 0, "landscape": 0})
         self.assertIn('href="/gallery/plush/"', pages[""])
         self.assertIn('href="/gallery/snow/"', pages[""])
+        # 写真の無い特集は入口にカードを出さない（ページは作る）
+        self.assertNotIn('href="/gallery/night/"', pages[""])
+        self.assertIn("特集 2本", pages[""])
+        self.assertIn("夜の写真は、まだありません", pages["night"])
         self.assertIn("写真2枚を見る", pages[""])
         self.assertIn('<link rel="canonical" href="https://data.pokefuta.com/gallery/plush/">', pages["plush"])
         self.assertIn('content="index,follow', pages["plush"])
@@ -181,9 +185,25 @@ class GenerateTest(unittest.TestCase):
         for payload in ("{broken", {"success": False, "features": {"plush": {"photos": [_photo("p1")]}}}):
             with self.subTest(payload=str(payload)[:20]):
                 counts, pages = self._generate(payload)
-                self.assertEqual(counts, {"plush": 0, "snow": 0})
+                self.assertEqual(counts, {key: 0 for key in gallery.FEATURES})
                 self.assertIn("まだ写真がありません", pages["plush"])
                 self.assertNotIn('class="gl-card"', pages["plush"])
+
+    def test_night_feet_landscape_pages(self):
+        counts, pages = self._generate({
+            "success": True,
+            "features": {
+                "night": {"photos": [_photo("n1", tags={"night": True})]},
+                "feet": {"photos": [_photo("f1", tags={"feet": True})]},
+                "landscape": {"photos": [_photo("l1", is_landscape=True)]},
+            },
+        })
+        self.assertEqual(counts, {"plush": 0, "snow": 0, "night": 1, "feet": 1, "landscape": 1})
+        for key, title in (("night", "夜のポケふた"), ("feet", "足元ショットのポケふた"), ("landscape", "風景ごと撮ったポケふた")):
+            self.assertIn(f'href="/gallery/{key}/"', pages[""])
+            self.assertIn(f"<h1>{title}</h1>", pages[key])
+            self.assertIn("gl-media--whole", pages[key])
+            self.assertIn(f'data-share-url="https://data.pokefuta.com/gallery/{key}/"', pages[key])
 
 
 if __name__ == "__main__":
