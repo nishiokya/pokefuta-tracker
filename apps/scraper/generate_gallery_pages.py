@@ -6,9 +6,13 @@
 ここでは日次ジョブ（import-manhole-photos.yml）が書く `docs/api/tagged-photos.json` から作る
 （Supabase の Egress を減らすため。2026-11-23）。
 
-- /gallery/         入口。特集2本へのカード
-- /gallery/plush/   ぬいぐるみと一緒に撮られた写真（投稿の新しい順）。蓋とぬいぐるみをそれぞれ切り抜いて見せる
-- /gallery/snow/    雪の写っている写真（撮影日の新しい順）。景色が主役なので写真全体を見せる
+- /gallery/            入口。写真のある特集へのカード
+- /gallery/plush/      ぬいぐるみと一緒に撮られた写真（投稿の新しい順）。蓋とぬいぐるみをそれぞれ切り抜いて見せる
+- /gallery/snow/       雪の写っている写真（撮影日の新しい順）。景色が主役なので写真全体を見せる
+- /gallery/night/      夜（撮影時刻と場所の太陽高度）の写真（撮影日の新しい順）。写真全体
+- /gallery/feet/       撮った人の足元が写る写真（投稿の新しい順）。写真全体
+- /gallery/landscape/  周辺の風景・AI の風景の写真（投稿の新しい順）。写真全体
+  夜・足元・風景は図鑑だけの特集（2026-12-20。写真館に元のページは無い）
 
 見た目と中身は写真館の src/components/features/TaggedPhotoFeature.tsx に合わせる。
 画像は写真館の /api/photo/{id}?size=small を読む（写真館が配るたびに公開かを確かめるので、
@@ -343,6 +347,40 @@ FEATURES: dict[str, dict[str, Any]] = {
         "description": "雪と一緒に写るポケふた（ポケモンマンホール）の写真{count}枚。みんなが写真館に投稿した冬の景色を集めました。",
         "media": snow_media,
     },
+    "night": {
+        "title": "夜のポケふた",
+        "kicker": "🌙 特集",
+        "lead": "日が沈んでから撮られたポケふたの写真です。街灯やライトに照らされた夜の一枚を、撮影日の新しい順に並べました。",
+        # 夜は AI ではなく、撮影時刻と蓋の位置から求めた太陽高度（−6° 未満）で決まる
+        "lab_note": "撮影した時刻と場所から、日が沈んだ後の写真を自動で集めています。撮影時刻のずれた写真が混じることもあります。",
+        "count_label": "夜に撮られたポケふたの写真",
+        "sort_label": "撮影日の新しい順",
+        "empty": "夜の写真は、まだありません。",
+        "description": "日が沈んでから撮られたポケふた（ポケモンマンホール）の写真{count}枚。みんなが写真館に投稿した夜の一枚を集めました。",
+        "media": snow_media,
+    },
+    "feet": {
+        "title": "足元ショットのポケふた",
+        "kicker": "👟 特集",
+        "lead": "ポケふたと自分の靴を一緒に撮った写真です。「ここまで来た」の一枚を、みんなの投稿から集めました。",
+        "lab_note": "AI が撮った人の足・靴の写っている写真を見つけています。まちがいもあります。",
+        "count_label": "足元と一緒に撮られたポケふたの写真",
+        "sort_label": "新しく投稿された順",
+        "empty": "足元ショットの写真は、まだありません。",
+        "description": "靴や足元と一緒に撮られたポケふた（ポケモンマンホール）の写真{count}枚。みんなが写真館に投稿した旅の一枚を集めました。",
+        "media": snow_media,
+    },
+    "landscape": {
+        "title": "風景ごと撮ったポケふた",
+        "kicker": "🏞️ 特集",
+        "lead": "ポケふたのまわりの景色ごと撮った写真です。駅前や名所、街並みの中のポケふたを、みんなの投稿から集めました。",
+        "lab_note": "投稿した人が「周辺の風景」を選んだ写真と、AI が景色の写真と判定した写真を集めています。まちがいもあります。",
+        "count_label": "風景ごと撮られたポケふたの写真",
+        "sort_label": "新しく投稿された順",
+        "empty": "風景の写真は、まだありません。",
+        "description": "まわりの景色ごと撮られたポケふた（ポケモンマンホール）の写真{count}枚。みんなが写真館に投稿した旅の風景を集めました。",
+        "media": snow_media,
+    },
 }
 
 
@@ -662,11 +700,13 @@ def _preview(key: str, photos: list[dict[str, Any]]) -> str:
 def build_index_page(features: dict[str, list[dict[str, Any]]]) -> str:
     canonical = BASE_URL + GALLERY_PATH
     total = sum(len(photos) for photos in features.values())
-    title = f"{GALLERY_TITLE}（ぬいぐるみ・雪景色）| ポケふた図鑑"
+    title = f"{GALLERY_TITLE}（ぬいぐるみ・雪景色・夜・足元・風景）| ポケふた図鑑"
     description = (
         "みんながポケふた写真館に投稿したポケふた（ポケモンマンホール）の写真から、"
-        "ぬいぐるみと一緒の写真や雪景色の写真を特集で集めました。"
+        "ぬいぐるみと一緒の写真や雪景色・夜・足元・風景の写真を特集で集めました。"
     )
+    # 写真の無い特集はカードを出さない（新しい特集は、日次ジョブが写真を書くまで空のため）。ページは作る
+    shown = [key for key in FEATURES if features.get(key)]
     cards = "".join(
         f'<a class="feature-card" href="{GALLERY_PATH}{key}/" data-track="gallery_feature_click" '
         f'data-destination="{key}" data-surface="gallery_index">'
@@ -674,7 +714,7 @@ def build_index_page(features: dict[str, list[dict[str, Any]]]) -> str:
         f'<span class="feature-copy"><b>{escape(FEATURES[key]["kicker"])} {escape(FEATURES[key]["title"])}</b>'
         f'<span>{escape(FEATURES[key]["lead"])}</span>'
         f'<small>写真{len(features.get(key, []))}枚を見る →</small></span></a>'
-        for key in FEATURES
+        for key in shown
     )
     jsonld = [
         {
@@ -686,7 +726,7 @@ def build_index_page(features: dict[str, list[dict[str, Any]]]) -> str:
             "inLanguage": "ja",
             "hasPart": [
                 {"@type": "CollectionPage", "name": FEATURES[k]["title"], "url": f"{canonical}{k}/"}
-                for k in FEATURES
+                for k in shown
             ],
         },
         _breadcrumb_ld([("ポケふた図鑑", f"{BASE_URL}/"), (GALLERY_TITLE, canonical)]),
@@ -702,8 +742,8 @@ def build_index_page(features: dict[str, list[dict[str, Any]]]) -> str:
     <header class="hero">
       <p class="hero-kicker">📷 みんなの投稿から</p>
       <h1>{GALLERY_TITLE}</h1>
-      <p class="lead">ポケふた写真館に届いた写真から、テーマごとに集めた特集です。旅のお供のぬいぐるみと並んだ一枚や、雪の積もった冬の景色を見てみてください。</p>
-      <p class="count">特集 {len(FEATURES)}本・写真 {total}枚</p>
+      <p class="lead">ポケふた写真館に届いた写真から、テーマごとに集めた特集です。旅のお供のぬいぐるみと並んだ一枚、雪の積もった冬の景色、夜のポケふたや足元ショットを見てみてください。</p>
+      <p class="count">特集 {len(shown)}本・写真 {total}枚</p>
     </header>
 
     <div class="features">{cards}</div>
