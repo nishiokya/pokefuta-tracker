@@ -111,7 +111,7 @@ _json_for_script = json_for_script
 def _head(title: str, description: str, canonical: str, json_ld: dict, with_map: bool) -> str:
     # 市区町村ページと同じ head に、trip 用の見た目だけ足す
     head = muni_page._head(title, description, canonical, json_ld, with_map)
-    return head.replace("  </style>", f"{TRIP_CSS}  </style>", 1)
+    return head.replace("  </style>", f"{TRIP_CSS}{rakuten.CARD_CSS}  </style>", 1)
 
 
 def card_thumbs_html(records: list[dict], entry: dict | None, image_dir: Path = IMAGE_DIR) -> str:
@@ -343,13 +343,41 @@ def _plans_html(area: dict) -> str:
 
 
 def _affiliate_html(area: dict, pref_slug: str) -> str:
-    """エリアの県の宿とレンタカーを楽天トラベルで探すリンク（広告）。"""
+    """エリアの県の宿とレンタカーを楽天トラベルで探すリンク（広告）。スマホだけ（PC は _affiliate_card_html）。"""
     return rakuten.block_html(
         f"{area['name']}のポケふた旅に", event="trip_affiliate_click", surface="trip_area",
         prefecture=area["prefecture"], pref_slug=pref_slug,
         hotel_area=rakuten.TRIP_HOTEL_AREAS.get(area["slug"], ""), place=area["name"],
-        car=area["slug"] not in rakuten.NO_CAR_TRIPS,
+        car=area["slug"] not in rakuten.NO_CAR_TRIPS, sp_only=True,
     )
+
+
+def _affiliate_card_html(area: dict, pref_slug: str, route: list[dict]) -> str:
+    """PC だけの写真つきの楽天トラベルのカード。「かかる時間」のすぐ下（計画を立てているところ）に置く。
+    写真は回る順で最初に写真のある蓋。surface を trip_area_card にして文字の枠（trip_area）と分けて数える。"""
+    car = area["slug"] not in rakuten.NO_CAR_TRIPS
+    image_url, image_alt = "", ""
+    for record in route:
+        url = pref.tile_image_url(str(record["id"]), IMAGE_DIR)
+        if url:
+            image_url, image_alt = url, f"{manhole_name(record)}のポケふた"
+            break
+    return rakuten.card_html(
+        f"{area['name']}に泊まってポケふた旅",
+        f"{len(route)}枚を回る旅の宿{'とレンタカー' if car else ''}を、楽天トラベルで探せます。",
+        event="trip_affiliate_click", surface="trip_area_card",
+        prefecture=area["prefecture"], pref_slug=pref_slug,
+        image_url=image_url, image_alt=image_alt,
+        hotel_area=rakuten.TRIP_HOTEL_AREAS.get(area["slug"], ""), place=area["name"], car=car,
+    )
+
+
+def _hero_photos_html(route: list[dict]) -> str:
+    """PC のヒーローの右に並べる蓋の写真（県ページのヒーローと同じ部品）。スマホでは TRIP_CSS で隠す。"""
+    photos = pref._hero_photos(route)
+    if not photos:
+        return ""
+    return '<div class="hero-side">' + photos.replace("prefecture_manhole_click", "trip_manhole_click") + "</div>"
 
 
 def _time_html(records: list[dict], durations: dict) -> str:
@@ -480,7 +508,7 @@ def build_area_page(
       <a href="{TRIP_BASE}">ポケふた旅</a><span>›</span>
       <span>{escape(area['name'])}</span>
     </nav>
-    <header class="hero">
+    <header class="hero trip-area-hero">
       <div class="hero-main">
         <p class="hero-kicker">ポケふた旅 {escape(area['prefecture'])}</p>
         <h1>{escape(_title(area, count))}</h1>
@@ -492,9 +520,12 @@ def build_area_page(
             data-surface="hero" data-destination="trip_map">地図で見る</a>
         </div>
       </div>
+      {_hero_photos_html(route)}
     </header>
 
     {_time_html(records, durations)}
+
+    {_affiliate_card_html(area, pref_slug, route)}
 
     {_route_html(area, route, common, entry)}
 
@@ -712,6 +743,10 @@ def build_index_page(
 
 
 TRIP_CSS = """
+    /* ヒーローの右の蓋の写真は PC だけ（スマホは見出しと「回る順番を見る」を1画面目に残す） */
+    @media (max-width: 700px) {
+      .trip-area-hero .hero-side { display: none; }
+    }
     /* 地図ピンに重ねる「回る順番」の番号（回る順番のリストと同じ数字） */
     .map-order { position: absolute; top: -8px; left: -8px; min-width: 22px; height: 22px; padding: 0 5px;
       border: 2px solid white; border-radius: 11px; background: #201b16; color: white; font-size: .78rem;

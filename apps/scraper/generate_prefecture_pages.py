@@ -21,10 +21,12 @@ except ModuleNotFoundError as exc:
 
 try:
     from apps.scraper.zukan_cards import CARD_CSS, card_image, card_open
+    from apps.scraper import rakuten_affiliate as rakuten
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     from zukan_cards import CARD_CSS, card_image, card_open
+    import rakuten_affiliate as rakuten
 
 try:
     from apps.scraper.visit_durations import (
@@ -590,6 +592,27 @@ def _record_date(record: dict) -> datetime | None:
         # 比較で例外にならないよう UTC を補う。
         return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
     return None
+
+
+def _affiliate_card_html(prefecture: str, slug: str, records: list[dict]) -> str:
+    """PC だけの楽天トラベル（宿・レンタカー）の写真つきカード。スマホには出さない。
+    2026-12-08 に外した文字の枠（#972）は AdSense のすぐ上で、AdSense のクリック率も下げた。
+    今度は AdSense から離し、トリビアとマンホール一覧のあいだに置く。設置済みのふたが無い県には出さない。"""
+    installed = [r for r in records if r.get("installed") is not False]
+    if not installed:
+        return ""
+    image_url, image_alt = "", ""
+    for record in sorted(installed, key=lambda item: (item.get("city", ""), str(item.get("id", "")))):
+        url = tile_image_url(str(record.get("id", "")).strip(), ROOT / "dataset" / "manhole" / "image")
+        if url:
+            image_url, image_alt = url, f"{manhole_name(record)}のポケふた"
+            break
+    return rakuten.card_html(
+        f"{prefecture}のポケふためぐりに",
+        f"{prefecture}のポケふたは{len(installed)}枚。泊まりで回る宿や、ふたの間を移動するレンタカーを楽天トラベルで探せます。",
+        event="prefecture_affiliate_click", surface="prefecture_card",
+        prefecture=prefecture, pref_slug=slug, image_url=image_url, image_alt=image_alt,
+    )
 
 
 def _hero_photos(records: list[dict]) -> str:
@@ -2897,6 +2920,7 @@ def build_page(
         description = headline + description
         hero_intro = headline + hero_intro
     hero_photos_html = _hero_photos(records)
+    affiliate_card_html = _affiliate_card_html(prefecture, slug, records)
     official_url = _prefecture_official_url(records)
     official_cta = (
         f'<a class="inline-link official-link" href="{escape_attr(official_url)}" target="_blank" '
@@ -3096,6 +3120,8 @@ def build_page(
       {trivia_html}
     </section>
 
+    {affiliate_card_html}
+
     <section id="manhole-list" aria-labelledby="manhole-heading">
       <div class="section-heading-row">
         <h2 id="manhole-heading">{escape(prefecture)}のマンホール一覧</h2>
@@ -3168,7 +3194,7 @@ def build_page(
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script type="application/ld+json">{json_for_script(json_ld)}</script>
   <style>
-{PAGE_CSS}  </style>
+{PAGE_CSS}{rakuten.CARD_CSS if affiliate_card_html else ""}  </style>
 </head>
 <body>
   <main class="page">

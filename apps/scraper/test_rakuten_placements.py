@@ -1,4 +1,4 @@
-"""楽天トラベルの枠を、地図の吹き出しに置いた位置と形を見る（県ページ・蓋の詳細は外した）。"""
+"""楽天トラベルの枠を、県ページ（PC のカード）・地図の吹き出しに置いた位置と形を見る（蓋の詳細は外した）。"""
 from __future__ import annotations
 
 import importlib.util
@@ -33,12 +33,21 @@ class PrefecturePageTest(unittest.TestCase):
             PREF.load_trivia(PREF.DEFAULT_TRIVIA)["福井県"], photos=PREF.load_photos(PREF.DEFAULT_PHOTOS),
         )
 
-    # 県ページの楽天トラベルの枠は 2026-12 に外した（6日で CTR 0.03%、すぐ下の AdSense の
-    # クリック率も戻らなかったため）。AdSense の枠は #933 の前と同じ、回り方の案内の直後に戻す
-    def test_no_rakuten_block(self) -> None:
+    # 県ページの文字の楽天トラベルの枠は 2026-12 に外した（6日で CTR 0.03%、すぐ下の AdSense の
+    # クリック率も戻らなかったため）。2026-12-20 から PC だけの写真つきカードを、AdSense から離して
+    # トリビアとマンホール一覧のあいだに置く。スマホには出さない
+    def test_no_text_block_and_pc_card_away_from_adsense(self) -> None:
         self.assertNotIn('class="rakuten-affiliate"', self.html)
-        self.assertNotIn("prefecture_affiliate_click", self.html)
         self.assertNotIn(".rakuten-affiliate {", self.html)
+        card = self.html.index('<aside class="rakuten-card"')
+        self.assertLess(self.html.index('id="trivia-heading"'), card)
+        self.assertLess(card, self.html.index('id="manhole-heading"'))
+        self.assertLess(self.html.index("<!-- adsense:prefecture -->"), self.html.index('id="trivia-heading"'))
+        self.assertIn('data-surface="prefecture_card"', self.html)
+        self.assertIn('data-track="prefecture_affiliate_click"', self.html)
+        self.assertIn("福井県の宿を探す", self.html)
+        self.assertIn("福井県のレンタカーを探す", self.html)
+        self.assertIn(".rakuten-card { display: none; }", self.html)
 
     def test_adsense_slot_sits_after_the_map_and_before_the_photos(self) -> None:
         self.assertEqual(1, self.html.count("<!-- adsense:prefecture -->"))

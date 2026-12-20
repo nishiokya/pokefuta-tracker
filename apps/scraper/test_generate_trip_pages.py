@@ -112,7 +112,7 @@ class AreaTest(unittest.TestCase):
 
     def test_area_page_has_rakuten_hotel_and_car_links_for_its_prefecture(self) -> None:
         page = MODULE.build_area_page(AREAS[0], RECORDS[:5], DURATIONS, {}, [], {})
-        aside = page[page.index('<aside class="rakuten-affiliate"'):]
+        aside = page[page.index('<aside class="rakuten-affiliate rakuten-affiliate--sp"'):]
         aside = aside[:aside.index("</aside>")]
         self.assertIn('aria-label="広告"', aside)
         self.assertIn("hb.afl.rakuten.co.jp/hgc/59e54b6b.42820fd9.59e54b6c.866c5f88/", aside)
@@ -129,8 +129,33 @@ class AreaTest(unittest.TestCase):
         self.assertIn(".rakuten-affiliate-links a", page)
         self.assertNotIn("adsense", page)
         # 成果を見るため目立つ位置に置く: 回る順番（と観光プラン）の後・地図の前
-        self.assertLess(page.index('id="route-heading"'), page.index('<aside class="rakuten-affiliate"'))
-        self.assertLess(page.index('<aside class="rakuten-affiliate"'), page.index('id="map-heading"'))
+        self.assertLess(page.index('id="route-heading"'), page.index('<aside class="rakuten-affiliate rakuten-affiliate--sp"'))
+        self.assertLess(page.index('<aside class="rakuten-affiliate rakuten-affiliate--sp"'), page.index('id="map-heading"'))
+
+    def test_pc_card_sits_under_the_time_and_hides_the_text_block_on_pc(self) -> None:
+        page = MODULE.build_area_page(AREAS[0], RECORDS[:5], DURATIONS, {}, [], {})
+        card = page[page.index('<aside class="rakuten-card"'):]
+        card = card[:card.index("</aside>")]
+        self.assertIn('aria-label="広告"', card)
+        self.assertIn("広告・楽天トラベル", card)
+        self.assertIn("東大阪に泊まってポケふた旅", card)
+        self.assertIn("東大阪の宿を探す", card)
+        self.assertIn("大阪府のレンタカーを探す", card)
+        self.assertEqual(2, card.count('rel="nofollow sponsored noopener"'))
+        self.assertEqual(2, card.count('data-surface="trip_area_card"'))
+        self.assertIn('data-track="trip_affiliate_click"', card)
+        # 「かかる時間」のすぐ下、回る順番より前
+        self.assertLess(page.index('id="time-heading"'), page.index('<aside class="rakuten-card"'))
+        self.assertLess(page.index('<aside class="rakuten-card"'), page.index('id="route-heading"'))
+        # カードは PC だけ、文字の枠はスマホだけ
+        self.assertIn(".rakuten-card { display: none; }", page)
+        self.assertIn(".rakuten-affiliate--sp { display: none; }", page)
+
+    def test_island_trip_card_has_no_rental_car(self) -> None:
+        html = MODULE._affiliate_card_html(
+            {"slug": "ogasawara", "name": "小笠原（父島）", "prefecture": "東京都"}, "tokyo", [])
+        self.assertIn("小笠原（父島）の宿を探す", html)
+        self.assertNotIn("レンタカー", html)
 
     def test_hotel_areas_cover_every_registered_trip_in_its_prefecture(self) -> None:
         areas = MODULE.load_trip_areas()
