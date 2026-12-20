@@ -346,14 +346,38 @@ FEATURES: dict[str, dict[str, Any]] = {
 }
 
 
-def share_x_url(page_name: str, path: str) -> str:
-    """X の投稿画面（詳細ページの「Xで共有」と同じ形）。"""
-    text = quote(f"{page_name}｜ポケふた図鑑\n\n#ポケふた #ポケモンマンホール")
-    return f"https://x.com/intent/post?text={text}&url={quote(BASE_URL + path, safe='')}"
-
-
-def share_line_url(path: str) -> str:
-    return f"https://social-plugins.line.me/lineit/share?url={quote(BASE_URL + path, safe='')}"
+# 共有ボタン。スマホは共有メニュー（X・LINE・Instagram など）、PC は URL のコピー。
+# 詳細ページの「Xで共有」「LINEで送る」は2024年から一度も押されておらず、押されたのは共有メニューだけだったため1つにした。
+# 値は data-share-* から読み、スクリプトには埋め込まない。
+SHARE_SCRIPT = """  <script>
+    (function () {
+      var button = document.getElementById('gl-share');
+      if (!button) return;
+      function toast(message) {
+        var el = document.createElement('div');
+        el.className = 'gl-toast';
+        el.textContent = message;
+        document.body.appendChild(el);
+        setTimeout(function () { el.remove(); }, 2500);
+      }
+      button.addEventListener('click', function () {
+        var data = button.dataset;
+        var track = window.PokefutaAnalytics ? window.PokefutaAnalytics.trackEvent : function () {};
+        if (navigator.share) {
+          navigator.share({ title: data.shareTitle, text: data.shareText, url: data.shareUrl })
+            .then(function () { track('gallery_share_complete', { destination: 'share_sheet', surface: 'gallery_lab' }); })
+            .catch(function () {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(data.shareUrl).then(function () {
+            track('gallery_share_complete', { destination: 'copy_url', surface: 'gallery_lab' });
+            toast('URLをコピーしました');
+          }).catch(function () { toast(data.shareUrl); });
+        } else {
+          toast(data.shareUrl);
+        }
+      });
+    })();
+  </script>"""
 
 
 PHOTO_MEDIA_CSS = """
@@ -402,13 +426,16 @@ STYLE = """
       display: inline-block; margin-right: 6px; padding: 2px 10px; border-radius: 999px;
       background: #7b63a8; color: white; font-size: .74rem;
     }
-    .lab a {
+    .lab a, .lab-button {
+      border: 0; font-family: inherit; cursor: pointer;
       display: inline-flex; align-items: center; min-height: 36px; margin-top: 8px; padding: 0 12px;
       border-radius: 999px; background: white; color: #5b4688; font-size: .78rem; font-weight: 900;
       text-decoration: none; box-shadow: inset 0 0 0 1px rgba(123,99,168,.4);
     }
     .lab-share { margin: 8px 0 0; font-weight: 800; }
-    .lab a + a { margin-left: 6px; }
+    .gl-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); max-width: 90vw;
+      padding: 8px 20px; border-radius: 20px; background: rgba(0,0,0,.8); color: white; font-size: .88rem;
+      overflow-wrap: anywhere; z-index: 9999; pointer-events: none; }
     .gl-grid {
       display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;
       margin: 18px 0 0; padding: 0; list-style: none;
@@ -605,10 +632,10 @@ def build_feature_page(key: str, photos: list[dict[str, Any]], limit: int, manho
       <p class="count">{escape(meta["count_label"])} {count}枚{capped}<small>{escape(meta["sort_label"])}</small></p>
       <div class="lab"><b>ポケふたラボ・実験中</b>{escape(meta["lab_note"])}
         <p class="lab-share">気に入ったら SNS で共有してください</p>
-        <a href="{_attr(share_x_url(meta["title"], path))}" target="_blank" rel="noopener noreferrer"
-          data-track="gallery_share_click" data-destination="x" data-surface="gallery_lab">Xで共有</a>
-        <a href="{_attr(share_line_url(path))}" target="_blank" rel="noopener noreferrer"
-          data-track="gallery_share_click" data-destination="line" data-surface="gallery_lab">LINEで送る</a></div>
+        <button type="button" id="gl-share" class="lab-button"
+          data-share-url="{_attr(BASE_URL + path)}" data-share-title="{_attr(meta["title"] + "｜ポケふた図鑑")}"
+          data-share-text="{_attr(meta["title"] + "｜ポケふた図鑑 #ポケふた #ポケモンマンホール")}"
+          data-track="gallery_share_click" data-destination="share" data-surface="gallery_lab">共有する</button></div>
     </header>
 
     {body}
@@ -620,6 +647,7 @@ def build_feature_page(key: str, photos: list[dict[str, Any]], limit: int, manho
     </section>
   </main>
 {_analytics(path, key)}
+{SHARE_SCRIPT}
 </body>
 </html>
 """
