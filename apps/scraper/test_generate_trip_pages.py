@@ -151,6 +151,14 @@ class AreaTest(unittest.TestCase):
         self.assertIn(".rakuten-card { display: none; }", page)
         self.assertIn(".rakuten-affiliate--sp { display: none; }", page)
 
+    def test_hero_photos_are_lazy_so_phones_do_not_load_them(self) -> None:
+        route = [r for r in RECORDS if MODULE.pref.tile_image_url(str(r["id"]), MODULE.IMAGE_DIR)][:4]
+        html = MODULE._hero_photos_html(route)
+        self.assertIn('class="hero-side"', html)
+        self.assertEqual(html.count("<img "), html.count('<img loading="lazy" '))
+        self.assertIn("trip_manhole_click", html)
+        self.assertNotIn("prefecture_manhole_click", html)
+
     def test_island_trip_card_has_no_rental_car(self) -> None:
         html = MODULE._affiliate_card_html(
             {"slug": "ogasawara", "name": "小笠原（父島）", "prefecture": "東京都"}, "tokyo", [])

@@ -373,11 +373,13 @@ def _affiliate_card_html(area: dict, pref_slug: str, route: list[dict]) -> str:
 
 
 def _hero_photos_html(route: list[dict]) -> str:
-    """PC のヒーローの右に並べる蓋の写真（県ページのヒーローと同じ部品）。スマホでは TRIP_CSS で隠す。"""
+    """PC のヒーローの右に並べる蓋の写真（県ページのヒーローと同じ部品）。スマホでは TRIP_CSS で隠す。
+    隠したスマホで4枚を読み込まないよう loading="lazy" を付ける（display: none の遅延読み込み画像は取得されない）。"""
     photos = pref._hero_photos(route)
     if not photos:
         return ""
-    return '<div class="hero-side">' + photos.replace("prefecture_manhole_click", "trip_manhole_click") + "</div>"
+    photos = photos.replace("prefecture_manhole_click", "trip_manhole_click").replace("<img ", '<img loading="lazy" ')
+    return f'<div class="hero-side">{photos}</div>'
 
 
 def _time_html(records: list[dict], durations: dict) -> str:
