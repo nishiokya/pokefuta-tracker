@@ -92,6 +92,40 @@ class GeneratePrefecturePagesTest(unittest.TestCase):
         self.assertTrue(all('loading="lazy"' in img for img in imgs[2:]))
         self.assertIn(".prefecture-hero .hero-photos > a:nth-child(n+3) { display: none; }", html)
 
+    def test_pokemon_parks_section_lists_the_prefectures_parks(self) -> None:
+        parks = MODULE.pokemon_parks.load_parks()
+        fukushima = [p for p in parks if p["pref_name"] == "福島県"]
+        self.assertEqual(4, len(fukushima))
+        records = [r for r in self.records if r.get("prefecture") == "福島県"]
+        html = MODULE.build_page(
+            "福島県", "fukushima", records, MODULE.build_rankings(self.records)["福島県"],
+            self.pokemon_slugs, self.trivia.get("福島県"), photos=self.photos,
+            parks=fukushima, park_total=len(parks),
+        )
+        section = html[html.index('aria-labelledby="park-heading"'):]
+        section = section[:section.index("</section>")]
+        self.assertIn("福島県のポケモン公園", section)
+        self.assertIn("ポケモンの遊具がある公園が4か所", section)
+        for park in fukushima:
+            self.assertIn(park["name"], section)
+            self.assertIn(f'href="/manholes/{park["manhole_id"]}/"', section)
+            self.assertIn(park["official_url"], section)
+        # 古い順（浪江 2021-12 が先頭）
+        self.assertLess(section.index("なみえまち"), section.index("こおりやまし"))
+        self.assertIn("google.com/maps/search/?api=1&amp;query=", section)
+        self.assertIn(f"全国のポケモン公園とポケふた（{len(parks)}か所）", section)
+        self.assertIn('href="/features/pokemon-parks/"', section)
+        # トリビアより前（開催中のイベントのすぐ後ろ）
+        self.assertLess(html.index('aria-labelledby="park-heading"'), html.index('id="trivia-heading"'))
+
+    def test_no_parks_section_without_parks(self) -> None:
+        records = [r for r in self.records if r.get("prefecture") == "秋田県"]
+        html = MODULE.build_page(
+            "秋田県", "akita", records, MODULE.build_rankings(self.records)["秋田県"],
+            self.pokemon_slugs, self.trivia.get("秋田県"), photos=self.photos, parks=[],
+        )
+        self.assertNotIn("park-heading", html)
+
     def test_fukui_page_has_required_sections_and_links(self) -> None:
         records = [r for r in self.records if r.get("prefecture") == "福井県"]
         html = MODULE.build_page(
