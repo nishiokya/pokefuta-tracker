@@ -1,4 +1,4 @@
-"""楽天トラベルの枠を、蓋の詳細・地図の吹き出しに置いた位置と形を見る（県ページは外した）。"""
+"""楽天トラベルの枠を、地図の吹き出しに置いた位置と形を見る（県ページ・蓋の詳細は外した）。"""
 from __future__ import annotations
 
 import importlib.util
@@ -56,21 +56,15 @@ class ManholePageTest(unittest.TestCase):
             same_pokemon=[], id_to_image_url={}, city_total=1, same_pokemon_total=1,
         )
 
-    def test_block_follows_the_location_and_is_tracked(self) -> None:
+    # 蓋の詳細の楽天トラベルの枠は 2026-12-20 に外した（11/28〜12/19 で 25,232 PV に 7 クリック、
+    # CTR 0.03%。県ページを外したとき（#972）と同じ水準）。AdSense の枠は設置場所の直後のまま
+    def test_no_rakuten_block(self) -> None:
         html = self._html()
-        block = html.index('class="rakuten-affiliate"')
-        self.assertLess(html.index("<section class='location-section"), block)
-        self.assertLess(block, html.index("<!-- adsense:manhole -->"))
-        self.assertIn("門川町のポケふたに会いに行くなら", html)
-        self.assertIn("宮崎県の宿を探す", html)
-        self.assertIn("yado%2Fmiyazaki%2F", html)
-        self.assertIn('data-track="manhole_affiliate_click"', html)
+        self.assertNotIn('class="rakuten-affiliate"', html)
+        self.assertNotIn("manhole_affiliate_click", html)
+        self.assertNotIn(".rakuten-affiliate {", html)
+        self.assertLess(html.index("<section class='location-section"), html.index("<!-- adsense:manhole -->"))
         self.assertIn("PokefutaAnalytics.bindClickTracking(", html)
-        # 経路案内はヒーローの1つだけのまま
-        self.assertEqual(1, html.count('class="visit-cta"'))
-
-    def test_preinstall_manhole_has_no_block(self) -> None:
-        self.assertNotIn('class="rakuten-affiliate"', self._html(installed=False))
 
 
 class MapPopupTest(unittest.TestCase):
