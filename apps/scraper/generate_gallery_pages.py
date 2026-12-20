@@ -90,6 +90,33 @@ def feature_photos(features: dict[str, Any], key: str) -> list[dict[str, Any]]:
     return [p for p in photos if isinstance(p, dict) and isinstance(p.get("id"), str) and p["id"]]
 
 
+def load_photo_comments(path: Optional[Path]) -> dict[str, str]:
+    """写真の id → 訪問のひとこと。日次ジョブの artifact「manhole-reviews」の photo_comments（コミットしない）。
+
+    tagged-photos.json はコミットされ、非公開に戻したひとことが公開の Git 履歴に残るので、ひとことはこちらで受け取る
+    （2026-12-20）。取れない日はひとことなしで作る（口コミの欄と同じ）。
+    """
+    if path is None:
+        return {}
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        print(f"[gallery] {path} が無いので、ひとことなしで作ります", file=sys.stderr)
+        return {}
+    comments = payload.get("photo_comments") if isinstance(payload, dict) else None
+    if not isinstance(comments, dict):
+        return {}
+    return {
+        key: value.strip() for key, value in comments.items()
+        if isinstance(key, str) and isinstance(value, str) and value.strip()
+    }
+
+
+def with_comments(photos: list[dict[str, Any]], comments: dict[str, str]) -> list[dict[str, Any]]:
+    """写真カードのひとことを artifact から付ける。tagged-photos.json の comment は使わない。"""
+    return [{**photo, "comment": comments.get(photo["id"])} for photo in photos]
+
+
 def load_manholes(path: Path) -> dict[str, dict]:
     """manhole_id → pokefuta.ndjson のレコード（id ごとに後勝ちでまとめる。generate_tag_pages と同じ）。"""
     by_id: dict[str, dict] = {}
@@ -760,15 +787,18 @@ def build_index_page(features: dict[str, list[dict[str, Any]]]) -> str:
 """
 
 
-def generate(tagged_path: Path, manholes_path: Path, output_dir: Path) -> dict[str, int]:
+def generate(
+    tagged_path: Path, manholes_path: Path, output_dir: Path, reviews_path: Optional[Path] = None,
+) -> dict[str, int]:
     raw = load_tagged(tagged_path)
+    comments = load_photo_comments(reviews_path)
     manholes = load_manholes(manholes_path)
     limit = 0
     try:
         limit = int(json.loads(tagged_path.read_text(encoding="utf-8")).get("limit") or 0)
     except (OSError, ValueError, AttributeError, TypeError):
         limit = 0
-    features = {key: feature_photos(raw, key) for key in FEATURES}
+    features = {key: with_comments(feature_photos(raw, key), comments) for key in FEATURES}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.html").write_text(build_index_page(features), encoding="utf-8")
     for key, photos in features.items():
@@ -782,9 +812,13 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--tagged", type=Path, default=DEFAULT_TAGGED)
     parser.add_argument("--manholes", type=Path, default=DEFAULT_MANHOLES)
+    parser.add_argument(
+        "--reviews", type=Path, default=None,
+        help="写真のひとこと（日次ジョブの artifact manhole-reviews.json の photo_comments）。無ければひとことなし",
+    )
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
-    counts = generate(args.tagged, args.manholes, args.output)
+    counts = generate(args.tagged, args.manholes, args.output, args.reviews)
     print(f"[gallery] wrote {args.output}: " + ", ".join(f"{k} {v}枚" for k, v in counts.items()))
     return 0
 

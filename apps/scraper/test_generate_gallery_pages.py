@@ -205,6 +205,26 @@ class GenerateTest(unittest.TestCase):
             self.assertIn("gl-media--whole", pages[key])
             self.assertIn(f'data-share-url="https://data.pokefuta.com/gallery/{key}/"', pages[key])
 
+    def test_comments_come_from_the_reviews_artifact_only(self):
+        tmp = Path(tempfile.mkdtemp())
+        reviews = tmp / "manhole-reviews.json"
+        reviews.write_text(json.dumps({"reviews": {}, "photo_comments": {"s1": " 雪だ！ ", "x": "ほか"}}), encoding="utf-8")
+        tagged = tmp / "tagged.json"
+        # tagged-photos.json に古い comment が残っていても使わない
+        tagged.write_text(json.dumps({"success": True, "features": {"snow": {"photos": [
+            {**_photo("s1", tags={"snow": True}), "comment": "古い"},
+            {**_photo("s2", tags={"snow": True}), "comment": "古い2"},
+        ]}}}), encoding="utf-8")
+        manholes = tmp / "pokefuta.ndjson"
+        manholes.write_text(json.dumps(MANHOLES["23"], ensure_ascii=False) + "\n", encoding="utf-8")
+        gallery.generate(tagged, manholes, tmp / "out", reviews)
+        html = (tmp / "out" / "snow" / "index.html").read_text(encoding="utf-8")
+        self.assertIn('<p class="gl-comment">雪だ！</p>', html)
+        self.assertNotIn("古い", html)
+        # artifact が無い日はひとことなし
+        gallery.generate(tagged, manholes, tmp / "out2", tmp / "missing.json")
+        self.assertNotIn("gl-comment\">", (tmp / "out2" / "snow" / "index.html").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

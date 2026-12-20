@@ -470,12 +470,14 @@ class TaggedPhotosTest(unittest.TestCase):
         # 風景は投稿者の「周辺の風景」と AI の scene=landscape の両方。投稿の新しい順
         self.assertEqual([p["id"] for p in features["landscape"]["photos"]], ["poster-landscape", "scene-landscape"])
 
-    def test_new_features_never_carry_visit_comments(self, *_mocks):
-        tags = {"snow": True, "night": True, "feet": True, "scene": "landscape"}
+    def test_tagged_photos_never_carry_visit_comments(self, *_mocks):
+        # tagged-photos.json はコミットされる。ひとことは artifact（manhole-reviews.json の photo_comments）で渡す
+        tags = {**PLUSH_TAGS, "snow": True, "night": True, "feet": True, "scene": "landscape",
+                "plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "human"}
         _, tagged, _ = self._build([_tagged("p1", tags, comment="ひとこと")])
-        self.assertEqual(tagged["features"]["snow"]["photos"][0]["comment"], "ひとこと")
-        for feature in ("night", "feet", "landscape"):
-            self.assertIsNone(tagged["features"][feature]["photos"][0]["comment"], feature)
+        self.assertNotIn("ひとこと", json.dumps(tagged, ensure_ascii=False))
+        for feature, entry in tagged["features"].items():
+            self.assertNotIn("comment", entry["photos"][0], feature)
 
     def test_plush_is_newest_upload_first_and_snow_is_newest_shot_first(self, *_mocks):
         snow = {"snow": True}
@@ -518,23 +520,21 @@ class TaggedPhotosTest(unittest.TestCase):
             "plush_score": 0.99,
             "created_at": "2026-01-01T00:00:00Z",
             "shot_at": "2026-01-02T03:04:05Z",
-            "comment": "たのしい",
             "poster_name": "なまえ",
             "poster_public_id": "pub-1",
             "ai_tags": {k: v for k, v in PLUSH_TAGS.items() if k not in ("model", "rep_score")},
         })
         text = json.dumps(tagged, ensure_ascii=False)
-        for secret in ("user-1", "visit-abc", "visit_id", "storage_key", "photos/abc.jpeg", "images.example", "rep_score", "scene_attrs"):
+        for secret in ("user-1", "visit-abc", "visit_id", "storage_key", "photos/abc.jpeg", "images.example", "rep_score", "scene_attrs", "たのしい"):
             self.assertNotIn(secret, text)
 
-    def test_unknown_poster_and_blank_comment_become_null(self, *_mocks):
+    def test_unknown_poster_becomes_null(self, *_mocks):
         _, tagged, _ = self._build([
             _tagged("abc", {"snow": True}, user_id="nobody", comment="   "),
         ])
         entry = tagged["features"]["snow"]["photos"][0]
         self.assertIsNone(entry["poster_name"])
         self.assertIsNone(entry["poster_public_id"])
-        self.assertIsNone(entry["comment"])
         self.assertEqual(entry["plush_score"], 0.0)
 
     def test_valid_plush_pokemon_shapes(self, *_mocks):
