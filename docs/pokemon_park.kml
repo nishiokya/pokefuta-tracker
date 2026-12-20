@@ -23,7 +23,7 @@ City: 郡山市
 Pokemon: ラッキー
 Series: ラッキー公園
 Status: open
-Open Date: 2022-03-01
+Open Date: 2022-03-28
 Official: https://www.pokemon.jp/info/event/detail/20276.html
 Note: 開成山公園（代表点）</description>
       <Point>
@@ -37,7 +37,7 @@ City: 柳津町
 Pokemon: ラッキー
 Series: ラッキー公園
 Status: open
-Open Date: 2022-04-29
+Open Date: 2022-07-07
 Official: https://www.pokemon.jp/info/event/detail/20288.html
 Note: 道の駅会津柳津（代表点）</description>
       <Point>
@@ -51,7 +51,7 @@ City: 昭和村
 Pokemon: ラッキー
 Series: ラッキー公園
 Status: open
-Open Date: 2022-05-03
+Open Date: 2022-06-28
 Official: https://www.pokemon.jp/info/event/detail/20286.html
 Note: からむし織の里しょうわ（代表点）</description>
       <Point>
@@ -115,6 +115,20 @@ Note: 北上市立公園 展勝地（代表点）</description>
       </Point>
     </Placemark>
     <Placemark>
+      <name>イシツブテ公園 in もりおか</name>
+      <description>Prefecture: 岩手県
+City: 盛岡市
+Pokemon: イシツブテ
+Series: イシツブテ公園
+Status: open
+Open Date: 2026-04-09
+Official: https://www.famitsu.com/article/202604/71397
+Note: 盛岡中央公園。座標は園内のポケふた（467）</description>
+      <Point>
+        <coordinates>141.128421,39.694005,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
       <name>ミジュマル公園 in すずか</name>
       <description>Prefecture: 三重県
 City: 鈴鹿市
@@ -140,6 +154,34 @@ Official: https://www.pokemon.jp/info/event/detail/20379.html
 Note: 鳥羽マリンターミナル北側（代表点はターミナル）</description>
       <Point>
         <coordinates>136.844978,34.490243,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
+      <name>ラプラス公園 in かせぬま</name>
+      <description>Prefecture: 宮城県
+City: 利府町
+Pokemon: ラプラス
+Series: ラプラス公園
+Status: open
+Open Date: 2025-10-31
+Official: https://www.famitsu.com/article/202510/56627
+Note: モリリン加瀬沼公園。座標は園内のポケふた（447）</description>
+      <Point>
+        <coordinates>140.983236,38.311641,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
+      <name>ラプラス公園 in せんだい</name>
+      <description>Prefecture: 宮城県
+City: 仙台市
+Pokemon: ラプラス
+Series: ラプラス公園
+Status: open
+Open Date: 2026-04-23
+Official: https://x.com/Pokemon_cojp/status/2047186209969987910
+Note: 海岸公園（藤塚地区）。座標は園内のポケふた（474）</description>
+      <Point>
+        <coordinates>140.956528,38.182602,0</coordinates>
       </Point>
     </Placemark>
   </Document>

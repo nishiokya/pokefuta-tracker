@@ -1,4 +1,5 @@
 {
+  "_comment": "期間のあるキャラクターマンホールの企画（今はアイマス20周年「ふたマス!!!!!!」のスポットチェックインだけ）。キーは企画の slug、spots は図鑑のマンホールID→公式チェックインのパス。手で編集し、generate_character_work_pages.py が ends_at まで作品ページにチェックインのリンクを出す。_ で始まるキーは読み飛ばす。",
   "idolmaster": {
     "type": "idolmaster_20th_checkin",
     "name": "ふたマス!!!!!! スポットチェックイン",

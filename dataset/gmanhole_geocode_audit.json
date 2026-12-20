@@ -1,4 +1,5 @@
 {
+  "_comment": "ガンダムマンホールの住所→緯度経度の引き当ての記録（どの候補をなぜ選んだか）。apps/tools/geocode_gmanhole.py が実行のたびに丸ごと書き直す（手で編集しない）。manhole-semantic-editor が座標を直すときに参照する。",
   "generated_at": "2026-06-14T08:27:20.206404Z",
   "records": [
     {

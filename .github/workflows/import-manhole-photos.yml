@@ -81,7 +81,6 @@ jobs:
             --featured-photo-overrides dataset/manhole_featured_photos.json \
             --tagged-output docs/api/tagged-photos.json \
             --reviews-output build/manhole-reviews.json
-          cp docs/latest-manhole-photos.json apps/web/latest-manhole-photos.json
 
       - name: Import photos (download, square-crop, cleanup)
         env:
@@ -127,7 +126,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/latest-manhole-photos.json apps/web/latest-manhole-photos.json dataset/manhole/image docs/api
+          git add docs/latest-manhole-photos.json dataset/manhole/image docs/api
           if git diff --cached --quiet; then
             echo "No data changes; skipping commit and deploy."
             exit 0
