@@ -4,7 +4,7 @@ NOTE: 通常は `.github/workflows/import-manhole-photos.yml` が日次（JST 07
 
 Run these two steps in order:
 
-1. Copy `../pokefuta/public/data/latest-manhole-photos.json` to both `apps/web/latest-manhole-photos.json` and `docs/latest-manhole-photos.json`
+1. Copy `../pokefuta/public/data/latest-manhole-photos.json` to `docs/latest-manhole-photos.json`（`apps/web/` にはコピーしない。ローカル確認は `dist/` で行う）
 2. Run `python3 apps/tools/import_latest_manhole_photos.py --presign-r2` from the project root
 
 Prerequisite: `pokefuta` リポジトリが `../pokefuta/` に存在すること（`latest-manhole-photos.json` のコピー元）。

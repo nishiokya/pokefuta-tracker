@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "lsof -ti:8000 >/dev/null 2>&1 || nohup python3 -m http.server 8000 --directory apps/web >/tmp/pokefuta-server.log 2>&1 &",
+            "command": "[ -d dist ] || exit 0; lsof -ti:8000 >/dev/null 2>&1 || nohup python3 -m http.server 8000 --directory dist >/tmp/pokefuta-server.log 2>&1 &",
             "async": true,
             "statusMessage": "http://localhost:8000 を起動中..."
           }

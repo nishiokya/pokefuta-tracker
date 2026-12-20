@@ -15,8 +15,7 @@ pokefuta-tracker/
 │   │   ├── clean_and_notify.py     # データクリーニング（参考）
 │   │   ├── fill_address.py         # 住所フィールド自動補完
 │   │   ├── generate_character_manhole_page.py # character_manholes.html（キャラクターマンホールLP）生成
-│   │   ├── pokefuta.ndjson         # 【内部用・完全版】全レコード (active + deleted)
-│   │   └── test_pokefuta.json      # テストデータ
+│   │   └── pokefuta.ndjson         # 【内部用・完全版】全レコード (active + deleted)
 │   └── web/                        # Web UI ソースコード
 │       ├── index.html              # メインマップ
 │       ├── nearby_manholes.html    # 近くのマンホール検索
@@ -25,7 +24,6 @@ pokefuta-tracker/
 ├── dataset/                        # 手動管理メタデータ
 │   ├── manhole_titles.json         # マンホールメタデータ統合マスタ（称号・詳細情報・自治体URL）
 │   ├── pokemon_park.tsv            # ポケモンパーク情報
-│   ├── mie_stamp_2025_v2.tsv       # 三重県スタンプ情報
 │   └── manhole_icon.png            # マンホールアイコン
 ├── docs/                           # 【公開用・アクティブ版】GitHub Pages用
 │   ├── pokefuta.ndjson             # 公開データ（active レコードのみ）

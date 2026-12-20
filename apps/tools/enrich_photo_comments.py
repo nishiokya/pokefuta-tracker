@@ -14,7 +14,7 @@ latest-manhole-photos.json の各エントリに追加する。
 
   # 複数ファイルをまとめて更新
   python apps/scraper/enrich_photo_comments.py \\
-      --inputs apps/web/latest-manhole-photos.json docs/latest-manhole-photos.json
+      --inputs docs/latest-manhole-photos.json path/to/other.json
 
   # 既存の抽出済みエントリを上書き再抽出
   python apps/scraper/enrich_photo_comments.py --overwrite
@@ -179,7 +179,7 @@ def main() -> int:
     parser.add_argument(
         "--inputs",
         nargs="+",
-        default=["apps/web/latest-manhole-photos.json", "docs/latest-manhole-photos.json"],
+        default=["docs/latest-manhole-photos.json"],
         help="対象の latest-manhole-photos.json ファイルパス（複数可）",
     )
     parser.add_argument("--overwrite", action="store_true", help="抽出済みエントリを上書き再抽出する")
