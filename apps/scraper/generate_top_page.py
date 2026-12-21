@@ -89,6 +89,8 @@ DEFAULT_STATS = ROOT / "docs" / "api" / "site-stats.json"
 DEFAULT_TAGGED = ROOT / "docs" / "api" / "tagged-photos.json"
 # トップのギャラリーの節で、特集ごとに並べる写真の数
 GALLERY_FEATURE_THUMBS = 3
+# トップに出す特集。夜・足元・風景は /gallery/ の一覧からだけ行ける（2026-12-21）
+TOP_GALLERY_FEATURES = ("plush", "snow")
 DEFAULT_EVENTS = ROOT / "dataset" / "prefecture_events.json"
 DEFAULT_IMAGE_DIR = ROOT / "dataset" / "manhole" / "image"
 
@@ -512,7 +514,7 @@ def load_gallery(path: Path | None) -> dict[str, list[dict]]:
     if not path or not path.exists():
         return {}
     raw = load_tagged(path)
-    return {key: feature_photos(raw, key) for key in GALLERY_FEATURES}
+    return {key: feature_photos(raw, key) for key in TOP_GALLERY_FEATURES}
 
 
 # ── 写真の選び方 ──────────────────────────────────────────────────────────
@@ -1018,7 +1020,8 @@ def render_gallery(data: TopData) -> str:
     （ぬいぐるみは蓋とぬいぐるみの切り抜き、雪は写真全体）。
     """
     cards = []
-    for key, meta in GALLERY_FEATURES.items():
+    for key in TOP_GALLERY_FEATURES:
+        meta = GALLERY_FEATURES[key]
         photos = data.gallery.get(key) or []
         if not photos:
             continue
