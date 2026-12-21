@@ -962,7 +962,9 @@
   "9df98464-e1e4-4cab-bc64-c6efcc1c52d1": {
     "tags": [
       "keroro"
-    ]
+    ],
+    "canonical_ref": "character:tokorozawa-keroro-led",
+    "review_status": "matched"
   },
   "7169b328-f9b4-4d8d-8c14-a117a4288438": {
     "tags": [
@@ -1390,32 +1392,44 @@
   "3f3774c6-261b-436d-9ea3-74f8c0265c35": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-1-cityhall",
+    "review_status": "matched"
   },
   "1e682f16-be94-400f-b870-cda3b5a5a300": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-5-pinoko-red",
+    "review_status": "matched"
   },
   "0dead881-548e-4a1b-b517-1d1f4ba78810": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-2-maesawa",
+    "review_status": "matched"
   },
   "3f43b38d-faf7-4311-a071-083ce29be51b": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-4-pinoko-takiyama",
+    "review_status": "matched"
   },
   "bfa28429-d526-4f45-9f2d-728a9dd6c16f": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-3-kiriko",
+    "review_status": "matched"
   },
   "3fcfa388-5efd-4fca-a805-cb0ec8b669ba": {
     "tags": [
       "black-jack"
-    ]
+    ],
+    "canonical_ref": "character:higashikurume-blackjack-6-pinoko-blue",
+    "review_status": "matched"
   },
   "914ff288-777e-43c9-8752-8f5e0254c49b": {
     "tags": [

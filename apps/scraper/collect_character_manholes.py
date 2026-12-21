@@ -64,6 +64,8 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "邪神ちゃんドロップキック": {"marker_label": "邪", "marker_color": "#7c3aed"},
     "成瀬は天下を取りにいく": {"marker_label": "成", "marker_color": "#eab308"},
     "初音ミク": {"marker_label": "ミ", "marker_color": "#0891b2"},
+    "ブラック・ジャック": {"marker_label": "ブ", "marker_color": "#1f2937"},
+    "ケロロ軍曹": {"marker_label": "ケ", "marker_color": "#16a34a"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -167,6 +169,18 @@ WORKS: List[Dict[str, Any]] = [
         # 座標は、写真館に投稿がある3か所は写真の位置情報、大通公園と大倉山は市の設置場所図からの推定。
         "source_type": "ndjson",
         "path": "dataset/sapporo_yukimiku_manholes.ndjson",
+    },
+    {
+        # 東久留米市の『ブラック・ジャック』の蓋6枚（東久留米市「東久留米市のデザインマンホール蓋」で確認）。
+        # 座標は6枚ともポケふた写真館に投稿された写真の位置情報。
+        "source_type": "ndjson",
+        "path": "dataset/higashikurume_blackjack_manholes.ndjson",
+    },
+    {
+        # ケロロ軍曹の蓋。熊本市の2枚（熊本市観光ガイドで確認、住所を国土地理院の住所検索で座標化）と、
+        # 所沢市・東所沢の広告用LEDマンホール1枚（座標は写真館の投稿写真の位置情報）。
+        "source_type": "ndjson",
+        "path": "dataset/keroro_manholes.ndjson",
     },
 ]
 

@@ -94,6 +94,8 @@ on:
       - 'dataset/minamishimabara_jashinchan_manholes.ndjson' # curated Minamishimabara Jashin-chan manhole
       - 'dataset/otsu_naruse_manholes.ndjson' # curated Otsu Naruse manholes
       - 'dataset/sapporo_yukimiku_manholes.ndjson' # curated Sapporo Yuki Miku manholes
+      - 'dataset/higashikurume_blackjack_manholes.ndjson' # curated Higashikurume Black Jack manholes
+      - 'dataset/keroro_manholes.ndjson' # curated Keroro manholes (Kumamoto, Tokorozawa)
       - 'dataset/character_manhole_events.json' # time-bounded character manhole events
       - 'dataset/manhole/image/**' # local popup photos
       - 'tools/**'      # i18n build scripts
