@@ -63,6 +63,7 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "頭文字D": {"marker_label": "頭", "marker_color": "#dc2626"},
     "邪神ちゃんドロップキック": {"marker_label": "邪", "marker_color": "#7c3aed"},
     "成瀬は天下を取りにいく": {"marker_label": "成", "marker_color": "#eab308"},
+    "初音ミク": {"marker_label": "ミ", "marker_color": "#0891b2"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -160,6 +161,12 @@ WORKS: List[Dict[str, Any]] = [
         # 膳所駅前の座標はポケふた写真館に投稿された写真の位置情報、におの浜は設置住所の街区を国土地理院の住所検索で座標化。
         "source_type": "ndjson",
         "path": "dataset/otsu_naruse_manholes.ndjson",
+    },
+    {
+        # 札幌市の雪ミクマンホール（下水道展'23札幌の記念で市内5か所。札幌市「デザインマンホール」のページで確認）。
+        # 座標は、写真館に投稿がある3か所は写真の位置情報、大通公園と大倉山は市の設置場所図からの推定。
+        "source_type": "ndjson",
+        "path": "dataset/sapporo_yukimiku_manholes.ndjson",
     },
 ]
 

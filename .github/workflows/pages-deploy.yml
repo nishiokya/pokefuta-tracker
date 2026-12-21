@@ -93,6 +93,7 @@ on:
       - 'dataset/shibukawa_initiald_manholes.ndjson' # curated Shibukawa Initial D manholes
       - 'dataset/minamishimabara_jashinchan_manholes.ndjson' # curated Minamishimabara Jashin-chan manhole
       - 'dataset/otsu_naruse_manholes.ndjson' # curated Otsu Naruse manholes
+      - 'dataset/sapporo_yukimiku_manholes.ndjson' # curated Sapporo Yuki Miku manholes
       - 'dataset/character_manhole_events.json' # time-bounded character manhole events
       - 'dataset/manhole/image/**' # local popup photos
       - 'tools/**'      # i18n build scripts

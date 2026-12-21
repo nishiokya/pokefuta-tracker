@@ -106,8 +106,10 @@
     "label": "初音ミク",
     "name": "初音ミク",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "初音ミク"
+    ]
   },
   {
     "slug": "evangelion",
