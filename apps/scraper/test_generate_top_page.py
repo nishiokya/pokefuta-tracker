@@ -731,6 +731,13 @@ class GalleryBlockTest(unittest.TestCase):
         self.assertNotIn('loading="eager"', block)
         self.assertIn('href="gallery/"', block)
 
+    def test_only_plush_and_snow_on_top(self) -> None:
+        photo = {"id": "p1", "manhole_id": 1, "ai_tags": {}}
+        features = {key: {"photos": [photo]} for key in module.GALLERY_FEATURES}
+        block = self._html({"success": True, "features": features})
+        links = re.findall(r'href="gallery/(\w+)/"', block)
+        self.assertEqual(["plush", "snow"], links)
+
     def test_no_data_hides_the_section(self) -> None:
         self.assertEqual(self._html(None).strip(), "")
         self.assertEqual(self._html({"success": False}).strip(), "")
