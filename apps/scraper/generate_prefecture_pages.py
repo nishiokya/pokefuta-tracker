@@ -295,7 +295,12 @@ def _small_photo_url(value: object) -> str:
     return url if url.endswith("?size=small") else url.split("?", 1)[0] + "?size=small"
 
 
-def load_design_tags(design_path: Path) -> tuple[dict[str, list[str]], dict[str, dict]]:
+def load_design_tags(
+    design_path: Path,
+    character_path: Path | None = None,
+    gundam_path: Path | None = None,
+    groups_path: Path | None = None,
+) -> tuple[dict[str, list[str]], dict[str, dict]]:
     """写真館の投稿ID → タグ（slug）と、slug → グループ。写真館と同じ付け方（api/design_manhole_tags.json）。
 
     設置場所に紐付いた投稿（canonical_ref）は作品のグループ、overrides に手で書いた tags はそのまま。
@@ -315,8 +320,11 @@ def load_design_tags(design_path: Path) -> tuple[dict[str, list[str]], dict[str,
         from manhole_groups import load_groups
     if not design_path.exists():
         return {}, {}
-    groups = load_groups()
-    records = load_ndjson(ROOT / "docs" / "character_manholes.ndjson") + gundam_work_records(load_ndjson(DEFAULT_GUNDAM))
+    groups = load_groups(groups_path) if groups_path else load_groups()
+    records = (
+        load_ndjson(character_path or ROOT / "docs" / "character_manholes.ndjson")
+        + gundam_work_records(load_ndjson(gundam_path or DEFAULT_GUNDAM))
+    )
     data = design_manhole_tags([r for r in records if character_active(r)], load_ndjson(design_path), groups, "")
     tags_by_post = {post_id: post["tags"] for post_id, post in data["posts"].items()}
     return tags_by_post, {group["slug"]: group for group in data["groups"]}

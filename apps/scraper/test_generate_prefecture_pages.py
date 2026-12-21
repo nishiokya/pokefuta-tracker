@@ -2071,11 +2071,33 @@ class DesignManholeSectionTest(unittest.TestCase):
         self.assertNotIn("design-tag-row", plain)
         self.assertNotIn('class="design-card-tag"', plain)
 
-    def test_design_tags_match_the_studio_tag_api(self) -> None:
-        tags_by_post, groups = MODULE.load_design_tags(MODULE.DEFAULT_DESIGN_MANHOLES)
-        self.assertIn("gundam", groups)
-        # 設置場所に紐付いた（canonical_ref gundam:*）だけの投稿にもガンダムのタグが付く
-        self.assertIn("gundam", tags_by_post.get("90e3e7de-6d50-42d6-8741-df6e7a7dc999", []))
+    def test_design_tags_follow_canonical_ref_and_manual_tags(self) -> None:
+        """写真館と同じ付け方。日次で入れ替わる実データの投稿IDには頼らず、合成データで確かめる。"""
+        import json
+        groups = [
+            {"slug": "black-jack", "label": "ブラック・ジャック", "name": "ブラック・ジャック",
+             "category": "anime", "kind": "catalog", "works": ["ブラック・ジャック"]},
+            {"slug": "baseball", "label": "野球", "name": "野球のマンホール", "category": "sports", "kind": "open"},
+            {"slug": "carp", "label": "カープ", "name": "広島東洋カープ", "category": "sports", "kind": "open",
+             "parent": "baseball"},
+        ]
+        character = {"id": "bj-1", "work": "ブラック・ジャック", "status": "active", "prefecture": "東京都",
+                     "lat": 35.75, "lng": 139.52}
+        posts = [
+            {"source_id": "linked", "status": "active", "canonical_ref": "character:bj-1"},
+            {"source_id": "manual", "status": "active", "tags": ["carp", "unknown"]},
+            {"source_id": "hidden", "status": "hidden", "tags": ["carp"]},
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "groups.json").write_text(json.dumps(groups, ensure_ascii=False), encoding="utf-8")
+            (root / "character.ndjson").write_text(json.dumps(character, ensure_ascii=False), encoding="utf-8")
+            (root / "gundam.ndjson").write_text("", encoding="utf-8")
+            (root / "design.ndjson").write_text("\n".join(json.dumps(p) for p in posts), encoding="utf-8")
+            tags_by_post, by_slug = MODULE.load_design_tags(
+                root / "design.ndjson", root / "character.ndjson", root / "gundam.ndjson", root / "groups.json")
+        self.assertEqual({"linked": ["black-jack"], "manual": ["carp", "baseball"]}, tags_by_post)
+        self.assertEqual({"black-jack", "baseball", "carp"}, set(by_slug))
 
     def test_page_shows_the_section_with_and_without_pokefuta(self) -> None:
         records = MODULE.load_records(MODULE.DEFAULT_MANHOLES)
