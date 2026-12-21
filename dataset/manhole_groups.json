@@ -106,8 +106,10 @@
     "label": "初音ミク",
     "name": "初音ミク",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "初音ミク"
+    ]
   },
   {
     "slug": "evangelion",
@@ -194,8 +196,10 @@
     "label": "ケロロ軍曹",
     "name": "ケロロ軍曹",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "ケロロ軍曹"
+    ]
   },
   {
     "slug": "initial-d",
@@ -248,8 +252,10 @@
     "label": "ブラック・ジャック",
     "name": "ブラック・ジャック",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "ブラック・ジャック"
+    ]
   },
   {
     "slug": "plants",

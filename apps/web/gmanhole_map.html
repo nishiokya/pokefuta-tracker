@@ -836,10 +836,17 @@
         onclick="if(window.trackEvent){window.trackEvent('popup_click_google_maps',{surface:'gmanhole_map_popup',${eventParams}});}">${esc(label)}</a>`;
     }
 
-    // 公式の座標が無く、設置住所の街区を住所検索で座標化した点（coordinate_method: gsi_address_block）。
-    // ピンは街区の代表点で、蓋そのものから100m前後ずれることがある。正確な道案内に見せない。
+    // 公式の座標が無く、蓋そのものの位置ではない点。正確な道案内に見せない。
+    // - gsi_address_block: 設置住所の街区を住所検索で座標化（街区の代表点で、100m前後ずれることがある）
+    // - official_site_map_image: 自治体の設置場所図（画像）から読み取った推定（数十mずれることがある）
+    const APPROXIMATE_METHODS = { gsi_address_block: 'address', official_site_map_image: 'map_image' };
     function isApproximateLocation(d){
-      return d.coordinate_method === 'gsi_address_block';
+      return Object.prototype.hasOwnProperty.call(APPROXIMATE_METHODS, d.coordinate_method);
+    }
+    function approximateSourceText(d){
+      return APPROXIMATE_METHODS[d.coordinate_method] === 'map_image'
+        ? '自治体の設置場所図から推定した'
+        : `設置住所（${esc(d.address || '')}）からの`;
     }
 
     function buildDetailAction(url, label, eventParams){
@@ -931,7 +938,7 @@
       const sourceUrl = safeHttpUrl(d.source_url);
       const approximate = isApproximateLocation(d);
       const approxNote = approximate
-        ? `<p class="travel-popup-approx">⚠ ピンは設置住所（${esc(d.address || '')}）からのおおよその位置です。${d.landmark ? `現地では「${esc(d.landmark)}」を目印に探してください。` : ''}</p>`
+        ? `<p class="travel-popup-approx">⚠ ピンは${approximateSourceText(d)}おおよその位置です。${d.landmark ? `現地では「${esc(d.landmark)}」を目印に探してください。` : ''}</p>`
         : '';
       return buildTravelPopup({
         d,
