@@ -190,6 +190,9 @@ DEFAULT_DESIGN_MANHOLES = ROOT / "docs" / "design_manholes.ndjson"
 DESIGN_SHOWCASE_LIMIT = 8
 DESIGN_STUDIO_LIST_URL = "https://pokefuta.com/design-manholes"
 DESIGN_STUDIO_HOST = "pokefuta.com"
+# 写真館のタグ別一覧（/design-manholes/tags/<slug>）。slug は manhole_groups.json の台帳で英小文字・数字・ハイフンだけ
+DESIGN_STUDIO_TAG_URL = "https://pokefuta.com/design-manholes/tags/"
+DESIGN_CARD_TAG_LIMIT = 2
 DEFAULT_OUTPUT = ROOT / "dist" / "prefectures"
 PREFECTURE_SEO: dict[str, dict[str, str]] = {
     "千葉県": {
@@ -292,8 +295,53 @@ def _small_photo_url(value: object) -> str:
     return url if url.endswith("?size=small") else url.split("?", 1)[0] + "?size=small"
 
 
-def load_design_posts(path: Path) -> dict[str, list[dict]]:
+def load_design_tags(
+    design_path: Path,
+    character_path: Path | None = None,
+    gundam_path: Path | None = None,
+    groups_path: Path | None = None,
+) -> tuple[dict[str, list[str]], dict[str, dict]]:
+    """写真館の投稿ID → タグ（slug）と、slug → グループ。写真館と同じ付け方（api/design_manhole_tags.json）。
+
+    設置場所に紐付いた投稿（canonical_ref）は作品のグループ、overrides に手で書いた tags はそのまま。
+    付け方の正は generate_character_work_pages.design_manhole_tags なので、そこを呼ぶ。
+    """
+    try:
+        from apps.scraper.generate_character_work_pages import (
+            DEFAULT_GUNDAM, _is_active as character_active, design_manhole_tags, gundam_work_records, load_ndjson,
+        )
+        from apps.scraper.manhole_groups import load_groups
+    except ModuleNotFoundError as exc:
+        if exc.name != "apps":
+            raise
+        from generate_character_work_pages import (
+            DEFAULT_GUNDAM, _is_active as character_active, design_manhole_tags, gundam_work_records, load_ndjson,
+        )
+        from manhole_groups import load_groups
+    if not design_path.exists():
+        return {}, {}
+    groups = load_groups(groups_path) if groups_path else load_groups()
+    records = (
+        load_ndjson(character_path or ROOT / "docs" / "character_manholes.ndjson")
+        + gundam_work_records(load_ndjson(gundam_path or DEFAULT_GUNDAM))
+    )
+    data = design_manhole_tags([r for r in records if character_active(r)], load_ndjson(design_path), groups, "")
+    tags_by_post = {post_id: post["tags"] for post_id, post in data["posts"].items()}
+    return tags_by_post, {group["slug"]: group for group in data["groups"]}
+
+
+def _card_tags(slugs: list[str], groups: dict[str, dict]) -> list[dict]:
+    """カードに出すタグ。子（カープ）があれば親（野球）は省く。写真館のカードと同じ見せ方。"""
+    known = [groups[slug] for slug in slugs if slug in groups]
+    parents = {group.get("parent") for group in known if group.get("parent")}
+    return [group for group in known if group["slug"] not in parents][:DESIGN_CARD_TAG_LIMIT]
+
+
+def load_design_posts(
+    path: Path, tags_by_post: dict[str, list[str]] | None = None,
+) -> dict[str, list[dict]]:
     """県 → 写真館に公開投稿されたデザインマンホール（新しい順）。写真と投稿ページの両方があるものだけ。"""
+    tags_by_post = tags_by_post or {}
     by_pref: dict[str, list[dict]] = {}
     if not path.exists():
         return by_pref
@@ -316,6 +364,7 @@ def load_design_posts(path: Path) -> dict[str, list[dict]]:
             "photo_url": photo_url,
             "source_url": source_url,
             "created_at": str(row.get("created_at") or ""),
+            "tags": list(tags_by_post.get(str(row.get("source_id") or ""), [])),
         })
     for posts in by_pref.values():
         posts.sort(key=lambda post: post["created_at"], reverse=True)
@@ -329,14 +378,48 @@ def _with_campaign(url: str, slug: str) -> str:
     return f"{base}{joiner}{campaign_params(slug)}{hash_mark}{fragment}"
 
 
-def _design_manhole_section(prefecture: str, slug: str, posts: list[dict] | None) -> str:
+def _tag_link(group: dict, slug: str, css: str, count: int | None = None, position: int | None = None) -> str:
+    """写真館のタグ別一覧へのチップ。"""
+    href = _with_campaign(DESIGN_STUDIO_TAG_URL + quote(group["slug"]), slug)
+    count_html = f'<small>{count}</small>' if count is not None else ""
+    position_attr = f' data-position="{position}"' if position is not None else ""
+    return (
+        f'<a class="{css}" href="{escape_attr(href)}" data-track="prefecture_design_manhole_click"{position_attr} '
+        f'data-destination="design_manhole_tag" data-content-id="{escape_attr(group["slug"])}" '
+        f'data-surface="design_manholes">{escape(group["label"])}{count_html}</a>'
+    )
+
+
+def _design_manhole_section(
+    prefecture: str, slug: str, posts: list[dict] | None, groups: dict[str, dict] | None = None,
+) -> str:
     """この県で見つかったデザインマンホール。写真館の投稿へのリンク（図鑑に個別ページは作らない）。"""
     if not posts:
         return ""
+    groups = groups or {}
+    # 県内の投稿についたタグを多い順に。子のタグ（カープ）は親（野球）にも数える
+    tag_counts: Counter = Counter()
+    for post in posts:
+        tag_counts.update(tag for tag in post.get("tags", []) if tag in groups)
+    order = list(groups)
+    tag_row = ""
+    if tag_counts:
+        ranked = sorted(tag_counts, key=lambda tag: (-tag_counts[tag], order.index(tag)))
+        chips = "".join(
+            _tag_link(groups[tag], slug, "design-tag-chip", tag_counts[tag], position)
+            for position, tag in enumerate(ranked, start=1)
+        )
+        tag_row = f'<nav class="design-tag-row" aria-label="{escape_attr(prefecture)}のデザインマンホールをタグで見る">{chips}</nav>'
     cards = []
     for position, post in enumerate(posts[:DESIGN_SHOWCASE_LIMIT], start=1):
         name = post["title"] or "デザインマンホール"
         place = post["city"] or prefecture
+        shown_tags = _card_tags(post.get("tags", []), groups)
+        card_tags = (
+            '<span class="design-card-tags">'
+            + "".join(_tag_link(group, slug, "design-card-tag") for group in shown_tags)
+            + "</span>"
+        ) if shown_tags else ""
         cards.append(
             f'<article class="photo-card">'
             f'<a class="photo-card-image" href="{escape_attr(_with_campaign(post["source_url"], slug))}" '
@@ -347,7 +430,7 @@ def _design_manhole_section(prefecture: str, slug: str, posts: list[dict] | None
             f'alt="{escape_attr(place)}で見つかったデザインマンホール「{escape_attr(name)}」の投稿写真" '
             f'loading="lazy" decoding="async" width="640" height="480">'
             f'<span><strong>{escape(name)}</strong><small>{escape(place)}</small></span></a>'
-            f'</article>'
+            f'{card_tags}</article>'
         )
     more = (
         f'{len(posts)}枚のうち新しい{DESIGN_SHOWCASE_LIMIT}枚を表示しています。'
@@ -359,6 +442,7 @@ def _design_manhole_section(prefecture: str, slug: str, posts: list[dict] | None
         <h2 id="design-heading">{escape(prefecture)}で見つかったデザインマンホール</h2>
         <p>ポケふた以外のご当地デザインマンホールも、写真館にみんなが投稿しています。{more}</p>
       </div>
+      {tag_row}
       <div class="photo-showcase-grid">{"".join(cards)}</div>
       <p><a class="inline-link" href="{escape_attr(_with_campaign(DESIGN_STUDIO_LIST_URL, slug))}" data-track="prefecture_design_manhole_click"
         data-destination="design_manholes_list" data-surface="design_manholes">みんなのデザインマンホールを写真館で見る</a></p>
@@ -2592,6 +2676,15 @@ PAGE_CSS = """    :root { color-scheme: light; }
     .photo-card-image small { overflow: hidden; color: #75685c; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
     .photo-card-poster { display: block; padding: 0 10px 9px; overflow: hidden; color: #75685c; font-size: .72rem; text-overflow: ellipsis; white-space: nowrap; }
     .photo-card-poster a { color: #176f68; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+    .design-tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .design-tag-chip, .design-card-tag {
+      display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+      background: #f1ecf8; color: #57408f; font-weight: 800; text-decoration: none;
+    }
+    .design-tag-chip { min-height: 32px; padding: 4px 12px; font-size: .8rem; }
+    .design-tag-chip small { color: #75685c; font-size: .72rem; font-weight: 700; }
+    .design-card-tags { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 10px 9px; }
+    .design-card-tag { padding: 2px 8px; font-size: .7rem; }
     .photo-card-upload {
       display: grid; place-items: center; min-height: 44px; padding: 6px 9px;
       border-top: 1px solid #ece4d7; color: #176f68; font-size: .75rem;
@@ -2985,6 +3078,7 @@ def build_page(
     wanted: dict | None = None,
     parks: list[dict] | None = None,
     park_total: int = 0,
+    design_tag_groups: dict[str, dict] | None = None,
 ) -> str:
     """parks: この県のポケモン公園（pokemon_parks.load_parks の県の分）。park_total は全国の数。"""
     photos = photos or {}
@@ -3090,7 +3184,7 @@ def build_page(
     events_html = _events_html(events) + _parks_html(prefecture, parks, park_total)
     wanted_html = _wanted_html(prefecture, slug, wanted)
     related_html = _related_prefectures(prefecture, empty_prefectures)
-    design_html = _design_manhole_section(prefecture, slug, design_posts)
+    design_html = _design_manhole_section(prefecture, slug, design_posts, design_tag_groups)
     duration_html = _visit_duration_html(prefecture, records, durations)
     visit_guide_html = _visit_guide_html(records, visit_guide)
     coverage_text = "" if visit_guide_html else _coverage_text(prefecture, coverage, pending)
@@ -3392,6 +3486,7 @@ def generate_all(
     wanted: dict[str, dict] | None = None,
     oshi: dict[str, dict] | None = None,
     parks: list[dict] | None = None,
+    design_tag_groups: dict[str, dict] | None = None,
 ) -> int:
     photos = photos or {}
     parks_by_pref: dict[str, list[dict]] = {}
@@ -3435,6 +3530,7 @@ def generate_all(
             (wanted or {}).get(prefecture),
             parks_by_pref.get(prefecture),
             len(parks or []),
+            design_tag_groups,
         )
         (out_dir / "index.html").write_text(html, encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -3498,13 +3594,15 @@ def main() -> int:
     events = load_events(args.events)
     visit_guides = load_visit_guides(args.guides)
     durations = load_durations(args.durations)
+    tags_by_post, design_tag_groups = load_design_tags(args.design_manholes)
     count = generate_all(
         records, pokemon_slugs, trivia, args.output, events, photos, visit_guides,
         durations, _trips_by_prefecture(records, durations),
-        load_design_posts(args.design_manholes),
+        load_design_posts(args.design_manholes, tags_by_post),
         wanted_places(load_wanted(args.wanted), records),
         load_oshi(args.oshi),
         pokemon_parks.load_parks(),
+        design_tag_groups,
     )
     print(
         f"[generate_prefecture_pages] wrote {count} pages to "
