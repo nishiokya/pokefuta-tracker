@@ -29,6 +29,13 @@ except ModuleNotFoundError as exc:
     import rakuten_affiliate as rakuten
 
 try:
+    from apps.scraper import pokemon_parks
+except ModuleNotFoundError as exc:
+    if exc.name != "apps":
+        raise
+    import pokemon_parks
+
+try:
     from apps.scraper.visit_durations import (
         DEFAULT_DURATIONS, duration_html, duration_range, find_entry, load_durations,
     )
@@ -479,6 +486,67 @@ def _events_html(events: list[dict] | None, today: date | None = None) -> str:
         '<section class="event-card" aria-labelledby="event-heading">\n'
         '      <h2 id="event-heading">開催中のイベント・スタンプラリー</h2>\n'
         f'      {"".join(items)}\n'
+        "    </section>\n\n    "
+    )
+
+
+def _parks_html(prefecture: str, parks: list[dict] | None, total: int = 0) -> str:
+    """この県のポケモン公園（dataset/pokemon_park.tsv、pokemon_parks.load_parks）。推しポケモンの遊具がある公園で、
+    どの公園にも開園記念のポケふたが1枚ある。公園ごとに園内の蓋・場所の地図・公式のお知らせへ。
+    total は全国の公園の数（特集へのリンクに添える）。"""
+    if not parks:
+        return ""
+    parks = sorted(parks, key=lambda p: (p.get("open_date", ""), p.get("id", "")))
+    oshi = list(dict.fromkeys(p["pokemon"] for p in parks if p.get("pokemon")))
+    items = []
+    for park in parks:
+        mid = park["manhole_id"]
+        host = pokemon_parks.host_place(park)
+        opened = pokemon_parks.open_date_label(park)
+        meta = "・".join(x for x in (park.get("city", ""), host, f"{opened}開園" if opened else "") if x)
+        links = [
+            f'<a href="/manholes/{quote(mid)}/" data-track="prefecture_park_click" '
+            f'data-destination="manhole" data-content-id="{escape_attr(mid)}">園内のポケふた</a>'
+        ]
+        if park.get("lat") and park.get("lng"):
+            maps = f"https://www.google.com/maps/search/?api=1&query={park['lat']},{park['lng']}"
+            links.append(
+                f'<a href="{escape_attr(maps)}" target="_blank" rel="noopener noreferrer" '
+                f'data-track="prefecture_park_click" data-destination="google_maps" '
+                f'data-content-id="{escape_attr(mid)}">場所の地図</a>'
+            )
+        url = park.get("official_url", "")
+        if pokemon_parks.is_official_url(url):
+            links.append(
+                f'<a href="{escape_attr(url)}" target="_blank" rel="noopener noreferrer" '
+                f'data-track="prefecture_park_click" data-destination="official" '
+                f'data-content-id="{escape_attr(mid)}">公式のお知らせ</a>'
+            )
+        tile = tile_image_url(mid, ROOT / "dataset" / "manhole" / "image")
+        thumb = (
+            f'<a class="park-thumb" href="/manholes/{quote(mid)}/" data-track="prefecture_park_click" '
+            f'data-destination="manhole_photo" data-content-id="{escape_attr(mid)}">'
+            f'<img {responsive_attrs(tile, "72px")} alt="{escape_attr(park["name"])}のポケふた" '
+            'loading="lazy" decoding="async" width="72" height="72"></a>'
+            if tile else '<span class="park-thumb" aria-hidden="true"></span>'
+        )
+        items.append(
+            f'<div class="park-item">{thumb}<div>'
+            f'<strong>{escape(park["name"])}</strong>'
+            + (f'<p class="event-period">{escape(meta)}</p>' if meta else "")
+            + f'<p class="park-links">{" ・ ".join(links)}</p></div></div>'
+        )
+    lead = (
+        f"{'・'.join(oshi)}など、ポケモンの遊具がある公園が{len(parks)}か所あります。"
+        "どの公園にも開園記念のポケふたが1枚あり、ポケふたを見たあとに子どもと遊べます。"
+    )
+    count = f"（{total}か所）" if total else ""
+    return (
+        '<section class="event-card park-card" aria-labelledby="park-heading">\n'
+        f'      <h2 id="park-heading">{escape(prefecture)}のポケモン公園</h2>\n'
+        f'      <p>{escape(lead)}</p><div class="park-list">{"".join(items)}</div>\n'
+        f'      <p class="park-feature"><a href="{pokemon_parks.FEATURE_PATH}" data-track="prefecture_park_click" '
+        f'data-destination="feature">全国のポケモン公園とポケふた{count}</a></p>\n'
         "    </section>\n\n    "
     )
 
@@ -2645,6 +2713,19 @@ PAGE_CSS = """    :root { color-scheme: light; }
       background: linear-gradient(135deg, #fffaf0, #edf8f2);
     }
     .event-item + .event-item { margin-top: 14px; }
+    .park-card { border-left-color: #c2410c; background: linear-gradient(135deg, #fffaf0, #fff1e6); }
+    .park-card > p { margin: 6px 0 12px; font-size: .92rem; }
+    .park-list { display: grid; gap: 14px; }
+    @media (min-width: 701px) { .park-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; } }
+    .park-item { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; align-items: center; }
+    .park-item strong { display: block; }
+    .park-item p { margin: 4px 0 0; font-size: .88rem; }
+    .park-thumb { display: block; width: 72px; aspect-ratio: 1; overflow: hidden; border-radius: 50%;
+      border: 3px solid white; box-shadow: 0 4px 10px rgba(77,56,30,.14); background: #e9e3d6; }
+    .park-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .park-links { display: flex; flex-wrap: wrap; gap: 4px 0; }
+    .park-links a, .park-feature a { color: #14544f; font-weight: 800; }
+    .park-feature { margin: 14px 0 0; font-size: .88rem; }
     .wanted-card {
       border-left: 5px solid #5b4392;
       background: linear-gradient(135deg, #fbf8ff, #f1ecfb);
@@ -2902,7 +2983,10 @@ def build_page(
     trips: list[tuple[str, str, int, str]] | None = None,
     design_posts: list[dict] | None = None,
     wanted: dict | None = None,
+    parks: list[dict] | None = None,
+    park_total: int = 0,
 ) -> str:
+    """parks: この県のポケモン公園（pokemon_parks.load_parks の県の分）。park_total は全国の数。"""
     photos = photos or {}
     count = len(records)
     installed_records = [
@@ -3003,7 +3087,7 @@ def build_page(
     """
     )
     trivia_html = _trivia_html(prefecture, trivia_entry, count, pending)
-    events_html = _events_html(events)
+    events_html = _events_html(events) + _parks_html(prefecture, parks, park_total)
     wanted_html = _wanted_html(prefecture, slug, wanted)
     related_html = _related_prefectures(prefecture, empty_prefectures)
     design_html = _design_manhole_section(prefecture, slug, design_posts)
@@ -3307,8 +3391,12 @@ def generate_all(
     design_posts: dict[str, list[dict]] | None = None,
     wanted: dict[str, dict] | None = None,
     oshi: dict[str, dict] | None = None,
+    parks: list[dict] | None = None,
 ) -> int:
     photos = photos or {}
+    parks_by_pref: dict[str, list[dict]] = {}
+    for park in parks or []:
+        parks_by_pref.setdefault(park.get("pref_name", ""), []).append(park)
     records_by_pref = {pref: [] for pref in PREFECTURE_ORDER}
     for record in records:
         prefecture = record.get("prefecture", "")
@@ -3345,6 +3433,8 @@ def generate_all(
             (trips or {}).get(prefecture),
             (design_posts or {}).get(prefecture),
             (wanted or {}).get(prefecture),
+            parks_by_pref.get(prefecture),
+            len(parks or []),
         )
         (out_dir / "index.html").write_text(html, encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -3414,6 +3504,7 @@ def main() -> int:
         load_design_posts(args.design_manholes),
         wanted_places(load_wanted(args.wanted), records),
         load_oshi(args.oshi),
+        pokemon_parks.load_parks(),
     )
     print(
         f"[generate_prefecture_pages] wrote {count} pages to "

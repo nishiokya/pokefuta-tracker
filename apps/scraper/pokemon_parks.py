@@ -7,6 +7,7 @@
 使う所:
 - マンホール詳細ページの「ポケモン公園の中にあるポケふた」の欄と札（generate_manhole_pages.py）
 - 特集 /features/pokemon-parks/（dataset/features/pokemon-parks.json。公園を足したら特集にも足す）
+- 県ページの「◯◯県のポケモン公園」の欄（generate_prefecture_pages.py）
 """
 
 from __future__ import annotations
