@@ -248,15 +248,32 @@ class CharacterManholeCollectorTests(unittest.TestCase):
             for line in (ROOT / "docs/character_manholes.ndjson").read_text(encoding="utf-8").splitlines()
             if line
         ]
-        approximate = [r for r in records if r.get("coordinate_method") == "gsi_address_block"]
+        methods = ("gsi_address_block", "official_site_map_image")
+        approximate = [r for r in records if r.get("coordinate_method") in methods]
         self.assertTrue(approximate)
         self.assertTrue(all(r.get("landmark") for r in approximate))
         self.assertFalse(any("。。" in r.get("note", "") for r in records))
 
         source = (ROOT / "apps/web/gmanhole_map.html").read_text(encoding="utf-8")
-        self.assertIn("d.coordinate_method === 'gsi_address_block'", source)
+        for method in methods:
+            self.assertIn(f"{method}:", source)
         self.assertIn("付近まで経路案内", source)
         self.assertIn("travel-popup-approx", source)
+
+    def test_guide_cards_mark_estimated_points_as_approximate(self):
+        """作品ガイドの設置場所カードでも、推定の座標を正確な道案内として見せない。"""
+        from apps.scraper.generate_character_work_pages import spot_html
+
+        base = {"id": "x", "work": "初音ミク", "character": "雪ミク", "landmark": "大倉山ジャンプ競技場",
+                "address": "北海道札幌市中央区宮の森", "lat": 43.05, "lng": 141.29}
+        html = spot_html({**base, "coordinate_method": "official_site_map_image"}, None, False)
+        self.assertIn("付近まで経路案内", html)
+        self.assertIn("設置場所図から推定", html)
+        html = spot_html({**base, "coordinate_method": "gsi_address_block"}, None, False)
+        self.assertIn("設置住所からのおおよその位置", html)
+        exact = spot_html({**base, "coordinate_method": "pokefuta_post_photo_gps"}, None, False)
+        self.assertNotIn("付近まで経路案内", exact)
+        self.assertNotIn("おおよその位置", exact)
 
 
 if __name__ == "__main__":

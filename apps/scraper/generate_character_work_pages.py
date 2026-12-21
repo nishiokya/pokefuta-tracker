@@ -235,6 +235,13 @@ def event_html(event: dict, now: datetime) -> tuple[str, str, bool]:
     return badge, html, active
 
 
+# 蓋そのものの位置ではない座標（全国地図 gmanhole_map.html の isApproximateLocation と同じ種別）。
+APPROXIMATE_COORD_NOTES = {
+    "gsi_address_block": "地図の位置は設置住所からのおおよその位置で、100m前後ずれることがあります。",
+    "official_site_map_image": "地図の位置は自治体の設置場所図から推定したもので、数十mずれることがあります。",
+}
+
+
 def spot_html(record: dict, event: dict | None, event_active: bool) -> str:
     name = str(record.get("character") or record.get("title") or "マンホール")
     location = str(record.get("landmark") or record.get("title") or "設置場所")
@@ -244,6 +251,10 @@ def spot_html(record: dict, event: dict | None, event_active: bool) -> str:
         maps = "https://www.google.com/maps/search/?" + urlencode({"api": "1", "query": f"{record['lat']},{record['lng']}"})
         map_label = "経路案内"
         coordinate_note = ""
+        approximate = APPROXIMATE_COORD_NOTES.get(str(record.get("coordinate_method") or ""))
+        if approximate:
+            map_label = "付近まで経路案内"
+            coordinate_note = f'<p class="cw-note">{approximate}現地では「{escape(location)}」を目印に探してください。</p>'
     else:
         maps = "https://www.google.com/maps/search/?" + urlencode({"api": "1", "query": address + " " + location})
         map_label = "経路案内（住所で検索）"
