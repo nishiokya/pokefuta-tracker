@@ -5374,7 +5374,7 @@
     </Placemark>
     <Placemark>
       <name>宮崎県/高千穂町 (ナッシー, レジギガス)</name>
-      <description>&lt;img src='https://data.pokefuta.com/manhole/image/184_latest.jpeg' width='300' alt=''&gt;&lt;br&gt;【設置場所】&lt;br&gt;宮崎県高千穂町大字三田井1099-1&lt;br&gt;&lt;br&gt;▶ 経路案内（Google マップ）&lt;br&gt;https://www.google.com/maps/search/?api=1&amp;amp;query=32.707748,131.305889&lt;br&gt;▶ 詳しく見る（ポケふた図鑑）&lt;br&gt;https://data.pokefuta.com/manholes/184/&lt;br&gt;▶ みんなの写真（ポケふた写真館）&lt;br&gt;https://pokefuta.com/manhole/184&lt;br&gt;▶ 公式サイト&lt;br&gt;https://local.pokemon.jp/manhole/desc/184/&lt;br&gt;&lt;br&gt;【登場ポケモン】&lt;br&gt;ナッシー（Exeggutor・くさ・エスパー・第1世代）&lt;br&gt;レジギガス（Regigigas・第4世代）&lt;br&gt;&lt;br&gt;⭐ レジギガスは全国でここだけ&lt;br&gt;🏘 高千穂で唯一のポケふた&lt;br&gt;🚗 駅から遠いポケふた</description>
+      <description>&lt;img src='https://data.pokefuta.com/manhole/image/184_latest.jpeg' width='300' alt=''&gt;&lt;br&gt;【設置場所】&lt;br&gt;宮崎県高千穂町大字三田井1099-1&lt;br&gt;⚠️ ※移設に伴う工事のため、2026年12月15日（火）～12月29日（火）まで、現地でポケふたを見ることができません。ポケふた周囲の立ち入りが制限されるため、『Pokémon GO』のポケストップが回せない場合や、『Pokémon HOME』のメダルが取得できない場合がございます。予めご了承ください。&lt;br&gt;&lt;br&gt;▶ 経路案内（Google マップ）&lt;br&gt;https://www.google.com/maps/search/?api=1&amp;amp;query=32.707748,131.305889&lt;br&gt;▶ 詳しく見る（ポケふた図鑑）&lt;br&gt;https://data.pokefuta.com/manholes/184/&lt;br&gt;▶ みんなの写真（ポケふた写真館）&lt;br&gt;https://pokefuta.com/manhole/184&lt;br&gt;▶ 公式サイト&lt;br&gt;https://local.pokemon.jp/manhole/desc/184/&lt;br&gt;&lt;br&gt;【登場ポケモン】&lt;br&gt;ナッシー（Exeggutor・くさ・エスパー・第1世代）&lt;br&gt;レジギガス（Regigigas・第4世代）&lt;br&gt;&lt;br&gt;⭐ レジギガスは全国でここだけ&lt;br&gt;🏘 高千穂で唯一のポケふた&lt;br&gt;🚗 駅から遠いポケふた</description>
       <Style>
         <IconStyle>
           <scale>1</scale>
@@ -14494,7 +14494,16 @@
     </Placemark>
     <Placemark>
       <name>沖縄県/大宜味村 (ガーディ, ヤヤコマ)</name>
-      <description>【設置場所】&lt;br&gt;沖縄県大宜味村津波95番地&lt;br&gt;&lt;br&gt;▶ 経路案内（Google マップ）&lt;br&gt;https://www.google.com/maps/search/?api=1&amp;amp;query=26.661075,128.101897&lt;br&gt;▶ 詳しく見る（ポケふた図鑑）&lt;br&gt;https://data.pokefuta.com/manholes/488/&lt;br&gt;▶ みんなの写真（ポケふた写真館）&lt;br&gt;https://pokefuta.com/manhole/488&lt;br&gt;▶ 公式サイト&lt;br&gt;https://local.pokemon.jp/manhole/desc/488/&lt;br&gt;&lt;br&gt;【登場ポケモン】&lt;br&gt;ガーディ（Growlithe・ほのお・第1世代）&lt;br&gt;ヤヤコマ（Fletchling・ノーマル・ひこう・第6世代）&lt;br&gt;&lt;br&gt;🏘 大宜味で唯一のポケふた</description>
+      <description>&lt;img src='https://data.pokefuta.com/manhole/image/488_latest.jpeg' width='300' alt=''&gt;&lt;br&gt;【設置場所】&lt;br&gt;沖縄県大宜味村津波95番地&lt;br&gt;&lt;br&gt;▶ 経路案内（Google マップ）&lt;br&gt;https://www.google.com/maps/search/?api=1&amp;amp;query=26.661075,128.101897&lt;br&gt;▶ 詳しく見る（ポケふた図鑑）&lt;br&gt;https://data.pokefuta.com/manholes/488/&lt;br&gt;▶ みんなの写真（ポケふた写真館）&lt;br&gt;https://pokefuta.com/manhole/488&lt;br&gt;▶ 公式サイト&lt;br&gt;https://local.pokemon.jp/manhole/desc/488/&lt;br&gt;&lt;br&gt;【登場ポケモン】&lt;br&gt;ガーディ（Growlithe・ほのお・第1世代）&lt;br&gt;ヤヤコマ（Fletchling・ノーマル・ひこう・第6世代）&lt;br&gt;&lt;br&gt;🏘 大宜味で唯一のポケふた</description>
+      <Style>
+        <IconStyle>
+          <scale>1</scale>
+          <Icon>
+            <href>https://data.pokefuta.com/manhole/kml-icons/488_lid.png</href>
+          </Icon>
+          <hotSpot x="0.5" y="0.5" xunits="fraction" yunits="fraction" />
+        </IconStyle>
+      </Style>
       <ExtendedData>
         <Data name="番号">
           <value>488</value>
@@ -14504,6 +14513,9 @@
         </Data>
         <Data name="ポケモン">
           <value>ガーディ、ヤヤコマ</value>
+        </Data>
+        <Data name="gx_media_links">
+          <value>https://data.pokefuta.com/manhole/image/488_latest.jpeg</value>
         </Data>
       </ExtendedData>
       <Point>
