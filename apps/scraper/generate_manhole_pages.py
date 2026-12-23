@@ -417,9 +417,6 @@ def load_design_spots(
                 matched["studio_url"] = _safe_pokefuta_url(row.get("source_url"))
                 matched["photo_url"] = _safe_pokefuta_url(row.get("photo_url"))
             continue
-        if any(r.startswith("pokefuta:") for r in refs):
-            # ポケふた至近の投稿はポケふた自体の写真とみなし、デザインマンホールとしては出さない
-            continue
         sid = str(row.get("id", "")).strip()
         if not sid:
             continue
