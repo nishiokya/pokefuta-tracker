@@ -117,7 +117,8 @@ class LoadDesignSpotsTest(unittest.TestCase):
         self.assertEqual(spots[0]["studio_url"], "https://pokefuta.com/design-manholes/abc")
         self.assertTrue(spots[0]["photo_url"])
 
-    def test_submission_near_pokefuta_is_skipped(self):
+    def test_submission_near_pokefuta_stays_standalone(self):
+        # 公式ポケふたの近さだけでは除外しない（写真館が「別のマンホール」と確かめて公開した投稿）
         _write_ndjson(self.gundam, [])
         _write_ndjson(self.character, [])
         _write_ndjson(self.submissions, [
@@ -128,7 +129,9 @@ class LoadDesignSpotsTest(unittest.TestCase):
              "source_url": "https://pokefuta.com/design-manholes/dup",
              "photo_url": ""},
         ])
-        self.assertEqual(self._load(), [])
+        spots = self._load()
+        self.assertEqual([s["ref"] for s in spots], ["pokefuta-design:dup"])
+        self.assertEqual(spots[0]["kind"], "studio")
 
     def test_submission_matched_to_a_pokefuta_skips_nearby_masters(self):
         # 人がポケふた（仮番号）へ結びつけた投稿は、近くのガンダムへも合流させない
