@@ -271,6 +271,62 @@ class BuildPayloadFeaturedPhotoTest(unittest.TestCase):
                 payload = export.build_payload(True, 100, 10, "tako", gallery_limit, {})
             self.assertEqual(payload["photos"]["1"]["photo_id"], "public-best-rep", gallery_limit)
 
+    @mock.patch.object(export, "fetch_manhole_comments_by_display_name", return_value={})
+    @mock.patch.object(export, "fetch_user_info", return_value={})
+    @mock.patch.object(export, "get_effective_r2_public_base_url", return_value="https://images.example")
+    def test_representative_needs_shot_location(self, *_mocks):
+        # 位置の無い投稿は距離で確かめていない（別の蓋の写真のことがある）ので、点が高くても代表にしない
+        def located(photo):
+            return {**photo, "visit": {**photo["visit"], "shot_location": "0101000020E6100000"}}
+        photos = [
+            _scored("no-location-best", 0.9, lid_fits=True, rep=9),
+            located(_scored("located", 0.6, lid_fits=True, rep=5)),
+            _scored("no-location-low", 0.5, lid_fits=True, rep=1),
+        ]
+        for gallery_limit in [0, 5]:
+            with mock.patch.object(export, "iter_photos", return_value=iter([dict(p) for p in photos])):
+                payload = export.build_payload(False, 100, 10, "tako", gallery_limit, {})
+            entry = payload["photos"]["1"]
+            self.assertEqual(entry["photo_id"], "located", gallery_limit)
+            self.assertEqual(entry["representative_source"], "score")
+            if gallery_limit:
+                # 代表をギャラリーの先頭に置き、残りは今までの並び
+                self.assertEqual([g["photo_id"] for g in entry["gallery"]],
+                                 ["located", "no-location-best", "no-location-low"])
+
+    @mock.patch.object(export, "fetch_manhole_comments_by_display_name", return_value={})
+    @mock.patch.object(export, "fetch_user_info", return_value={})
+    @mock.patch.object(export, "get_effective_r2_public_base_url", return_value="https://images.example")
+    def test_representative_falls_back_when_no_photo_has_location(self, *_mocks):
+        photos = [
+            _scored("low", 0.5, lid_fits=True, rep=1),
+            _scored("best", 0.9, lid_fits=True, rep=9),
+        ]
+        with mock.patch.object(export, "iter_photos", return_value=iter(photos)):
+            payload = export.build_payload(False, 100, 10, "tako", 5, {})
+        self.assertEqual(payload["photos"]["1"]["photo_id"], "best")
+
+    @mock.patch.object(export, "fetch_manhole_comments_by_display_name", return_value={})
+    @mock.patch.object(export, "fetch_user_info", return_value={})
+    @mock.patch.object(export, "get_effective_r2_public_base_url", return_value="https://images.example")
+    def test_curated_photo_wins_over_location(self, *_mocks):
+        photos = [
+            {**_photo("located", shot_at="2026-03-01T00:00:00Z"),
+             "visit": {**_photo("x")["visit"], "shot_location": "0101000020E6100000"}},
+            _photo("featured", shot_at="2026-01-01T00:00:00Z"),
+        ]
+        with mock.patch.object(export, "iter_photos", return_value=iter(photos)):
+            payload = export.build_payload(False, 100, 10, "tako", 5, {"1": "featured"})
+        entry = payload["photos"]["1"]
+        self.assertEqual(entry["photo_id"], "featured")
+        self.assertEqual(entry["representative_source"], "curated")
+
+    def test_query_reads_shot_location(self):
+        for include_private in [False, True]:
+            with mock.patch.object(export, "iter_supabase_rows", return_value=iter([])) as rows:
+                list(export.iter_photos(include_private, 100, 10))
+            self.assertIn("shot_location", rows.call_args.args[1]["select"])
+
     def test_query_reads_landscapes_too(self):
         with mock.patch.object(export, "iter_supabase_rows", return_value=iter([])) as rows:
             list(export.iter_photos(False, 100, 10))
