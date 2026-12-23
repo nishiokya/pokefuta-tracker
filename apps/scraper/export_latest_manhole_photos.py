@@ -321,6 +321,30 @@ def select_gallery_photos(
     return ordered[:limit]
 
 
+def has_shot_location(photo: dict[str, Any]) -> bool:
+    """訪問に撮影位置（visit.shot_location）があるか。位置のある投稿は、投稿したときに登録の蓋との距離で確かめている。"""
+    return normalize_visit(photo.get("visit")).get("shot_location") is not None
+
+
+def representative_photo_id(
+    photos: list[dict[str, Any]],
+    featured_photo_id: Optional[str] = None,
+) -> Optional[str]:
+    """代表写真（ギャラリーの先頭）にする写真の id。
+
+    人が選んだ代表（manhole_featured_photos.json）が公開の写真にあればそれ。無ければ、公開写真の並び
+    （rank_photos）のうち撮影位置のある最初の写真。位置の無い投稿（マンホール詳細から位置なしで投稿できる、
+    pokefuta #398）は距離で確かめていないので、別の蓋の写真が混ざっていても代表に出さない
+    （2026-12-23、326 に入った 325 の写真が 326 の代表になっていた）。位置のある写真が1枚も無ければ並びの先頭。
+    """
+    ordered = rank_photos(public_gallery_photos(photos))
+    if featured_photo_id and any(str(photo.get("id")) == featured_photo_id for photo in ordered):
+        return featured_photo_id
+    located = next((photo for photo in ordered if has_shot_location(photo)), None)
+    chosen = located or (ordered[0] if ordered else None)
+    return str(chosen.get("id")) if chosen is not None else None
+
+
 def load_featured_photo_overrides(path: Optional[str]) -> dict[str, str]:
     """Load {manhole_id: photo_id}; an absent file means no overrides."""
     if not path:
@@ -565,9 +589,9 @@ def iter_photos(include_private: bool, batch_size: int, timeout: int) -> Iterato
     （それまでは特集のタグの付いた風景だけを足していた。2026-11-23 時点で風景 43枚）。
     """
     select_visit = (
-        "visit(shot_at,is_public,user_id,comment)"
+        "visit(shot_at,is_public,user_id,comment,shot_location)"
         if include_private
-        else "visit!inner(shot_at,is_public,user_id,comment)"
+        else "visit!inner(shot_at,is_public,user_id,comment,shot_location)"
     )
     query = {
         "select": (
@@ -797,13 +821,15 @@ def build_payloads(
     for manhole_id in sorted(photos_by_manhole_id):
         manhole_photos = rank_photos(photos_by_manhole_id[manhole_id])
         featured_photo_id = featured_photo_overrides.get(str(manhole_id))
+        # 代表は人が選んだ写真、無ければ撮影位置のある最初の写真（representative_photo_id）。ギャラリーの先頭にも置く
+        lead_photo_id = representative_photo_id(manhole_photos, featured_photo_id)
         selected_photos = select_gallery_photos(
             manhole_photos,
             gallery_limit,
-            featured_photo_id=featured_photo_id,
+            featured_photo_id=lead_photo_id,
         )
-        # 代表はギャラリーの件数（--gallery-limit 0 もある）に関係なく、公開写真の並びの先頭から選ぶ
-        best = select_gallery_photos(manhole_photos, 1, featured_photo_id=featured_photo_id)
+        # 代表はギャラリーの件数（--gallery-limit 0 もある）に関係なく、公開写真の並びから選ぶ
+        best = select_gallery_photos(manhole_photos, 1, featured_photo_id=lead_photo_id)
         representative = best[0] if best else manhole_photos[0]
         entry = to_photo_entry(representative, base_url, user_info_by_auth_uid)
         entry["representative_source"] = (

@@ -59,7 +59,7 @@ data.pokefuta.com（tracker）と pokefuta.com のマンホール詳細ページ
 
 ### エクスポート拡張（tracker repo: `apps/scraper/export_latest_manhole_photos.py`）
 
-- `photos[manhole_id]` の既存フィールドは**そのまま維持**（後方互換）。代表写真は `dataset/manhole_featured_photos.json` の手動指定を優先し、指定がない・削除済み・非公開の場合は**スコア順で先頭**の公開写真へフォールバックする（2026-10-04 から。それまでは最新）。
+- `photos[manhole_id]` の既存フィールドは**そのまま維持**（後方互換）。代表写真は `dataset/manhole_featured_photos.json` の手動指定を優先し、指定がない・削除済み・非公開の場合は**スコア順で先頭**の公開写真へフォールバックする（2026-10-04 から。それまでは最新）。フォールバックでは**撮影位置（`visit.shot_location`）のある写真だけ**から選び、位置のある公開写真が1枚も無い蓋だけスコア順の先頭にする（2026-12-23 から。位置なしの投稿は距離で確かめていないので、326 に入った 325 の写真が 326 の代表になっていた）。
 - 各エントリに `representative_source`（`curated` / `score`）と `gallery` 配列を追加。ギャラリーは代表を先頭に置き、残りを**スコア順**で**最大13枚**（`DEFAULT_GALLERY_LIMIT`。公開写真は1蓋あたり中央値11枚、2026-11-05）。あわせて `public_photo_count`（公開・風景でない写真の本当の枚数。ギャラリーの上限で切らない）を書く。
 - **スコア順**（`rank_photos` / `photo_rank_key`）: 採点済みの候補 → 未採点 → 採点で候補外、の段。採点済みの候補の中では蓋が真ん中で正方形に収まる写真（`ai_tags.scene = centered_clean` かつ `ai_tags.lid_fits`）を先、次に `photo.quality_score` の高い順、最後に新しい順。スコアと AI タグは k11 の manhole-score が毎朝 05:15 に書く（このジョブは 05:30）。蓋の採点済みの候補すべてに `ai_tags.rep_score`（代表くらべから学習した代表写真の点。quality_score/0.10.0 から）があるときは、「正方形に収まる（`lid_fits`）→ `rep_score` の高い順」で並べる（`rank_photos`）
 - 代表・`gallery` の各エントリに `crop`（`ai_tags.crop`。正方形の位置 [x0, y0, x1, y1]、0〜1、無ければ null）。取り込みがこの位置で切る
@@ -68,7 +68,7 @@ data.pokefuta.com（tracker）と pokefuta.com のマンホール詳細ページ
 "photos": {
   "1": {
     "manhole_id": 1,
-    "photo_id": "...",        // 代表（手動選定、なければスコア順の先頭）
+    "photo_id": "...",        // 代表（手動選定、なければ撮影位置のある写真のスコア順の先頭）
     "representative_source": "curated",
     "url": "...",
     "display_name": "...",     // 代表写真の撮影者名
