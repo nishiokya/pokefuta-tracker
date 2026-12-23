@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-22T02:16:57.854720Z",
+  "generated_at": "2026-12-23T00:36:36.589855Z",
   "source": "pokefuta photo table",
   "image": {
     "r2_public_base_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image"
@@ -12408,7 +12408,7 @@
           ]
         }
       ],
-      "public_photo_count": 23
+      "public_photo_count": 24
     },
     "57": {
       "manhole_id": 57,
@@ -20522,7 +20522,7 @@
           ]
         }
       ],
-      "public_photo_count": 22
+      "public_photo_count": 23
     },
     "91": {
       "manhole_id": 91,
@@ -20763,7 +20763,7 @@
           ]
         }
       ],
-      "public_photo_count": 24
+      "public_photo_count": 25
     },
     "92": {
       "manhole_id": 92,
@@ -21647,6 +21647,22 @@
           ]
         },
         {
+          "photo_id": "0e22c425-cc1a-48a4-a555-a7de94d3935c",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/86268a2f-acfa-414a-8b06-1e396eb9d89d.jpg",
+          "storage_key": "photos/original/2026/12/86268a2f-acfa-414a-8b06-1e396eb9d89d.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T05:12:09.077971+00:00",
+          "shot_at": "2026-12-20T04:15:15+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.0843,
+            1.0,
+            0.8343
+          ]
+        },
+        {
           "photo_id": "3654e25d-41cc-49db-a5f9-d656834766a1",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/324d7f1f-8bed-447b-bd35-8e2519490256.jpg",
           "storage_key": "photos/original/2026/11/324d7f1f-8bed-447b-bd35-8e2519490256.jpg",
@@ -21711,7 +21727,7 @@
           ]
         }
       ],
-      "public_photo_count": 12
+      "public_photo_count": 13
     },
     "96": {
       "manhole_id": 96,
@@ -21824,6 +21840,38 @@
           ]
         },
         {
+          "photo_id": "c5840296-8413-4f33-bd2b-948c880c3015",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8dcbb308-b933-4496-af10-2275ce147942.jpg",
+          "storage_key": "photos/original/2026/12/8dcbb308-b933-4496-af10-2275ce147942.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T11:20:09.157151+00:00",
+          "shot_at": "2026-12-20T05:04:35+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1714,
+            1.0,
+            0.9214
+          ]
+        },
+        {
+          "photo_id": "9ca19ca0-8ff0-4f0b-9de2-19920de83b9b",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/4a66462b-9aa4-4056-87f1-710fa0405c4f.jpg",
+          "storage_key": "photos/original/2026/12/4a66462b-9aa4-4056-87f1-710fa0405c4f.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T05:11:27.59595+00:00",
+          "shot_at": "2026-12-20T05:04:35+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1714,
+            1.0,
+            0.9214
+          ]
+        },
+        {
           "photo_id": "c3a981f1-96d2-4d8b-b4ab-87ad3dff6ab9",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/c88eee10-a70d-4b3d-bdb2-a5f195a2788d.jpg",
           "storage_key": "photos/original/2026/11/c88eee10-a70d-4b3d-bdb2-a5f195a2788d.jpg",
@@ -21918,41 +21966,9 @@
             1.0,
             0.728
           ]
-        },
-        {
-          "photo_id": "0c3cccf9-da73-4241-9740-c2e398ee3c87",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/9480be94-1cf7-4d8c-bda0-3218923ea0a4.jpg",
-          "storage_key": "photos/original/2026/12/9480be94-1cf7-4d8c-bda0-3218923ea0a4.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-06T23:32:33.192571+00:00",
-          "shot_at": "2021-10-13T04:11:44+00:00",
-          "display_name": "蓋の旅人オオタカ",
-          "public_user_id": "4a47eeca-ffac-4893-ac46-ff4610b7eb9b",
-          "crop": [
-            0.0,
-            0.1437,
-            1.0,
-            0.8937
-          ]
-        },
-        {
-          "photo_id": "4738e28f-1531-4524-9598-5fbf2043c39c",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/96f2ade4-3af8-4bb3-bc7c-9869fb1bdef0.jpg",
-          "storage_key": "photos/original/2026/11/96f2ade4-3af8-4bb3-bc7c-9869fb1bdef0.jpg",
-          "content_type": "image/png",
-          "created_at": "2026-11-04T14:40:35.062782+00:00",
-          "shot_at": "2024-05-27T09:48:02+00:00",
-          "display_name": "human",
-          "public_user_id": "bad9c24b-0644-4438-82cb-fcfb6d8ad11c",
-          "crop": [
-            0.0,
-            0.2478,
-            1.0,
-            0.676
-          ]
         }
       ],
-      "public_photo_count": 13
+      "public_photo_count": 15
     },
     "97": {
       "manhole_id": 97,
@@ -29488,6 +29504,22 @@
           ]
         },
         {
+          "photo_id": "bceff2af-c48a-4bc3-be80-b56d94534834",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/6868658a-2b24-45f5-bba9-ff2eefe88bfb.jpg",
+          "storage_key": "photos/original/2026/12/6868658a-2b24-45f5-bba9-ff2eefe88bfb.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-11T11:08:23.667193+00:00",
+          "shot_at": "2026-12-11T02:34:06+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1019,
+            1.0,
+            0.8519
+          ]
+        },
+        {
           "photo_id": "38c124e9-ffe9-4ff7-9105-6cc37bda3081",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/733f461b-6f29-4bdd-89ac-cedd9b8860ef.jpg",
           "storage_key": "photos/original/2026/11/733f461b-6f29-4bdd-89ac-cedd9b8860ef.jpg",
@@ -29502,25 +29534,9 @@
             1.0,
             0.7788
           ]
-        },
-        {
-          "photo_id": "d316ec4f-0b99-490c-adf3-408f2b03cfee",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/53e7e380-2408-4427-98b0-99bbc728c56b.jpg",
-          "storage_key": "photos/original/2026/11/53e7e380-2408-4427-98b0-99bbc728c56b.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-24T22:08:42.057872+00:00",
-          "shot_at": "2026-11-24T22:08:40.663+00:00",
-          "display_name": "べー",
-          "public_user_id": "29b8318e-8aca-40fc-9547-dab47da4a71c",
-          "crop": [
-            0.1584,
-            0.0,
-            0.8249,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 23
+      "public_photo_count": 24
     },
     "129": {
       "manhole_id": 129,
@@ -30002,7 +30018,7 @@
           ]
         }
       ],
-      "public_photo_count": 20
+      "public_photo_count": 21
     },
     "131": {
       "manhole_id": 131,
@@ -55216,6 +55232,22 @@
           ]
         },
         {
+          "photo_id": "f8c0e9d2-75b8-4fc5-9aee-48cc618df48d",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/7de1753e-60b6-4dcb-8493-62a1320f6eb4.jpg",
+          "storage_key": "photos/original/2026/12/7de1753e-60b6-4dcb-8493-62a1320f6eb4.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-22T10:34:33.902162+00:00",
+          "shot_at": "2026-12-22T03:52:21+00:00",
+          "display_name": null,
+          "public_user_id": "135c8813-5fe4-40da-9a31-bc56ab5b4339",
+          "crop": [
+            0.0,
+            0.14,
+            1.0,
+            0.89
+          ]
+        },
+        {
           "photo_id": "03670138-5039-4019-b792-4215e192cb9b",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/928771b5-0e7e-4d19-a841-0494c75f3a9d.jpg",
           "storage_key": "photos/original/2026/08/928771b5-0e7e-4d19-a841-0494c75f3a9d.jpg",
@@ -55390,25 +55422,9 @@
             1.0,
             0.9073
           ]
-        },
-        {
-          "photo_id": "35dafbcb-25df-4b95-9cec-53046944fb3a",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/28984234-f46b-4494-ba0e-2e4f2aef96eb.jpg",
-          "storage_key": "photos/original/2026/11/28984234-f46b-4494-ba0e-2e4f2aef96eb.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-07T06:40:33.369111+00:00",
-          "shot_at": "2024-10-14T06:20:32+00:00",
-          "display_name": "ざぴ",
-          "public_user_id": "3d512688-b661-44a7-a7f0-9c4290ccec53",
-          "crop": [
-            0.0,
-            0.0332,
-            1.0,
-            0.7832
-          ]
         }
       ],
-      "public_photo_count": 37
+      "public_photo_count": 38
     },
     "241": {
       "manhole_id": 241,
@@ -57192,6 +57208,22 @@
           ]
         },
         {
+          "photo_id": "41632709-f969-4707-856f-9683fc0af42c",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8c7ca5ce-53e4-48e0-9e0d-df53c4dc4bd6.jpg",
+          "storage_key": "photos/original/2026/12/8c7ca5ce-53e4-48e0-9e0d-df53c4dc4bd6.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:32:44.545268+00:00",
+          "shot_at": "2026-12-13T02:07:52+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1301,
+            1.0,
+            0.8801
+          ]
+        },
+        {
           "photo_id": "fb83d728-cb80-424e-b4b4-a02c080ae258",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/9b5a17c5-0166-481c-8595-886d92cdf07c.jpg",
           "storage_key": "photos/original/2026/11/9b5a17c5-0166-481c-8595-886d92cdf07c.jpg",
@@ -57318,25 +57350,9 @@
             1.0,
             0.8908
           ]
-        },
-        {
-          "photo_id": "7bdb710d-1226-4b60-b583-a830a2017cd1",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/f81cb28f-7712-4886-ab42-b704f0918754.jpg",
-          "storage_key": "photos/original/2026/11/f81cb28f-7712-4886-ab42-b704f0918754.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-12T01:00:27.815178+00:00",
-          "shot_at": "2023-12-27T12:58:07+00:00",
-          "display_name": "Man Fai Adrian Law",
-          "public_user_id": "07ce4931-96e0-4d66-902f-97be711ac736",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 14
+      "public_photo_count": 15
     },
     "249": {
       "manhole_id": 249,
@@ -57754,6 +57770,22 @@
           ]
         },
         {
+          "photo_id": "8c0f49f6-c48b-4c71-85c2-be6af0bfe65b",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8a530194-4bbc-469b-b789-593edcde584a.jpg",
+          "storage_key": "photos/original/2026/12/8a530194-4bbc-469b-b789-593edcde584a.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:31:59.776762+00:00",
+          "shot_at": "2026-12-13T04:15:29+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1342,
+            1.0,
+            0.8842
+          ]
+        },
+        {
           "photo_id": "b9cd2f34-56d5-4be8-84c1-e8600be5ae9d",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/48258cad-15d2-471e-83e6-15c447f598c6.jpg",
           "storage_key": "photos/original/2026/10/48258cad-15d2-471e-83e6-15c447f598c6.jpg",
@@ -57800,25 +57832,9 @@
             1.0,
             0.9133
           ]
-        },
-        {
-          "photo_id": "e1a940b1-18fd-4ecc-a0c6-4b3737afc4a9",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/8c6e541f-54c4-472a-9b14-15ff43450daa.jpg",
-          "storage_key": "photos/original/2026/11/8c6e541f-54c4-472a-9b14-15ff43450daa.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-01T07:03:33.495679+00:00",
-          "shot_at": "2026-11-01T07:03:22+00:00",
-          "display_name": "岩井敬",
-          "public_user_id": "ccee901f-4cc2-46bd-a6c5-f27b5dbf856f",
-          "crop": [
-            0.0,
-            0.1297,
-            1.0,
-            0.8797
-          ]
         }
       ],
-      "public_photo_count": 16
+      "public_photo_count": 17
     },
     "251": {
       "manhole_id": 251,
@@ -58011,6 +58027,22 @@
           ]
         },
         {
+          "photo_id": "a86da303-d92d-45b1-a520-a6156d56d750",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/a9a58619-33bb-4db7-9a53-d6f971a4343a.jpg",
+          "storage_key": "photos/original/2026/12/a9a58619-33bb-4db7-9a53-d6f971a4343a.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:38:36.158952+00:00",
+          "shot_at": "2026-12-12T04:07:40+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.0934,
+            1.0,
+            0.8434
+          ]
+        },
+        {
           "photo_id": "7400040c-82a4-4067-9075-5d70ecdb7c26",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/07/b5ad1436-cbaa-4d87-ab97-2ad2030b0336.jpg",
           "storage_key": "photos/original/2026/07/b5ad1436-cbaa-4d87-ab97-2ad2030b0336.jpg",
@@ -58041,25 +58073,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "ea8741c5-9208-4d7c-8338-8403bcb20605",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/b9efa930-8768-4e95-b2bd-0d306cabe841.jpg",
-          "storage_key": "photos/original/2026/11/b9efa930-8768-4e95-b2bd-0d306cabe841.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-22T02:26:53.371325+00:00",
-          "shot_at": "2026-11-21T00:28:20+00:00",
-          "display_name": "K",
-          "public_user_id": "cd5cc0e2-f6d1-4a2d-80d0-9d48596cc625",
-          "crop": [
-            0.0,
-            0.1558,
-            1.0,
-            0.9058
-          ]
         }
       ],
-      "public_photo_count": 15
+      "public_photo_count": 16
     },
     "252": {
       "manhole_id": 252,
@@ -58188,6 +58204,22 @@
           ]
         },
         {
+          "photo_id": "959e63a8-6540-40ad-89b7-1680c7d91fb2",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/58910fdd-2cdf-492a-a959-a57b80b0ab8d.jpg",
+          "storage_key": "photos/original/2026/12/58910fdd-2cdf-492a-a959-a57b80b0ab8d.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:34:24.679077+00:00",
+          "shot_at": "2026-12-13T03:35:26+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.0905,
+            1.0,
+            0.8405
+          ]
+        },
+        {
           "photo_id": "73cf1eb0-2991-4dc0-b87e-a3ff73f84865",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/4b6e749d-79ea-4052-8b5a-4206dce735f6.jpg",
           "storage_key": "photos/original/2026/10/4b6e749d-79ea-4052-8b5a-4206dce735f6.jpg",
@@ -58268,7 +58300,7 @@
           ]
         }
       ],
-      "public_photo_count": 11
+      "public_photo_count": 12
     },
     "253": {
       "manhole_id": 253,
@@ -58461,6 +58493,22 @@
           ]
         },
         {
+          "photo_id": "7c215185-8520-4dc5-a12e-d942de4dd667",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/0c947588-1a3b-479b-9db5-f32ddd5d93c3.jpg",
+          "storage_key": "photos/original/2026/12/0c947588-1a3b-479b-9db5-f32ddd5d93c3.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T11:22:57.529877+00:00",
+          "shot_at": "2026-12-20T06:13:02+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1331,
+            1.0,
+            0.8831
+          ]
+        },
+        {
           "photo_id": "3f9b1223-3ecf-4039-a801-c40dec70d2de",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/d9ee9973-90b3-4422-ba34-f0bab390e522.jpg",
           "storage_key": "photos/original/2026/08/d9ee9973-90b3-4422-ba34-f0bab390e522.jpg",
@@ -58491,25 +58539,9 @@
             1.0,
             0.8088
           ]
-        },
-        {
-          "photo_id": "b5664654-3b36-4d43-89f8-b111d47df9ac",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/8e142028-1686-4dc2-9f88-4652564e4603.jpg",
-          "storage_key": "photos/original/2026/11/8e142028-1686-4dc2-9f88-4652564e4603.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-19T13:41:34.60383+00:00",
-          "shot_at": "2026-07-19T06:19:27+00:00",
-          "display_name": null,
-          "public_user_id": "a5838769-e250-45c0-828b-61b9406e38a3",
-          "crop": [
-            0.0,
-            0.2398,
-            1.0,
-            0.7063
-          ]
         }
       ],
-      "public_photo_count": 17
+      "public_photo_count": 18
     },
     "254": {
       "manhole_id": 254,
@@ -65081,6 +65113,22 @@
           ]
         },
         {
+          "photo_id": "4497836c-9f47-4215-ba08-e4b8eecc5d61",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/56fab69d-f2e5-45c7-bba8-81f337e12722.jpg",
+          "storage_key": "photos/original/2026/12/56fab69d-f2e5-45c7-bba8-81f337e12722.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:37:02.800902+00:00",
+          "shot_at": "2026-12-12T01:25:17+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1337,
+            1.0,
+            0.8837
+          ]
+        },
+        {
           "photo_id": "c22f21fe-4823-47d8-a451-36700965ea50",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/25ec5f33-36ac-43bb-8042-c5d5a4bcc77d.jpg",
           "storage_key": "photos/original/2026/08/25ec5f33-36ac-43bb-8042-c5d5a4bcc77d.jpg",
@@ -65241,7 +65289,7 @@
           ]
         }
       ],
-      "public_photo_count": 12
+      "public_photo_count": 13
     },
     "282": {
       "manhole_id": 282,
@@ -65482,7 +65530,7 @@
           ]
         }
       ],
-      "public_photo_count": 27
+      "public_photo_count": 28
     },
     "283": {
       "manhole_id": 283,
@@ -65576,6 +65624,22 @@
             0.0,
             0.8739,
             1.0
+          ]
+        },
+        {
+          "photo_id": "8d70c490-aa85-42e2-9a1a-bfd61945914c",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/aac22193-6062-4dbf-98d6-08b148452467.jpg",
+          "storage_key": "photos/original/2026/12/aac22193-6062-4dbf-98d6-08b148452467.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:31:20.467947+00:00",
+          "shot_at": "2026-12-13T02:34:02+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1511,
+            1.0,
+            0.9012
           ]
         },
         {
@@ -65705,25 +65769,9 @@
             1.0,
             0.8123
           ]
-        },
-        {
-          "photo_id": "119f5a38-aa26-4c87-8fb3-ae608056d6bb",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/70f72ab9-a711-48f4-b812-a49b59d84a9b.jpg",
-          "storage_key": "photos/original/2026/10/70f72ab9-a711-48f4-b812-a49b59d84a9b.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-30T04:16:14.643274+00:00",
-          "shot_at": "2026-10-30T04:14:13+00:00",
-          "display_name": "ビタCウォーター。",
-          "public_user_id": "2dc3b0ab-b436-45e4-acde-290dae05e595",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 16
+      "public_photo_count": 17
     },
     "284": {
       "manhole_id": 284,
@@ -65916,6 +65964,22 @@
           ]
         },
         {
+          "photo_id": "2380c9e5-1651-488f-9e19-f78bd2a6f93b",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/492ce2ef-eac5-4a60-b4d6-8dddf72f90dd.jpg",
+          "storage_key": "photos/original/2026/12/492ce2ef-eac5-4a60-b4d6-8dddf72f90dd.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-18T12:13:05.609972+00:00",
+          "shot_at": "2026-12-18T04:51:00+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1483,
+            1.0,
+            0.8982
+          ]
+        },
+        {
           "photo_id": "b9a23391-48cb-434e-9f38-732c1dba528b",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/4f2dac37-1e6c-46cb-a112-c592f29d0527.jpg",
           "storage_key": "photos/original/2026/10/4f2dac37-1e6c-46cb-a112-c592f29d0527.jpg",
@@ -65946,25 +66010,9 @@
             0.8357,
             1.0
           ]
-        },
-        {
-          "photo_id": "e072eb1e-5005-4d4f-913d-c210d4240d2f",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/c7d9a2b6-be2a-47f8-95a8-633494413619.jpg",
-          "storage_key": "photos/original/2026/10/c7d9a2b6-be2a-47f8-95a8-633494413619.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-25T12:08:59.099759+00:00",
-          "shot_at": "2026-04-13T06:09:39+00:00",
-          "display_name": "あとら@Leafeon",
-          "public_user_id": "12e767c0-7054-4fe6-8bb6-d4f5132a40bf",
-          "crop": [
-            0.0,
-            0.1473,
-            1.0,
-            0.8968
-          ]
         }
       ],
-      "public_photo_count": 16
+      "public_photo_count": 17
     },
     "285": {
       "manhole_id": 285,
@@ -66157,6 +66205,22 @@
           ]
         },
         {
+          "photo_id": "26fc86de-21c8-4043-9e24-9f95423c7411",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ee4a806f-f1e0-45c3-acd2-4b98afd9d664.jpg",
+          "storage_key": "photos/original/2026/12/ee4a806f-f1e0-45c3-acd2-4b98afd9d664.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T00:19:25.675621+00:00",
+          "shot_at": "2026-12-19T07:12:44+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1088,
+            1.0,
+            0.8588
+          ]
+        },
+        {
           "photo_id": "7540a691-f047-483b-bd92-f33542e989c6",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/73fc15c7-5935-4482-a5ea-1ad70139b410.jpg",
           "storage_key": "photos/original/2026/10/73fc15c7-5935-4482-a5ea-1ad70139b410.jpg",
@@ -66187,25 +66251,9 @@
             1.0,
             0.9182
           ]
-        },
-        {
-          "photo_id": "31e0be55-0e43-48d4-ad0b-cbc6fe9f9902",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/d87524bf-8c1e-4796-a130-0b44179626ff.jpg",
-          "storage_key": "photos/original/2026/09/d87524bf-8c1e-4796-a130-0b44179626ff.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-09-19T12:40:44.070389+00:00",
-          "shot_at": "2026-03-21T03:57:33+00:00",
-          "display_name": "佐藤麗子",
-          "public_user_id": "ba466725-d13f-4188-92af-aa651c5906f2",
-          "crop": [
-            0.0,
-            0.1681,
-            1.0,
-            0.9182
-          ]
         }
       ],
-      "public_photo_count": 14
+      "public_photo_count": 15
     },
     "286": {
       "manhole_id": 286,
@@ -66318,6 +66366,22 @@
           ]
         },
         {
+          "photo_id": "5dc1e467-9e33-4f90-85cf-a73567df90d8",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/dbc530a5-7337-4d65-8c2b-60380a91138a.jpg",
+          "storage_key": "photos/original/2026/12/dbc530a5-7337-4d65-8c2b-60380a91138a.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T11:25:17.831784+00:00",
+          "shot_at": "2026-12-20T01:49:29+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1105,
+            1.0,
+            0.8605
+          ]
+        },
+        {
           "photo_id": "2fbeda1a-2d4c-420d-b577-f8b3ee45b53f",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/33d9d6e8-9c75-43b5-aeb2-af32bc8d3d5f.jpg",
           "storage_key": "photos/original/2026/10/33d9d6e8-9c75-43b5-aeb2-af32bc8d3d5f.jpg",
@@ -66398,7 +66462,7 @@
           ]
         }
       ],
-      "public_photo_count": 10
+      "public_photo_count": 11
     },
     "287": {
       "manhole_id": 287,
@@ -67844,7 +67908,7 @@
           ]
         }
       ],
-      "public_photo_count": 34
+      "public_photo_count": 35
     },
     "293": {
       "manhole_id": 293,
@@ -72889,7 +72953,7 @@
           ]
         }
       ],
-      "public_photo_count": 73
+      "public_photo_count": 74
     },
     "314": {
       "manhole_id": 314,
@@ -75299,7 +75363,7 @@
           ]
         }
       ],
-      "public_photo_count": 29
+      "public_photo_count": 30
     },
     "324": {
       "manhole_id": 324,
@@ -86161,6 +86225,22 @@
           ]
         },
         {
+          "photo_id": "0d51b7e1-770c-4cc5-a150-353c80ffd7dc",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/fad9baa3-2b6b-41ce-b37d-91aba149e7f3.jpg",
+          "storage_key": "photos/original/2026/12/fad9baa3-2b6b-41ce-b37d-91aba149e7f3.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:28:10.042218+00:00",
+          "shot_at": "2026-12-12T04:44:14+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1126,
+            1.0,
+            0.8626
+          ]
+        },
+        {
           "photo_id": "f931e1d6-584d-438e-81ae-f77834b14934",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/07/51ea0f64-feb9-42f6-8fd2-5c19be5d62ed.jpg",
           "storage_key": "photos/original/2026/07/51ea0f64-feb9-42f6-8fd2-5c19be5d62ed.jpg",
@@ -86207,25 +86287,9 @@
             1.0,
             0.8523
           ]
-        },
-        {
-          "photo_id": "787c01df-6adc-4d00-97ce-fa7f96ea1bfa",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/07/4047e94e-3292-422b-b6be-21ed726df5af.jpg",
-          "storage_key": "photos/original/2026/07/4047e94e-3292-422b-b6be-21ed726df5af.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-07-11T22:59:41.128571+00:00",
-          "shot_at": "2026-07-11T22:55:40+00:00",
-          "display_name": "Kogachi Tsunetoshi",
-          "public_user_id": "f964b8ea-c32d-4b97-8df9-27723a4c5179",
-          "crop": [
-            0.0,
-            0.202,
-            1.0,
-            0.9519
-          ]
         }
       ],
-      "public_photo_count": 14
+      "public_photo_count": 15
     },
     "370": {
       "manhole_id": 370,
@@ -86659,6 +86723,22 @@
           ]
         },
         {
+          "photo_id": "d226367c-d7ed-48e6-b531-ea1642fc4a36",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ec8f6cf3-de35-4257-818a-756a64dc15d9.jpg",
+          "storage_key": "photos/original/2026/12/ec8f6cf3-de35-4257-818a-756a64dc15d9.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-19T05:48:56.250917+00:00",
+          "shot_at": "2026-12-19T05:43:38+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1128,
+            1.0,
+            0.8628
+          ]
+        },
+        {
           "photo_id": "68bddcea-78ed-4833-b15c-033902c15e57",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/26f36c63-049d-4f98-8393-9e721131345c.jpg",
           "storage_key": "photos/original/2026/11/26f36c63-049d-4f98-8393-9e721131345c.jpg",
@@ -86689,25 +86769,9 @@
             1.0,
             0.6769
           ]
-        },
-        {
-          "photo_id": "080ce65e-0cfc-4a3e-b024-902aa1095a7d",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/229f79fa-7859-43d0-ad70-4d8e3569d94d.jpg",
-          "storage_key": "photos/original/2026/11/229f79fa-7859-43d0-ad70-4d8e3569d94d.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-23T04:10:25.501398+00:00",
-          "shot_at": "2026-11-23T04:06:37+00:00",
-          "display_name": "大澤元美",
-          "public_user_id": "2e81e353-6647-4a72-a183-49453d5336ff",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            0.7525
-          ]
         }
       ],
-      "public_photo_count": 13
+      "public_photo_count": 14
     },
     "372": {
       "manhole_id": 372,
@@ -86801,6 +86865,22 @@
             0.1457,
             1.0,
             0.8957
+          ]
+        },
+        {
+          "photo_id": "e8d342e6-4686-4504-954c-ac795c38ee95",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/3035c9c1-43da-400b-b8b7-62d79b88a9b5.jpg",
+          "storage_key": "photos/original/2026/12/3035c9c1-43da-400b-b8b7-62d79b88a9b5.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:37:48.221406+00:00",
+          "shot_at": "2026-12-12T05:02:14+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1372,
+            1.0,
+            0.8872
           ]
         },
         {
@@ -86916,7 +86996,7 @@
           ]
         }
       ],
-      "public_photo_count": 11
+      "public_photo_count": 12
     },
     "373": {
       "manhole_id": 373,
@@ -87511,6 +87591,22 @@
           ]
         },
         {
+          "photo_id": "f3486c36-2b0b-415d-85a1-71835a0471aa",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/154a0d39-b332-484e-90ab-8630d06161e2.jpg",
+          "storage_key": "photos/original/2026/12/154a0d39-b332-484e-90ab-8630d06161e2.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T02:53:11.363478+00:00",
+          "shot_at": "2026-12-20T02:33:49+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1235,
+            1.0,
+            0.8735
+          ]
+        },
+        {
           "photo_id": "85fa16bd-a622-4822-b443-4d1e5d1befd2",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/70e50bcb-ae11-447c-a895-f59b175a0707.jpg",
           "storage_key": "photos/original/2026/10/70e50bcb-ae11-447c-a895-f59b175a0707.jpg",
@@ -87623,7 +87719,7 @@
           ]
         }
       ],
-      "public_photo_count": 12
+      "public_photo_count": 13
     },
     "376": {
       "manhole_id": 376,
@@ -87864,7 +87960,7 @@
           ]
         }
       ],
-      "public_photo_count": 20
+      "public_photo_count": 21
     },
     "377": {
       "manhole_id": 377,
@@ -92765,7 +92861,7 @@
           ]
         }
       ],
-      "public_photo_count": 32
+      "public_photo_count": 33
     },
     "398": {
       "manhole_id": 398,
@@ -104241,6 +104337,22 @@
           ]
         },
         {
+          "photo_id": "175b31ae-8b69-42b4-b9f4-7addfa5acc3c",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/106ff063-f803-43cd-b15d-16fa6af6692b.jpg",
+          "storage_key": "photos/original/2026/12/106ff063-f803-43cd-b15d-16fa6af6692b.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-22T11:53:40.842506+00:00",
+          "shot_at": "2026-12-22T11:53:05+00:00",
+          "display_name": "ひで",
+          "public_user_id": "1ed12dbc-f3a3-42b9-b9af-a6344aa6381f",
+          "crop": [
+            0.1165,
+            0.0,
+            0.8665,
+            1.0
+          ]
+        },
+        {
           "photo_id": "e107d396-810e-43d0-b2ce-412c8aadb4ad",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/1919ed4e-278b-476b-b2b5-184ec77ac8cd.jpg",
           "storage_key": "photos/original/2026/10/1919ed4e-278b-476b-b2b5-184ec77ac8cd.jpg",
@@ -104399,25 +104511,9 @@
             1.0,
             0.9596
           ]
-        },
-        {
-          "photo_id": "31ed9415-1aaf-4471-b1cd-613877c197a1",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/69dacb9e-1306-4c0d-9779-eb9b0752979e.jpg",
-          "storage_key": "photos/original/2026/12/69dacb9e-1306-4c0d-9779-eb9b0752979e.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-19T04:41:57.493782+00:00",
-          "shot_at": "2026-12-12T05:51:27+00:00",
-          "display_name": "なまこぷりん",
-          "public_user_id": "4aa3d778-ce61-43ee-870c-34a9a2f366a5",
-          "crop": [
-            0.1741,
-            0.0,
-            0.7367,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 28
+      "public_photo_count": 29
     },
     "450": {
       "manhole_id": 450,
@@ -105976,6 +106072,22 @@
           ]
         },
         {
+          "photo_id": "7e40c2b0-fa88-4cc3-b4ea-d65d62c9bc82",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/21a64f16-d84c-4682-ab52-fbfa90309e58.jpg",
+          "storage_key": "photos/original/2026/12/21a64f16-d84c-4682-ab52-fbfa90309e58.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:39:35.608021+00:00",
+          "shot_at": "2026-12-13T04:39:42+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1043,
+            1.0,
+            0.8543
+          ]
+        },
+        {
           "photo_id": "302bbb7e-4234-49e4-b132-8cb70f329dc0",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/9aa83ebe-ebf5-4626-bf20-edd3b318aa6e.jpg",
           "storage_key": "photos/original/2026/10/9aa83ebe-ebf5-4626-bf20-edd3b318aa6e.jpg",
@@ -106024,7 +106136,7 @@
           ]
         }
       ],
-      "public_photo_count": 12
+      "public_photo_count": 13
     },
     "457": {
       "manhole_id": 457,
@@ -106169,6 +106281,22 @@
           ]
         },
         {
+          "photo_id": "4e34d3d8-3127-41dd-8259-885bcba74bb4",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/738ef0ec-3612-4961-a378-2ce452105a2b.jpg",
+          "storage_key": "photos/original/2026/12/738ef0ec-3612-4961-a378-2ce452105a2b.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-14T10:33:51.850231+00:00",
+          "shot_at": "2026-12-12T02:50:20+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1707,
+            1.0,
+            0.9207
+          ]
+        },
+        {
           "photo_id": "df7d787f-0f80-41b7-b98f-e7e99e8c4205",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/c5ddfffd-a45f-4a8f-9607-671ded64856b.jpg",
           "storage_key": "photos/original/2026/11/c5ddfffd-a45f-4a8f-9607-671ded64856b.jpg",
@@ -106247,25 +106375,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "dcaaa211-7b55-48c5-b2e5-23af7244709f",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/f184b575-7624-48da-bc3c-9bb9b89cc50f.jpg",
-          "storage_key": "photos/original/2026/12/f184b575-7624-48da-bc3c-9bb9b89cc50f.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-03T07:29:47.63366+00:00",
-          "shot_at": "2026-12-02T03:02:29+00:00",
-          "display_name": "蓋の旅人オオタカ",
-          "public_user_id": "4a47eeca-ffac-4893-ac46-ff4610b7eb9b",
-          "crop": [
-            0.0,
-            0.1245,
-            1.0,
-            0.8745
-          ]
         }
       ],
-      "public_photo_count": 13
+      "public_photo_count": 14
     },
     "458": {
       "manhole_id": 458,
@@ -106458,6 +106570,22 @@
           ]
         },
         {
+          "photo_id": "f7b3e82c-cb97-404b-a992-c2886349c5b0",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/354e50d7-7085-4ea8-9a15-cc1c1cd83a5d.jpg",
+          "storage_key": "photos/original/2026/12/354e50d7-7085-4ea8-9a15-cc1c1cd83a5d.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T00:20:47.459422+00:00",
+          "shot_at": "2026-12-19T06:43:05+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.199,
+            1.0,
+            0.949
+          ]
+        },
+        {
           "photo_id": "752efc61-7c62-4e47-abe4-ba78d03c8d86",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/ea20d665-798d-49ab-993f-7d2f34cbce14.jpg",
           "storage_key": "photos/original/2026/10/ea20d665-798d-49ab-993f-7d2f34cbce14.jpg",
@@ -106490,7 +106618,7 @@
           ]
         }
       ],
-      "public_photo_count": 12
+      "public_photo_count": 13
     },
     "459": {
       "manhole_id": 459,
@@ -106651,6 +106779,22 @@
           ]
         },
         {
+          "photo_id": "774f6331-7279-41a9-9be9-4ee3f8831fb1",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/685848cf-94d4-465f-84ec-973f284a9fb9.jpg",
+          "storage_key": "photos/original/2026/12/685848cf-94d4-465f-84ec-973f284a9fb9.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T11:24:42.308791+00:00",
+          "shot_at": "2026-12-20T01:29:22+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.213,
+            1.0,
+            0.963
+          ]
+        },
+        {
           "photo_id": "810be4ea-b412-4aa6-af6e-c58f03e0f5cd",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/756d01ff-85b5-45e8-8823-e5c466964519.jpg",
           "storage_key": "photos/original/2026/10/756d01ff-85b5-45e8-8823-e5c466964519.jpg",
@@ -106699,7 +106843,7 @@
           ]
         }
       ],
-      "public_photo_count": 11
+      "public_photo_count": 12
     },
     "460": {
       "manhole_id": 460,
@@ -106844,6 +106988,22 @@
           ]
         },
         {
+          "photo_id": "4d2b0f74-584e-43fb-bd09-6ab94973855e",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ba8c6590-7c0a-49f8-b215-01c7f4103007.jpg",
+          "storage_key": "photos/original/2026/12/ba8c6590-7c0a-49f8-b215-01c7f4103007.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-19T06:09:37.611174+00:00",
+          "shot_at": "2026-12-19T06:06:07+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.1295,
+            1.0,
+            0.8795
+          ]
+        },
+        {
           "photo_id": "7835e155-0e69-457a-b864-6ab153c90612",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/e2603991-5ff9-4a4a-acfa-6e87286572db.jpg",
           "storage_key": "photos/original/2026/11/e2603991-5ff9-4a4a-acfa-6e87286572db.jpg",
@@ -106908,7 +107068,7 @@
           ]
         }
       ],
-      "public_photo_count": 11
+      "public_photo_count": 12
     },
     "461": {
       "manhole_id": 461,
@@ -107018,6 +107178,22 @@
             0.0,
             0.8262,
             1.0
+          ]
+        },
+        {
+          "photo_id": "6b2a9b88-cdf3-471b-9241-17d0bf8c9998",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/69fda537-b58e-42e6-9dde-25390b04c1c4.jpg",
+          "storage_key": "photos/original/2026/12/69fda537-b58e-42e6-9dde-25390b04c1c4.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T03:53:14.851235+00:00",
+          "shot_at": "2026-12-20T03:50:42+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.0,
+            0.132,
+            1.0,
+            0.882
           ]
         },
         {
@@ -107131,25 +107307,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "26abd730-bdb0-42e6-ab49-3f8567bf13b4",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/ce78357b-5810-430f-978e-9f2061f1ef5d.jpg",
-          "storage_key": "photos/original/2026/11/ce78357b-5810-430f-978e-9f2061f1ef5d.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-23T08:15:42.863942+00:00",
-          "shot_at": "2026-06-14T05:00:18+00:00",
-          "display_name": "z011989",
-          "public_user_id": "f7eebd83-56af-4c5a-b02f-2d9a9f3f5da4",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 13
+      "public_photo_count": 14
     },
     "462": {
       "manhole_id": 462,
@@ -107310,6 +107470,22 @@
           ]
         },
         {
+          "photo_id": "85a09601-48a5-478e-a54b-c34e6c246fdc",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/67a84df3-3853-410f-89e2-02504c4d33e3.jpg",
+          "storage_key": "photos/original/2026/12/67a84df3-3853-410f-89e2-02504c4d33e3.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-20T11:19:31.589732+00:00",
+          "shot_at": "2026-12-20T05:49:10+00:00",
+          "display_name": "ターボ",
+          "public_user_id": "189b4c95-94f9-421a-951a-256bbef62c38",
+          "crop": [
+            0.1027,
+            0.0,
+            0.8527,
+            1.0
+          ]
+        },
+        {
           "photo_id": "92386fe3-b73f-4c38-ae1a-4e4e0aa4975e",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/1b040588-2eaa-4615-bca4-0d5e89a6ff42.jpg",
           "storage_key": "photos/original/2026/11/1b040588-2eaa-4615-bca4-0d5e89a6ff42.jpg",
@@ -107372,25 +107548,9 @@
             1.0,
             0.7966
           ]
-        },
-        {
-          "photo_id": "14452898-11b5-4a03-8880-4de1697dbfc7",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/2b278c5d-4e33-4f18-8da5-8c32e545fe77.jpg",
-          "storage_key": "photos/original/2026/12/2b278c5d-4e33-4f18-8da5-8c32e545fe77.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-08T12:59:37.589148+00:00",
-          "shot_at": "2026-12-08T05:02:09+00:00",
-          "display_name": "勿来太郎",
-          "public_user_id": "60f365a2-3aef-4784-830b-38401435d83d",
-          "crop": [
-            0.0,
-            0.1847,
-            1.0,
-            0.9347
-          ]
         }
       ],
-      "public_photo_count": 15
+      "public_photo_count": 16
     },
     "463": {
       "manhole_id": 463,
@@ -108354,7 +108514,7 @@
           ]
         }
       ],
-      "public_photo_count": 27
+      "public_photo_count": 28
     },
     "467": {
       "manhole_id": 467,
