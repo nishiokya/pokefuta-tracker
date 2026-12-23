@@ -185,7 +185,8 @@ class ImportDesignManholesTests(unittest.TestCase):
         self.assertEqual(records[0]["review_status"], "reviewed_distinct")
         self.assertEqual(importer.select_public_records(records), records)
 
-    def test_official_pokefuta_candidate_is_not_published(self):
+    def test_official_pokefuta_candidate_does_not_hold_publication(self):
+        """写真館が「別のマンホール」と確かめて公開した投稿を、ポケふたの近さだけで止めない。"""
         submission = {
             **self.submission,
             "latitude": 40.5379444444444,
@@ -208,24 +209,23 @@ class ImportDesignManholesTests(unittest.TestCase):
 
         self.assertEqual(records[0]["nearby_refs"][0]["ref"], "pokefuta:157")
         self.assertLessEqual(records[0]["nearby_refs"][0]["distance_m"], 1)
-        self.assertEqual(records[0]["review_status"], "needs_review")
-        self.assertEqual(records[0]["status"], "pending")
-        with tempfile.TemporaryDirectory() as directory:
-            public_path = Path(directory) / "public.ndjson"
-            review_path = Path(directory) / "review.ndjson"
-            importer.write_ndjson(public_path, importer.select_public_records(records))
-            importer.write_ndjson(review_path, importer.select_review_records(records))
+        self.assertIsNone(records[0]["canonical_ref"])
+        self.assertEqual(records[0]["review_status"], "pending")
+        self.assertEqual(records[0]["status"], "active")
+        self.assertEqual(importer.select_public_records(records), records)
+        self.assertEqual(importer.select_review_records(records), [])
 
-            self.assertEqual(importer.load_ndjson(public_path), [])
-            review_queue = importer.load_ndjson(review_path)
-            self.assertEqual(len(review_queue), 1)
-            self.assertEqual(review_queue[0]["source_id"], "submission-1")
-            self.assertEqual(review_queue[0]["nearby_refs"][0]["ref"], "pokefuta:157")
-            self.assertLessEqual(review_queue[0]["nearby_refs"][0]["distance_m"], 1)
-            self.assertEqual(
-                review_queue[0]["source_url"],
-                "https://pokefuta.com/design-manholes/submission-1",
-            )
+    def test_pokefuta_candidate_does_not_block_character_auto_match(self):
+        references = {
+            "pokefuta": [{"id": "157", "title": "公式", "lat": 35.0001, "lng": 135.0}],
+            "character": [{"id": "zls-1", "title": "既存蓋", "lat": 35.0, "lng": 135.0001}],
+        }
+        records = importer.build_public_records(
+            [self.submission], {}, {}, references, "2026-08-08T00:00:00Z"
+        )
+
+        self.assertEqual(records[0]["canonical_ref"], "character:zls-1")
+        self.assertEqual(records[0]["review_status"], "auto_matched")
 
     def test_source_url_links_to_individual_submission_page(self):
         records = importer.build_public_records(

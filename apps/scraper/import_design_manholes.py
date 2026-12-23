@@ -249,13 +249,19 @@ def nearby_references(
     return sorted(candidates, key=lambda candidate: (candidate["distance_m"], candidate["ref"]))
 
 
+def is_pokefuta_reference(candidate: dict[str, Any]) -> bool:
+    return candidate["ref"].startswith("pokefuta:")
+
+
 def auto_match_reference(nearby: list[dict[str, Any]]) -> str | None:
     """50m 以内の候補がガンダム／キャラクターマンホール1か所だけなら、その参照を返す。
 
-    ポケふた（公式）の候補が混じる・候補が2か所以上あるときは人の確認に回す。
+    公式ポケふたの候補は数えない。写真館（pokefuta.com）は、公式ポケふたから 50m 以内の
+    投稿を投稿者が「別のマンホールです」と確かめたときだけ公開し（写真館 #526）、この取り込みは
+    公開済みの投稿しか読まないため。ガンダム・キャラクターの候補が2か所以上なら人の確認に回す。
     外すときは overrides に ``review_status: reviewed_distinct`` を書く。
     """
-    refs = {candidate["ref"] for candidate in nearby}
+    refs = {candidate["ref"] for candidate in nearby if not is_pokefuta_reference(candidate)}
     if len(refs) != 1:
         return None
     ref = next(iter(refs))
@@ -290,7 +296,7 @@ def build_public_records(
         elif auto_ref:
             canonical_ref = auto_ref
             review_status = "auto_matched"
-        elif nearby:
+        elif any(not is_pokefuta_reference(candidate) for candidate in nearby):
             review_status = "needs_review"
         else:
             review_status = "pending"
