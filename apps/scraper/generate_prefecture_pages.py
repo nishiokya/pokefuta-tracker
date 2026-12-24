@@ -78,6 +78,7 @@ try:
     from apps.scraper.municipalities import (
         PrefectureCoverage,
         complete_prefectures,
+        coverage_name,
         page_paths as municipality_page_paths,
         prefecture_coverage,
     )
@@ -87,6 +88,7 @@ except ModuleNotFoundError as exc:
     from municipalities import (
         PrefectureCoverage,
         complete_prefectures,
+        coverage_name,
         page_paths as municipality_page_paths,
         prefecture_coverage,
     )
@@ -194,6 +196,16 @@ DESIGN_STUDIO_HOST = "pokefuta.com"
 DESIGN_STUDIO_TAG_URL = "https://pokefuta.com/design-manholes/tags/"
 DESIGN_CARD_TAG_LIMIT = 2
 DEFAULT_OUTPUT = ROOT / "dist" / "prefectures"
+# 公開時は一度に一面だけ。停止もこの値を off にして再生成する。
+PREFECTURE_EXPERIMENT = "detail"  # off / index / detail
+DETAIL_EXPERIMENT_END = datetime(2027, 1, 22, tzinfo=JST)
+
+
+def active_experiment(now: datetime) -> str:
+    if PREFECTURE_EXPERIMENT == "detail" and now >= DETAIL_EXPERIMENT_END:
+        return "off"
+    return PREFECTURE_EXPERIMENT
+
 PREFECTURE_SEO: dict[str, dict[str, str]] = {
     "千葉県": {
         "search_name": "千葉",
@@ -1035,6 +1047,10 @@ def _photo_section(
     )
 
 
+def _manhole_sort_key(item: dict) -> tuple[str, str]:
+    return item.get("city", ""), str(item.get("id", ""))
+
+
 def _manhole_cards(
     records: list[dict], photos: dict[str, dict] | None = None, slug: str = "", keep_order: bool = False
 ) -> str:
@@ -1045,7 +1061,7 @@ def _manhole_cards(
     cards = []
     for position, record in enumerate(
         records if keep_order
-        else sorted(records, key=lambda item: (item.get("city", ""), str(item.get("id", "")))),
+        else sorted(records, key=_manhole_sort_key),
         start=1,
     ):
         mid = str(record.get("id", "")).strip()
@@ -1363,6 +1379,28 @@ def _local_pokemon_section(rows: list[dict], pokemon_slugs: dict[str, str]) -> s
     </section>"""
 
 
+def _experiment_page(html: str, surface: str, data: dict, links: str = "") -> str:
+    """A の静的 HTML をそのまま残し、対象面だけに比較用の表示と計測を足す。"""
+    assets = Path(__file__).resolve().parents[1] / "web" / "assets"
+    script = (assets / "prefecture-experiment.js").read_text(encoding="utf-8")
+    script = script.replace("__DETAIL_END__", DETAIL_EXPERIMENT_END.isoformat())
+    css = (assets / "prefectures.css").read_text(encoding="utf-8")
+    head = (
+        '<style>.pref-pending main.page { visibility: hidden; }</style>'
+        f'<style id="pref-photo-style" media="not all">{css}</style>\n'
+        f'<script data-surface="{surface}">{script}</script>\n'
+    )
+    html = html.replace("</head>", head + "</head>", 1)
+    # 計測は共通ローダーの init 後。地図や広告の DOM は作り直さない。
+    if links:
+        html = html.replace("</main>", f'<template id="pref-photo-links">{links}</template></main>', 1)
+    html = html.replace("</main>", f'</main><script>window.PrefTest?.render({json_for_script(data)})</script>', 1)
+    return html.replace(
+        'window.PokefutaAnalytics.bindClickTracking(',
+        'window.PrefTest?.measure(window.PokefutaAnalytics);\n    window.PokefutaAnalytics.bindClickTracking(', 1,
+    )
+
+
 def build_index_page(
     records_by_pref: dict[str, list[dict]],
     photos: dict[str, dict] | None = None,
@@ -1370,6 +1408,7 @@ def build_index_page(
     events: dict[str, list[dict]] | None = None,
     pokemon_slugs: dict[str, str] | None = None,
     oshi: dict[str, dict] | None = None,
+    *, experiment: bool = False,
 ) -> str:
     """Generate /prefectures/index.html — the real destination for every
     "都道府県から探す" link site-wide (top page quicklink/stat tile, shared
@@ -1453,6 +1492,8 @@ def build_index_page(
     }
     recent_cutoff = datetime.now(JST) - timedelta(days=30)
 
+    covers: dict[str, int] = {}
+
     def prefecture_card(name: str) -> str:
         records = records_by_pref.get(name, [])
         count = len(records)
@@ -1500,6 +1541,13 @@ def build_index_page(
             unphotographed_records,
             key=lambda r: (r.get("city", ""), str(r.get("id", ""))),
         )
+        if experiment and photographed:
+            # 写真は既存ギャラリーから再利用。推しが同数なら撮影データの新しい方。
+            favorites = set(oshi.get(name, {}).get("pokemon", []))
+            covers[slug] = max(
+                range(len(photographed)),
+                key=lambda i: len(favorites.intersection(clean_pokemons(photographed[i][0]))),
+            )
         gallery_items = [
             f'<a class="prefecture-card-photo" href="/manholes/{quote(str(record.get("id", "")))}/" '
             f'aria-label="{escape_attr(_caption(record))}のポケふたの詳細を開く">'
@@ -1579,7 +1627,7 @@ def build_index_page(
         if region_nav_items else ""
     )
 
-    return f"""<!doctype html>
+    html = f"""<!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
@@ -1822,6 +1870,7 @@ def build_index_page(
 </body>
 </html>
 """
+    return _experiment_page(html, "index", covers) if experiment else html
 
 
 def _prefecture_official_url(records: list[dict]) -> str:
@@ -2064,6 +2113,49 @@ def _municipality_link_item(name: str, count: int, path: str | None) -> str:
         if path else f'<strong>{escape(name)}</strong>'
     )
     return f'<li>{label}<span>{count}枚</span></li>'
+
+
+def _list_breakdown(records: list[dict]) -> str:
+    """写真版の市区町村索引。各自治体の先頭カードへ移動する。"""
+    installed = [r for r in records if r.get("installed") is not False]
+    counts: Counter[str] = Counter()
+    anchors = {}
+    for record in sorted(installed, key=_manhole_sort_key):
+        name = coverage_name(record)
+        if not name:
+            continue
+        counts[name] += 1
+        anchors.setdefault(name, "#manhole-" + quote(str(record.get("id", "")).strip(), safe=""))
+    municipalities = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    if not municipalities:
+        return ""
+    items = "".join(
+        _municipality_link_item(name, count, anchors[name])
+        for name, count in municipalities
+    )
+    return (
+        '<details id="pref-cities" class="list-breakdown"' + (' open' if len(municipalities) <= 8 else '') + '>'
+        f'<summary>市区町村から探す（{len(municipalities)}）</summary>'
+        f'<ul class="municipality-names">{items}</ul></details>'
+    )
+
+
+def _next_stops(records: list[dict]) -> dict:
+    """実測時間・旅程のない県で、設置済みの地点から直線距離が短い順に候補を出す。"""
+    stops = [
+        r for r in records if r.get("installed") is not False
+        and isinstance(r.get("lat"), (int, float)) and isinstance(r.get("lng"), (int, float))
+    ]
+    if len(stops) < 2:
+        return {}
+    result = {}
+    for start in stops:
+        nearby = sorted(
+            (distance_km(start["lat"], start["lng"], end["lat"], end["lng"]), str(end["id"]))
+            for end in stops if end["id"] != start["id"]
+        )
+        result[str(start["id"])] = [[mid, round(km * 1000)] for km, mid in nearby[:3]]
+    return result
 
 
 def _municipality_guide(
@@ -2935,6 +3027,7 @@ def _map_script(
     campaign_params: str,
     event_prefix: str = "prefecture",
     track_fn: str = "trackPrefectureEvent",
+    *, experiment: bool = False,
 ) -> str:
     """設置マップ（Leaflet）の初期化。地図要素の id は `prefecture-map` で共通。
 
@@ -2942,6 +3035,11 @@ def _map_script(
     """
     # 呼び出し元が凡例用に付けた tile_url はそのまま使い、無ければ同じ規則で付ける
     map_points = with_map_tiles(map_points)
+    direction = (
+        "document.documentElement.dataset.prefVariant === 'b' && !point.is_preinstall"
+        " ? 'https://www.google.com/maps/dir/?api=1&destination=' + point.lat + '%2C' + point.lng : "
+        if experiment else ""
+    )
     return f"""  <script>
     const points = {json_for_script(map_points)};
     const campaignParams = {json_for_script(campaign_params)};
@@ -2968,7 +3066,7 @@ def _map_script(
         const photoState = point.is_preinstall
           ? 'preinstall'
           : (point.photo_url ? 'has_photo' : 'missing');
-        const googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + point.lat + ',' + point.lng;
+        const googleMapsUrl = {direction}'https://www.google.com/maps/search/?api=1&query=' + point.lat + ',' + point.lng;
         // Android で Google マップのピンに出す名前（assets/geo-link.js）。manhole_records.geo_label と同じ形
         const geoName = String(point.name || '').replace('/', ' ');
         const geoLabel = ['ポケふた', point.pokemons.some(function(p) {{ return geoName.indexOf(p) >= 0; }})
@@ -3079,6 +3177,7 @@ def build_page(
     parks: list[dict] | None = None,
     park_total: int = 0,
     design_tag_groups: dict[str, dict] | None = None,
+    *, experiment: bool = False,
 ) -> str:
     """parks: この県のポケモン公園（pokemon_parks.load_parks の県の分）。park_total は全国の数。"""
     photos = photos or {}
@@ -3189,7 +3288,8 @@ def build_page(
     visit_guide_html = _visit_guide_html(records, visit_guide)
     coverage_text = "" if visit_guide_html else _coverage_text(prefecture, coverage, pending)
     guide_html = visit_guide_html or _municipality_guide(prefecture, records, municipality_paths, coverage_text)
-    municipality_guide_html = duration_html + _trip_links_html(prefecture, trips, duration_html) + guide_html
+    trip_links = _trip_links_html(prefecture, trips, duration_html)
+    municipality_guide_html = duration_html + trip_links + guide_html
     coverage_html = _coverage_html(prefecture, count, coverage, complete or [], municipality_paths, pending)
     # 市町村の数は「市町村別の設置枚数」の説明に入れたので、同じ内容の段を重ねない
     if coverage_text and guide_html:
@@ -3371,7 +3471,7 @@ def build_page(
     if date_modified:
         json_ld["dateModified"] = date_modified
 
-    return f"""<!doctype html>
+    html = f"""<!doctype html>
 <html lang="ja">
 <head>
   <meta charset="utf-8">
@@ -3466,10 +3566,17 @@ def build_page(
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-{_map_script(map_points, campaign_params(slug))}
+{_map_script(map_points, campaign_params(slug), experiment=experiment and bool(installed_count))}
 </body>
 </html>
 """
+    if experiment and installed_count:
+        places = {str(r.get("id", "")): coverage_name(r) for r in installed_records}
+        next_stops = {} if duration_html or trip_links or visit_guide_html else _next_stops(installed_records)
+        return _experiment_page(
+            html, "detail", {"places": places, "nearby": next_stops}, _list_breakdown(installed_records),
+        )
+    return html
 
 
 def generate_all(
@@ -3487,6 +3594,7 @@ def generate_all(
     oshi: dict[str, dict] | None = None,
     parks: list[dict] | None = None,
     design_tag_groups: dict[str, dict] | None = None,
+    *, experiment: str = "off",
 ) -> int:
     photos = photos or {}
     parks_by_pref: dict[str, list[dict]] = {}
@@ -3531,11 +3639,14 @@ def generate_all(
             parks_by_pref.get(prefecture),
             len(parks or []),
             design_tag_groups,
+            experiment=experiment == "detail",
         )
         (out_dir / "index.html").write_text(html, encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.html").write_text(
-        build_index_page(records_by_pref, photos, trivia, events, pokemon_slugs, oshi), encoding="utf-8"
+        build_index_page(
+            records_by_pref, photos, trivia, events, pokemon_slugs, oshi, experiment=experiment == "index",
+        ), encoding="utf-8"
     )
     return len(PREFECTURES)
 
@@ -3553,6 +3664,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--design-manholes", type=Path, default=DEFAULT_DESIGN_MANHOLES)
     parser.add_argument("--wanted", type=Path, default=ROOT / "dataset" / "provisional_wanted.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
+    parser.add_argument("--experiment", choices=("off", "index", "detail"), default=active_experiment(datetime.now(JST)))
     return parser.parse_args()
 
 
@@ -3603,6 +3715,7 @@ def main() -> int:
         load_oshi(args.oshi),
         pokemon_parks.load_parks(),
         design_tag_groups,
+        experiment=args.experiment,
     )
     print(
         f"[generate_prefecture_pages] wrote {count} pages to "
