@@ -17,6 +17,7 @@ from urllib.parse import quote
 from xml.sax.saxutils import escape
 
 try:
+    from apps.scraper import generate_gallery_pages as gallery
     from apps.scraper import generate_municipality_pages as muni_page
     from apps.scraper import generate_prefecture_pages as pref
     from apps.scraper import rakuten_affiliate as rakuten
@@ -57,6 +58,7 @@ try:
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
+    import generate_gallery_pages as gallery
     import generate_municipality_pages as muni_page
     import generate_prefecture_pages as pref
     import rakuten_affiliate as rakuten
@@ -115,9 +117,41 @@ def _head(title: str, description: str, canonical: str, json_ld: dict, with_map:
 
 
 def card_thumbs_html(records: list[dict], entry: dict | None, image_dir: Path = IMAGE_DIR) -> str:
-    """カードに並べる蓋の丸い小さい画像（回る順）。市区町村ランキングの行と同じ部品。"""
+    """画像が欠けても地図と同じ番号を保つ。"""
     route, _ = area_route(records, entry)
-    return muni_page.stop_thumbs_html(route, len(records), image_dir)
+    thumbs = []
+    for n, stop in enumerate(route, 1):
+        url = pref.tile_image_url(str(stop["id"]), image_dir)
+        if url:
+            image = pref.card_image(url, size=32, sizes="40px")
+            thumbs.append(f'<span class="trip-stop" aria-hidden="true">{image}<b>{n}</b></span>')
+            if len(thumbs) == CARD_THUMB_LIMIT:
+                break
+    if not thumbs:
+        return ""
+    rest = len(route) - len(thumbs)
+    more = f'<span class="stop-thumb-more">+{rest}</span>' if rest else ""
+    return f'<span class="stop-thumbs">{"".join(thumbs)}{more}</span>'
+
+
+def landscape_urls(features: dict) -> dict[str, str]:
+    """公開ギャラリーの新しい順で、各地点に1枚ずつ。"""
+    urls = {}
+    for photo in gallery.feature_photos(features, "landscape"):
+        if photo.get("manhole_id") is not None:
+            urls.setdefault(str(photo["manhole_id"]), gallery.photo_src(photo["id"]))
+    return urls
+
+
+def scenery_html(records: list[dict], landscapes: dict[str, str] | None) -> str:
+    if landscapes:
+        for record in records:
+            url = landscapes.get(str(record["id"]))
+            if url:
+                alt = _escape_attr(f"{_stop_name(record)}周辺の風景")
+                return (f'<img class="trip-scene" src="{_escape_attr(url)}" alt="{alt}" '
+                        'loading="lazy" decoding="async">')
+    return ""
 
 
 def _visitable(records: list[dict]) -> list[dict]:
@@ -223,10 +257,13 @@ def _stop_name(record: dict) -> str:
     return guide_stop_name(record)
 
 
-def _route_html(area: dict, route: list[dict], common: bool, entry: dict | None) -> str:
+def _route_html(
+    area: dict, route: list[dict], common: bool, entry: dict | None,
+    landscapes: dict[str, str] | None = None,
+) -> str:
     legs = [distance_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(route, route[1:])]
     items = "".join(
-        f'<li><a href="#manhole-{_escape_attr(str(r["id"]))}" data-track="trip_stop_click" '
+        f'<li>{scenery_html([r], landscapes)}<a href="#manhole-{_escape_attr(str(r["id"]))}" data-track="trip_stop_click" '
         f'data-surface="route" data-destination="manhole_list" data-position="{i + 1}" '
         f'data-content-id="{_escape_attr(str(r["id"]))}">{escape(_stop_name(r))}</a>'
         f'<span>{escape(str(r.get("address") or ""))}</span>'
@@ -432,6 +469,7 @@ def build_area_page(
     photos: dict[str, dict],
     all_areas: list[tuple[dict, list[dict]]],
     municipality_paths: dict[str, tuple[str, str]],
+    landscapes: dict[str, str] | None = None,
 ) -> str:
     entry = find_entry(records, durations)
     route, common = area_route(records, entry)
@@ -529,7 +567,7 @@ def build_area_page(
 
     {_affiliate_card_html(area, pref_slug, route)}
 
-    {_route_html(area, route, common, entry)}
+    {_route_html(area, route, common, entry, landscapes)}
 
     {_access_html(area)}
 
@@ -612,7 +650,8 @@ def compact_places(
 
 
 def build_index_page(
-    areas: list[tuple[dict, list[dict]]], durations: dict, compact: list[tuple[str, str, int, float]]
+    areas: list[tuple[dict, list[dict]]], durations: dict, compact: list[tuple[str, str, int, float, str]],
+    landscapes: dict[str, str] | None = None,
 ) -> str:
     title = "ポケふた旅｜1日で回れるルート｜ポケふた図鑑"
     description = (
@@ -634,6 +673,7 @@ def build_index_page(
         return (
             f'<a class="trip-card" href="{_escape_attr(trip_path(area))}" data-track="trip_card_click" '
             f'data-surface="trip_index" data-destination="{_escape_attr(area["slug"])}">'
+            f'{scenery_html(records, landscapes)}'
             f'<span class="trip-pref">{escape(area["prefecture"])}</span>'
             f'<span class="trip-name">{escape(area["name"])} {len(records)}枚</span>'
             f'{card_thumbs_html(records, entry)}'
@@ -716,7 +756,9 @@ def build_index_page(
       <div class="hero-main">
         <p class="hero-kicker">ポケふた旅</p>
         <h1>1日で回れるポケふた</h1>
-        <p>ポケふた写真館に投稿された写真の撮影時刻から、エリアごとにかかる時間の目安と回る順番をまとめました。旅行やおでかけの計画にどうぞ。</p>
+        <p>ポケふたを回る順に番号をつけました。エリアを選ぶと、同じ番号を地図でたどれます。</p>
+        <img class="trip-art" src="/assets/trip-route.webp" width="1440" height="480"
+          alt="海辺の町でシャワーズ、ブースター、グレイシアのポケふたを順に巡るイラスト">
       </div>
       {picks_html}
     </header>
@@ -745,15 +787,34 @@ def build_index_page(
 
 
 TRIP_CSS = """
+    .hero:has(.trip-art)::after { display: none; }
+    .trip-art { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 14px; }
+    .trip-card .trip-scene { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 9px; margin-bottom: 6px; }
+    .trip-stop { display: flex; position: relative; margin: 6px 3px 0 0; }
+    .trip-stop b, .route-stops li::before {
+      background: #6b3898; color: white; border-radius: 50%; text-align: center;
+      box-shadow: 0 0 0 2px white; font-weight: 850;
+    }
+    .stop-thumbs .trip-stop b { position: absolute; left: -2px; top: -5px;
+      font-size: 11px; width: 16px; line-height: 16px; }
+    .route-stops { counter-reset: stop; list-style: none; padding-left: 0; gap: 16px; }
+    .route-stops li { position: relative; counter-increment: stop; padding-left: 46px; }
+    .route-stops li::before { content: counter(stop); position: absolute; left: 9px; top: 9px;
+      width: 28px; line-height: 28px; }
+    .route-stops li:not(:last-child)::after { content: "↓"; position: absolute; bottom: -17px;
+      left: 16px; color: #6b3898; line-height: 18px; font-weight: bold; }
+    .route-stops .trip-scene { float: right; width: min(32%, 132px); aspect-ratio: 4/3;
+      object-fit: cover; margin-left: 8px; border-radius: 8px; }
     /* ヒーローの右の蓋の写真は PC だけ（スマホは見出しと「回る順番を見る」を1画面目に残す） */
     @media (max-width: 700px) {
       .trip-area-hero .hero-side { display: none; }
     }
     /* 地図ピンに重ねる「回る順番」の番号（回る順番のリストと同じ数字） */
     .map-order { position: absolute; top: -8px; left: -8px; min-width: 22px; height: 22px; padding: 0 5px;
-      border: 2px solid white; border-radius: 11px; background: #201b16; color: white; font-size: .78rem;
+      border: 2px solid white; border-radius: 11px; background: #6b3898; color: white; font-size: .78rem;
       font-weight: 900; line-height: 18px; text-align: center; box-shadow: 0 1px 4px rgba(32,27,22,.45);
       pointer-events: none; box-sizing: border-box; }
+    .hero-picks { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
     .hero-pick { min-width: 0; overflow-wrap: anywhere; }
     @media (max-width: 700px) {
       .hero-picks { margin: 16px 0 0; }
@@ -764,7 +825,7 @@ TRIP_CSS = """
       .hero-pick:nth-child(n+3) { display: none; }
     }
     .trip-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
-    .trip-card { display: grid; align-content: start; gap: 2px; padding: 12px 14px; border-radius: 14px; background: #fffaf0;
+    .trip-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 2px; padding: 12px 14px; border-radius: 14px; background: #fffaf0;
       border: 1px solid #ece4d7; color: inherit; text-decoration: none; }
     .trip-card .trip-pref { color: #75685c; font-size: .75rem; }
     .trip-card .trip-name { font-weight: 850; }
@@ -803,16 +864,17 @@ def generate_all(
         f"{m.prefecture}/{m.records[0].get('city')}": (m.name, m.path)
         for m in build_municipalities(records, slugs) if m.path and m.records
     }
+    landscapes = landscape_urls(gallery.load_tagged(gallery.DEFAULT_TAGGED))
     for area, rs in ready:
         out = output_dir / area["slug"]
         out.mkdir(parents=True, exist_ok=True)
         (out / "index.html").write_text(
-            build_area_page(area, rs, durations, photos, ready, municipality_paths), encoding="utf-8"
+            build_area_page(area, rs, durations, photos, ready, municipality_paths, landscapes), encoding="utf-8"
         )
     taken = {frozenset(str(r["id"]) for r in rs) for _, rs in ready}
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.html").write_text(
-        build_index_page(ready, durations, compact_places(records, slugs, taken, durations)), encoding="utf-8"
+        build_index_page(ready, durations, compact_places(records, slugs, taken, durations), landscapes), encoding="utf-8"
     )
     return [a for a, _ in ready]
 
