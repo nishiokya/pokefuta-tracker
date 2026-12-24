@@ -62,6 +62,20 @@ DURATIONS = {
 
 
 class AreaTest(unittest.TestCase):
+    def test_scenery_matches_stop_and_uses_first_public_photo(self):
+        photos = [{"manhole_id": 206, "id": "new"}, {"manhole_id": 206, "id": "old"}]
+        urls = MODULE.landscape_urls({"landscape": {"photos": photos}})
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        html = MODULE.scenery_html(records, urls)
+        self.assertIn("/photo/new?", html)
+        self.assertNotIn("/photo/old?", html)
+        self.assertEqual(MODULE.scenery_html([{"id": "999"}], urls), "")
+        self.assertEqual(MODULE.scenery_html(records, MODULE.landscape_urls({})), "")
+        route = MODULE._route_html({}, records, False, None, urls)
+        self.assertEqual(route.count('class="trip-scene"'), 1)
+        self.assertIn('href="#manhole-206"', route.split('class="trip-scene"')[1].split("</li>")[0])
+
+
     def test_area_with_a_missing_or_preinstalled_stop_is_skipped(self) -> None:
         by_id = {r["id"]: r for r in RECORDS}
         self.assertIsNotNone(MODULE.area_records(AREAS[0], by_id))
@@ -209,6 +223,9 @@ class AreaTest(unittest.TestCase):
             self.assertNotRegex(html, r'alt="[^"]+"')
             self.assertIn("+1", html)  # 画像の無い 208 は「+1」に入る
             self.assertEqual(MODULE.card_thumbs_html(records, None, Path(tmp) / "none"), "")
+            (d / "210_lid.jpeg").unlink()
+            numbered = MODULE.card_thumbs_html(records, DURATIONS["entries"][0], d)
+            self.assertEqual(re.findall(r"<b>([0-9]+)</b>", numbered), ["1", "3", "4"])
             many = [_record(str(100 + i), "吹田", 34.76 + i * 0.001, 135.52) for i in range(8)]
             for r in many:
                 (d / f"{r['id']}_lid.jpeg").write_bytes(b"x")
