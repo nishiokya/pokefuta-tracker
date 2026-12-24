@@ -62,6 +62,16 @@ DURATIONS = {
 
 
 class AreaTest(unittest.TestCase):
+    def test_time_section_respects_local_transport_and_partial_duration(self):
+        entry = {"measured_label": "川沿いの2か所", "p25_minutes": 10, "p75_minutes": 25}
+        area = {"mode_label": "徒歩＋船"}
+        html = MODULE._time_html(area, RECORDS, entry, {})
+        self.assertIn("川沿いの2か所で約10分〜25分", html)
+        self.assertIn("徒歩＋船", html)
+        self.assertNotIn("バスや自転車", html)
+        self.assertIn("徒歩＋船", MODULE._time_html(area, RECORDS, None, {}))
+
+
     def test_scenery_matches_stop_and_uses_first_public_photo(self):
         photos = [{"manhole_id": 206, "id": "new"}, {"manhole_id": 206, "id": "old"}]
         urls = MODULE.landscape_urls({"landscape": {"photos": photos}})
@@ -107,7 +117,7 @@ class AreaTest(unittest.TestCase):
         self.assertEqual(time, "約20分〜30分")
         index = MODULE.build_index_page([], durations, MODULE.compact_places(RECORDS, {}, set(), durations))
         self.assertNotIn("まだ実績はありません", index)
-        self.assertIn("かかる時間の目安は約20分〜30分", index)
+        self.assertIn("所要時間約20分〜30分", index)
         # 市区町村ページと共用の <head> でサイト名が二重にならない
         self.assertIn("<title>ポケふた旅｜1日で回れるルート｜ポケふた図鑑</title>", index)
 
@@ -117,11 +127,11 @@ class AreaTest(unittest.TestCase):
                _record("32", "能登", 37.4, 137.2, prefecture="石川県")]
         area = {"slug": "noto", "prefecture": "石川県", "name": "能登", "manhole_ids": ["31", "32"]}
         page = MODULE.build_area_page(area, far, {}, {}, [(area, far)], {})
-        self.assertNotIn("Googleマップで順路を開けます", page)
+        self.assertNotIn("Google マップの経路案内付き", page)
         # 順路リンクの有無は計測名で見る
         self.assertNotIn('data-track="trip_route_open"', page)
         near_page = MODULE.build_area_page(AREAS[0], RECORDS[:5], DURATIONS, {}, [], {})
-        self.assertIn("Googleマップで順路を開けます", near_page)
+        self.assertIn("Google マップの経路案内付き", near_page)
         self.assertIn('data-track="trip_route_open"', near_page)
 
     def test_area_page_has_rakuten_hotel_and_car_links_for_its_prefecture(self) -> None:
@@ -370,7 +380,7 @@ class GenerateTest(unittest.TestCase):
             area = (out / "higashiosaka" / "index.html").read_text(encoding="utf-8")
             self.assertIn("東大阪のポケふた5枚を回る", area)
             self.assertIn("約1時間20分〜2時間半", area)
-            self.assertIn("よく回られる順番", area)
+            self.assertIn("人気のルート", area)
             cards = area[area.index('id="manhole-list"'):]
             ids = re.findall(r'id="manhole-(\d+)"', cards)
             self.assertEqual(ids[:5], ["206", "210", "209", "207", "208"])  # 「回るポケふた」も回る順
@@ -382,10 +392,10 @@ class GenerateTest(unittest.TestCase):
             self.assertIn('href="/trip/ikaruga/"', area)  # あわせて回るなら
             self.assertIn('"@type": "TouristTrip"', area)
             ikaruga = (out / "ikaruga" / "index.html").read_text(encoding="utf-8")
-            self.assertIn("かかる時間の目安はまだ出せません", ikaruga)
+            self.assertIn("所要時間は未掲載", ikaruga)
             index = (out / "index.html").read_text(encoding="utf-8")
-            self.assertIn("かかる時間の目安があるエリア", index)
-            self.assertIn("時間の目安がまだのエリア", index)
+            self.assertIn("エリア別のルートと所要時間", index)
+            self.assertIn("その他のエリア", index)
             self.assertIn("吹田市", index)
             # ヒーローには時間の目安があるエリアだけをカードで出す（まだのエリアは出さない）
             hero = index[index.index('<header class="hero">'):index.index("</header>")]

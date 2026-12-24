@@ -41,7 +41,7 @@ try:
         DEFAULT_DURATIONS,
         DEFAULT_TRIP_AREAS,
         TRIP_BASE,
-        duration_note,
+        _date_label,
         duration_range,
         entry_range,
         duration_text,
@@ -82,7 +82,7 @@ except ModuleNotFoundError as exc:
         DEFAULT_DURATIONS,
         DEFAULT_TRIP_AREAS,
         TRIP_BASE,
-        duration_note,
+        _date_label,
         duration_range,
         entry_range,
         duration_text,
@@ -272,17 +272,17 @@ def _route_html(
         for i, r in enumerate(route)
     )
     lead = (
-        "全部回った人によく選ばれている順番です（逆回りも同じ順番として数えています）。"
-        if common and entry else "直線距離の合計がいちばん短くなる順に並べました。"
+        "写真の撮影記録で多かった順路です（逆回りを含む）。"
+        if common and entry else "各地点を直線で結び、総距離が短くなる順に巡るコースです。"
     )
-    lead += f"直線で合計約{sum(legs):.1f}kmです。"
+    lead += f" 各区間の合計は直線で約{sum(legs):.1f}kmです。"
     links = ""
     if has_route_link(route):
         segments = muni_page._route_segments(route)
         for position, (first, last) in enumerate(segments, start=1):
             label = (
-                "この順番で経路案内" if len(segments) == 1
-                else f"{first + 1}〜{last + 1}番目を経路案内"
+                "Google マップでルートを見る" if len(segments) == 1
+                else f"Google マップで{first + 1}番から{last + 1}番までのルートを見る"
             )
             links += (
                 f'<a class="inline-link" href="{_escape_attr(muni_page._google_route_url(route[first:last + 1]))}" '
@@ -291,20 +291,20 @@ def _route_html(
             )
     return (
         '<section id="route" class="visit-guide" aria-labelledby="route-heading">'
-        f'<h2 id="route-heading">{"よく回られる順番" if common else "回る順番"}</h2>'
+        f'<h2 id="route-heading">{"人気のルート" if common else "回る順番"}</h2>'
         f'<p>{escape(lead)}</p>'
         f'<ol class="route-stops">{items}</ol>'
         f'<div class="municipality-actions">{links}'
         '<a class="inline-link" href="#prefecture-map" data-track="trip_map_click" '
         'data-surface="route" data-destination="trip_map">地図で見る</a></div>'
-        '<p class="route-note">直線距離で結んだ目安です。実際の道のり・交通手段・営業時間は'
-        '地図アプリや公式情報で確認してください。</p>'
+        '<p class="route-note">実際の道のりや交通手段は地図アプリで、'
+        '営業時間は各施設の公式サイトでご確認ください。</p>'
         '</section>'
     )
 
 
 def _access_html(area: dict) -> str:
-    """スタート地点と行き方（trip_areas.json の access）を1行ずつ。公式の案内で確かめた内容だけを手で書く。"""
+    """アクセス（trip_areas.json の access）を1行ずつ。公式の案内で確かめた内容だけを手で書く。"""
     access = area.get("access") or {}
     rows = []
     if access.get("train"):
@@ -335,7 +335,7 @@ def _access_html(area: dict) -> str:
     checked = access.get("checked_on", "")
     return (
         '<section id="access" class="visit-guide" aria-labelledby="access-heading">'
-        '<h2 id="access-heading">スタート地点と行き方</h2>'
+        '<h2 id="access-heading">アクセス</h2>'
         f'<ul class="access-list">{body}</ul>'
         + (
             f'<p class="visit-guide-sources">出典：{sources}'
@@ -401,7 +401,7 @@ def _affiliate_card_html(area: dict, pref_slug: str, route: list[dict]) -> str:
             break
     return rakuten.card_html(
         f"{area['name']}に泊まってポケふた旅",
-        f"{len(route)}枚を回る旅の宿{'とレンタカー' if car else ''}を、楽天トラベルで探せます。",
+        f"楽天トラベルで宿{'とレンタカー' if car else ''}を探す",
         event="trip_affiliate_click", surface="trip_area_card",
         prefecture=area["prefecture"], pref_slug=pref_slug,
         image_url=image_url, image_alt=image_alt,
@@ -419,19 +419,31 @@ def _hero_photos_html(route: list[dict]) -> str:
     return f'<div class="hero-side">{photos}</div>'
 
 
-def _time_html(records: list[dict], durations: dict) -> str:
-    text = duration_text(records, durations)
-    if text:
-        body = f'<p class="visit-duration">{escape(text)}</p>' + duration_note(durations)
-    else:
+def _trip_time_note(durations: dict) -> str:
+    date = _date_label(str(durations.get("measured_on", "")))
+    stamp = f"（{escape(date)}時点）" if date else ""
+    return (
+        '<p class="visit-duration-note">ポケふた写真館の撮影記録に基づく、最初の1枚から最後の1枚までの時間です。'
+        '所要時間の目安は、記録を短い順に並べたときの中央50％です'
+        f'{stamp}。出発地点までの移動時間は含みません。</p>'
+    )
+
+
+def _time_html(area: dict, records: list[dict], entry: dict | None, durations: dict) -> str:
+    mode = escape(mode_label(area, records))
+    transport = f'<p>コース全体の移動手段：{mode}</p>'
+    if entry:
+        scope = entry.get("measured_label") or f"全{len(records)}か所"
+        time = duration_range(entry["p25_minutes"], entry["p75_minutes"])
         body = (
-            '<p>1日で全部回った人の記録がまだ少ないため、かかる時間の目安はまだ出せません。'
-            f'{escape(mode_hint(records))}'
-            'ポケふた写真館への投稿が増えると、ここに目安が出るようになります。</p>'
+            f'<p class="visit-duration">{escape(scope)}で{time}</p>{transport}'
+            + _trip_time_note(durations)
         )
+    else:
+        body = transport + '<p>撮影記録が少ないため、所要時間は未掲載です。</p>'
     return (
         '<section class="visit-guide" aria-labelledby="time-heading">'
-        '<h2 id="time-heading">かかる時間</h2>'
+        '<h2 id="time-heading">所要時間と移動手段</h2>'
         f'{body}</section>'
     )
 
@@ -457,7 +469,7 @@ def _nearby_html(area: dict, records: list[dict], others: list[tuple[dict, list[
     return (
         '<section aria-labelledby="nearby-heading">'
         '<h2 id="nearby-heading">あわせて回るなら</h2>'
-        '<p>近くのエリアです。泊まりで回る計画や、2日目の行き先選びに。</p>'
+        '<p>距離はエリアの中心から中心までの直線距離です。</p>'
         f'<div class="related-links">{links}</div></section>'
     )
 
@@ -479,12 +491,12 @@ def build_area_page(
     canonical = f"{BASE_URL}{path}"
     title = f"{_title(area, count)}ルートと所要時間｜ポケふた旅"
     time_phrase = (
-        f"かかる時間の目安は{entry_range(entry)}。"
+        f"所要時間は{entry_range(entry)}。"
         if entry else ""
     )
     description = (
         f"{area['prefecture']}・{area['name']}のポケふた{count}枚を回る順番。"
-        f"{time_phrase}{'Googleマップで順路を開けます。' if has_route_link(route) else '泊まりで回る計画に。'}"
+        f"{time_phrase}{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
     )
     map_points = [
         {
@@ -552,7 +564,7 @@ def build_area_page(
       <div class="hero-main">
         <p class="hero-kicker">ポケふた旅 {escape(area['prefecture'])}</p>
         <h1>{escape(_title(area, count))}</h1>
-        <p>{escape(area.get('intro') or f"{area['name']}にあるポケふた{count}枚を、回る順番と時間の目安つきでまとめました。")}</p>
+        {f"<p>{escape(area['intro'])}</p>" if area.get('intro') else ""}
         <div class="hero-actions">
           <a class="button primary" href="#route" data-track="trip_route_click"
             data-surface="hero" data-destination="route">回る順番を見る</a>
@@ -563,7 +575,7 @@ def build_area_page(
       {_hero_photos_html(route)}
     </header>
 
-    {_time_html(records, durations)}
+    {_time_html(area, records, entry, durations)}
 
     {_affiliate_card_html(area, pref_slug, route)}
 
@@ -581,7 +593,7 @@ def build_area_page(
     </section>
 
     <section id="manhole-list" aria-labelledby="manhole-heading">
-      <h2 id="manhole-heading">回るポケふた</h2>
+      <h2 id="manhole-heading">このルートのポケふた</h2>
       <div class="manhole-grid">{manhole_html}</div>
     </section>
 
@@ -655,8 +667,8 @@ def build_index_page(
 ) -> str:
     title = "ポケふた旅｜1日で回れるルート｜ポケふた図鑑"
     description = (
-        "ポケふた（ポケモンマンホール）を1日で回れるエリアを、かかる時間の目安と"
-        "回る順番つきでまとめています。旅行やおでかけの計画に。"
+        "1日で巡れるポケふた（ポケモンマンホール）のエリア別ルート。"
+        "地図と所要時間の目安を、旅の計画に。"
     )
     canonical = f"{BASE_URL}{TRIP_BASE}"
 
@@ -668,7 +680,7 @@ def build_index_page(
         mode = mode_label(area, records)
         time = (
             f'<strong>{escape(entry_range(entry))}</strong>'
-            if entry else '<strong>時間の目安はまだ</strong>'
+            if entry else '<strong>所要時間は未掲載</strong>'
         )
         return (
             f'<a class="trip-card" href="{_escape_attr(trip_path(area))}" data-track="trip_card_click" '
@@ -677,7 +689,7 @@ def build_index_page(
             f'<span class="trip-pref">{escape(area["prefecture"])}</span>'
             f'<span class="trip-name">{escape(area["name"])} {len(records)}枚</span>'
             f'{card_thumbs_html(records, entry)}'
-            f'{time}<small>移動の目安：{escape(mode)}</small></a>'
+            f'{time}<small>移動手段：{escape(mode)}</small></a>'
         )
 
     measured = [(a, rs) for a, rs in areas if find_entry(rs, durations)]
@@ -700,7 +712,7 @@ def build_index_page(
             f'<b>{escape(area["name"])} {len(records)}枚</b>'
             f'{card_thumbs_html(records, entry)}'
             f'<strong>{escape(entry_range(entry))}</strong>'
-            f'<small>移動の目安：{escape(mode_label(area, records))}</small></a>'
+            f'<small>移動手段：{escape(mode_label(area, records))}</small></a>'
         )
 
     # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
@@ -709,19 +721,19 @@ def build_index_page(
         f'<div class="hero-picks">{"".join(pick(a, rs) for a, rs in hero_areas)}</div>' if hero_areas else ""
     )
     pending_html = (
-        '<section aria-labelledby="pending-heading"><h2 id="pending-heading">時間の目安がまだのエリア</h2>'
-        '<p>回る順番と地図は見られます。ポケふた写真館への投稿が増えると、かかる時間の目安が出ます。</p>'
+        '<section aria-labelledby="pending-heading"><h2 id="pending-heading">その他のエリア</h2>'
+        '<p>撮影記録が少ないため、所要時間は未掲載です。</p>'
         f'<div class="trip-grid">{"".join(card(a, rs) for a, rs in pending)}</div></section>'
         if pending else ""
     )
     compact_html = (
-        '<section aria-labelledby="compact-heading"><h2 id="compact-heading">近くにまとまっている場所</h2>'
-        '<p>ポケふたが近くに集まっていて、1日で回りやすそうな市区町村です'
-        f'（どのポケふたも、いちばん近いポケふたから直線{COMPACT_GAP_KM:.0f}km以内）。</p><ul class="compact-list">'
+        '<section aria-labelledby="compact-heading"><h2 id="compact-heading">ポケふたが集まる街</h2>'
+        '<p>どのポケふたからも、'
+        f'直線{COMPACT_GAP_KM:.0f}km以内に別のポケふたがあります。</p><ul class="compact-list">'
         + "".join(
             f'<li><a href="{_escape_attr(link)}" data-track="trip_compact_click" data-surface="compact" '
             f'data-destination="place">{escape(name)}</a><span>{n}枚・直線で合計約{km:.1f}km'
-            f'{f"・かかる時間の目安は{escape(time)}" if time else ""}</span></li>'
+            f'{f"・所要時間{escape(time)}" if time else ""}</span></li>'
             for name, link, n, km, time in compact
         )
         + "</ul></section>"
@@ -756,7 +768,7 @@ def build_index_page(
       <div class="hero-main">
         <p class="hero-kicker">ポケふた旅</p>
         <h1>1日で回れるポケふた</h1>
-        <p>ポケふたを回る順に番号をつけました。エリアを選ぶと、同じ番号を地図でたどれます。</p>
+        <p>地図の番号は、ポケふたを回る順番の目安です。</p>
         <img class="trip-art" src="/assets/trip-route.webp" width="1440" height="480"
           alt="海辺の町でシャワーズ、ブースター、グレイシアのポケふたを順に巡るイラスト">
       </div>
@@ -764,9 +776,9 @@ def build_index_page(
     </header>
 
     <section aria-labelledby="measured-heading">
-      <h2 id="measured-heading">かかる時間の目安があるエリア</h2>
+      <h2 id="measured-heading">エリア別のルートと所要時間</h2>
       <div class="trip-grid">{"".join(card(a, rs) for a, rs in measured)}</div>
-      {duration_note(durations) if measured else ""}
+      {_trip_time_note(durations) if measured else ""}
     </section>
 
     {pending_html}
