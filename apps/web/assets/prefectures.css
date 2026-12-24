@@ -1,0 +1,143 @@
+/* 現行版だけの装飾を解除。共通の写真・地図・ヘッダーは引き継ぐ。 */
+.index-hero, .index-hero::after, .index-hero > *, .index-hero h1,
+.index-hero-links, .index-hero-links a, .index-hero-links a + a,
+.region-jump-nav, .region-jump-nav a, .prefecture-card-main, .prefecture-code,
+.count-badge, .prefecture-card-detail-link { all: revert; box-sizing: border-box; }
+.index-hero::after, .prefecture-hero .hero-kicker, .prefecture-hero .stats,
+.page .coverage-meter, .page .coverage-figure, .photo-inventory > b,
+[aria-labelledby="map-heading"] .section-heading-row p, #manhole-list .section-heading-row p { display: none; }
+.page .photo-inventory { display: block; }
+/* 地方別の写真目次 */
+body { background: #fffdf8; color: #282a35; }
+.page { --ink: #282a35; --sea: #5b4394; --line: #e8e3dc; }
+.page :is(h2, #prefecture-map, #manhole-list) { scroll-margin-top: 90px; }
+.page a:focus-visible, .page summary:focus-visible { outline: 3px solid #cc6319; outline-offset: -3px; }
+.page .breadcrumb, .page .breadcrumb a { color: #736e77; font-size: .76rem; font-weight: 600; }
+.index-hero, .index-hero-links { display: flex; flex-wrap: wrap; gap: 0 16px; justify-content: space-between; align-items: center; margin: 18px 0; }
+.page h1 { margin: 0; color: var(--ink); font-size: clamp(1.52rem, 3.6vw, 2.6rem); line-height: 1.32; text-wrap: balance; word-break: auto-phrase; }
+.local-link, .index-hero-links a { display: inline-flex; align-items: center; min-height: 40px; color: var(--sea); font-size: .88rem; font-weight: 750; text-underline-offset: 4px; }
+.region-jump-nav { display: flex; gap: 6px; }
+.region-jump-nav a {
+  flex: auto; text-align: center; padding: 10px 0; background: #f3eff8;
+  color: #544377; text-decoration: none; font-weight: 750; font-size: .9rem; border-radius: 12px;
+}
+.region-jump-nav a:hover { background: var(--sea); color: white; }
+.region-heading { margin: 34px 0 14px; font-size: 1.35rem; display: flex; align-items: center; gap: 12px; }
+.region-heading::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.prefecture-card-list { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; align-items: start; }
+.prefecture-card { position: relative; }
+.prefecture-card-main { display: flex; flex-direction: column; text-decoration: none; color: var(--ink); }
+.prefecture-card-main:is(:hover,:focus-visible) .prefecture-card-name { color: var(--sea); text-decoration: underline; }
+.prefecture-card-name { margin: 11px 0 11px 14px; font-size: 1.08rem; font-weight: 850; line-height: 26px; }
+.prefecture-code { position: absolute; top: 8px; left: 10px; font-size: .72rem; color: #555465; font-weight: 750; }
+.prefecture-card-meta { position: absolute; top: 6px; right: 6px; }
+.prefecture-cover {
+  order: -1; display: grid; place-items: center; height: clamp(152px,17vw,200px);
+  background: #dcedf7; color: #595361; font-size: .8rem;
+}
+.prefecture-card:nth-child(6n+2) .prefecture-cover { background: #fbe2da; }
+.prefecture-card:nth-child(6n+3) .prefecture-cover { background: #e1efdf; }
+.prefecture-card:nth-child(6n+4) .prefecture-cover { background: #ffedc4; }
+.prefecture-card:nth-child(6n+5) .prefecture-cover { background: #e9e3f8; }
+.prefecture-card:nth-child(6n+6) .prefecture-cover { background: #d2efeb; }
+.prefecture-cover img { width: auto; height: clamp(116px,13vw,156px); max-width: 83%; object-fit: cover; border-radius: 50%; box-shadow: 0 6px 10px #39272730; }
+.prefecture-card summary {
+  position: absolute; top: clamp(152px,17vw,200px); right: 0; display: flex;
+  align-items: center; justify-content: center; gap: 6px; padding: 0 12px;
+  min-height: 48px; color: #665f70; cursor: pointer; font-size: .83rem; font-weight: 700;
+}
+.prefecture-card summary::-webkit-details-marker { display: none; }
+.prefecture-card summary::after { content: ""; width: 6px; height: 6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.prefecture-card details[open] summary::after { transform: rotate(225deg); }
+.prefecture-card summary:hover { color: var(--sea); }
+.prefecture-card-detail-link { display: block; text-align: center; padding: 12px; font-weight: 750; font-size: .84rem; }
+.prefecture-card details[open] .prefecture-card-gallery { max-height: 45vh; overflow: auto; grid-template-columns: repeat(auto-fill, minmax(54px,1fr)); }
+.local-pokemon { margin-top: 36px; }
+.local-pokemon-table tbody th, .local-pokemon, .page > section:not([aria-labelledby^="region-"]) { background: white; border-color: var(--line); box-shadow: none; }
+
+/* 県ページ */
+.hero.prefecture-hero { margin: 20px 0; padding: 0; border: none; box-shadow: none; background: none; align-items: center; }
+.prefecture-hero .hero-main > p { margin: 0; font-size: .92rem; color: #50505a; font-weight: 500; }
+.prefecture-hero .hero-actions .button { border-radius: 12px; padding: 0 24px; background: #f1edf8; color: var(--sea); border: 0; box-shadow: none; }
+.prefecture-hero .hero-actions .primary { background: var(--sea); color: white; grid-column: auto; }
+.prefecture-hero .hero-actions a:hover { text-decoration: underline; }
+.page > section h2 { color: var(--ink); text-wrap: pretty; }
+.prefecture-hero .hero-photos a { aspect-ratio: auto; text-decoration: none; text-align: center; color: var(--ink); font-size: .8rem; font-weight: 700; background: none; box-shadow: none; border: none; border-radius: 0; }
+.prefecture-hero .hero-photos img { aspect-ratio: 1; height: auto; border-radius: 16px; margin-bottom: 5px; }
+.prefecture-hero .hero-photos span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 701px) {
+  .prefecture-hero:has(.hero-side) .hero-heading { grid-column: 1; }
+  .prefecture-hero .hero-side { grid-area: 1 / 2 / 3; }
+  .prefecture-hero .hero-photos[data-count="1"] { max-width: 190px; margin: auto; }
+}
+@media (max-width: 960px) {
+  .prefecture-card-list { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .hero.prefecture-hero:has(.hero-side) { grid-template-columns: 1fr 34%; }
+}
+@media (max-width: 700px) {
+  .page { padding: 14px 14px 40px; }
+  .index-hero { margin: 14px 0 10px; }
+  .region-jump-nav { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .region-jump-nav a:first-child { grid-column: span 2; }
+  .region-jump-nav a { font-size: .82rem; }
+  .hero.prefecture-hero { display: flex; align-items: stretch; gap: 14px; }
+  .prefecture-hero .hero-photos, .prefecture-hero .hero-photos[data-count="1"] { grid-template-columns: repeat(4, minmax(0,1fr)); }
+  .prefecture-hero .hero-photos a { font-size: .73rem; }
+  .prefecture-hero .hero-main > p { font-size: .87rem; }
+  .prefecture-hero .hero-actions .button { padding: 0 6px; font-size: .9rem; }
+  .page > section:not([aria-labelledby^="region-"]) { padding: 16px 12px; }
+  .page > section h2 { margin-top: 0; font-size: 1.12rem; }
+  .page .region-heading { margin-top: 25px; }
+  .prefecture-card-list { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+  .prefecture-card-name { margin-left: 10px; font-size: .96rem; }
+  .prefecture-card summary { padding: 0 10px; font-size: .76rem; }
+}
+@media (max-width: 370px) {
+  .prefecture-cover img { height: 104px; }
+  .prefecture-card-name { margin-left: 6px; font-size: .88rem; }
+  .prefecture-card summary { padding: 0 6px; }
+}
+
+/* 写真の上に地名を重ねず、同じ行の経路案内を下端に揃える。 */
+.manhole-card { display: flex; flex-direction: column; background: white; border-color: var(--line); box-shadow: none; }
+.manhole-detail { flex: 1; }
+.manhole-shade, .manhole-badges .photo-ready { display: none; }
+.manhole-copy { position: static; display: block; padding: 10px; color: var(--ink); text-shadow: none; font-size: .9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.manhole-copy small { color: #496662; white-space: normal; margin-top: 4px; }
+.manhole-actions a { color: var(--ink); }
+.manhole-actions a.upload { background: #eff8f5; color: #05695e; }
+.manhole-card a:hover { text-decoration: underline; }
+@media (max-width: 600px) {
+  .local-pokemon-table { display: block; min-width: 0; }
+  .local-pokemon-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .local-pokemon-table tbody { display: block; }
+  .local-pokemon-table tr { display: grid; grid-template-columns: 1fr auto; padding: 12px 0; border-top: 1px solid var(--line); }
+  .local-pokemon-table tbody th, .local-pokemon-table tbody td { position: static; border: 0; padding: 3px 0; }
+  .local-pokemon-table tbody th { font-size: 1rem; }
+  .local-pokemon-count { grid-area: 1 / 2; color: var(--sea); }
+  .local-pokemon-table td:not(.local-pokemon-count) { grid-column: 1 / -1; }
+  .local-pokemon-table td:nth-child(2)::before { content: "公式の推し　"; color: #566964; }
+  .local-pokemon-table td:nth-child(3)::before { content: "ポケふた　"; color: #566964; }
+}
+/* 県詳細の目的別ナビゲーション */
+.prefecture-hero .hero-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 540px; }
+.prefecture-hero .hero-actions .button { gap: 7px; justify-content: center; min-height: 46px; padding: 0 4px; font-size: clamp(.78rem, 3.6vw, .94rem); }
+.prefecture-hero .hero-actions a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.page .list-breakdown { margin: 16px 0 0; background: #f5f2fa; border-radius: 14px; scroll-margin-top: 84px; }
+.page .list-breakdown summary { cursor: pointer; color: var(--sea); font-weight: 800; padding: 12px 14px; }
+.page .list-breakdown ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); padding: 0 10px 12px; margin: 0; list-style: none; gap: 6px; }
+.page .list-breakdown li { position: relative; display: flex; gap: 3px; align-items: center; background: white; border-radius: 8px; padding: 0 9px; font-size: .88rem; }
+.page .list-breakdown a { flex: 1; text-decoration: none; color: var(--ink); padding: 10px 0; }
+.page .list-breakdown a::after { content: ""; position: absolute; inset: 0; }
+.page .list-breakdown li:has(a:hover) { outline: 1px solid var(--sea); }
+.page .list-breakdown li span { font-size: .76rem; color: #716980; }
+.page .manhole-card:target { outline: 3px solid var(--sea); outline-offset: 2px; }
+.next-stops label { display: block; font-size: .86rem; font-weight: 700; margin: 12px 0 4px; }
+.next-stops select { display: block; width: 100%; max-width: 520px; font: inherit; color: var(--ink); padding: 10px; border: 1px solid #c5badb; border-radius: 10px; background: #faf8ff; }
+.next-stops ul { padding: 0; list-style: none; }
+.next-stops li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.next-stops li a { color: var(--ink); text-decoration: none; font-weight: 750; font-size: .9rem; }
+.next-stops li small { display: block; color: #5f636b; font-weight: 500; }
+.next-stops li a:last-child { flex: none; background: #f1edf8; color: var(--sea); padding: 11px; border-radius: 10px; font-size: .84rem; }
+.next-stops li a:hover { text-decoration: underline; }
+.page .next-stops p { font-size: .82rem; color: #5f636b; }

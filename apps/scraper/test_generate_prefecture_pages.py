@@ -1479,6 +1479,79 @@ class RecordDateTest(unittest.TestCase):
         self.assertFalse(result >= cutoff)  # does not raise
 
 
+class PrefectureExperimentTest(unittest.TestCase):
+    def test_detail_expiry(self) -> None:
+        end = MODULE.DETAIL_EXPERIMENT_END
+        with mock.patch.object(MODULE, "PREFECTURE_EXPERIMENT", "detail"):
+            self.assertEqual("detail", MODULE.active_experiment(end - MODULE.timedelta(seconds=1)))
+            self.assertEqual("off", MODULE.active_experiment(end))
+        self.assertIn(end.isoformat(), MODULE._experiment_page("</head>", "detail", {}))
+
+    def test_opt_in_one_surface_at_a_time(self) -> None:
+        records = [{"id": "1", "prefecture": "東京都", "city": "町田市"}]
+        for mode in ("off", "index", "detail"):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                output = Path(tmp)
+                MODULE.generate_all(records, {}, {}, output, experiment=mode)
+                for surface, path in (("index", ""), ("detail", "tokyo"), ("empty", "yamanashi")):
+                    html = (output / path / "index.html").read_text(encoding="utf-8")
+                    self.assertEqual(1, html.count("<!-- adsense:prefecture -->"))
+                    self.assertEqual(1, html.count("window.PokefutaAnalytics.init("))
+                    if mode != surface:
+                        self.assertNotIn("PrefTest", html)
+                        self.assertNotIn("pref-photo-style", html)
+                        continue
+                    self.assertIn(f'<script data-surface="{surface}">', html)
+                    self.assertIn('id="pref-photo-style" media="not all"', html)
+                    self.assertLess(html.index("</main>"), html.index("window.PrefTest?.render("))
+                    self.assertLess(html.index("window.PokefutaAnalytics.init("), html.index("window.PrefTest?.measure("))
+
+    def test_cover_prefers_local_pokemon_and_skips_planned(self) -> None:
+        records = {"三重県": [
+            {"id": "1", "pokemons": ["ミジュマル"], "installed": False},
+            {"id": "2", "pokemons": ["ピカチュウ"]},
+            {"id": "3", "pokemons": ["ミジュマル"]},
+        ]}
+        photos = {str(i): {"created_at": f"2026-12-0{4-i}"} for i in range(1, 4)}
+        with mock.patch.object(MODULE, "_photo_asset_url", return_value="/x.jpeg"):
+            html = MODULE.build_index_page(
+                records, photos, oshi={"三重県": {"pokemon": ["ミジュマル"], "role": "応援"}}, experiment=True,
+            )
+        self.assertIn('window.PrefTest?.render({"mie": 1})', html)
+
+    def test_detail_preview_links_to_first_card(self) -> None:
+        rows = [{"city": "町田市", "id": "8"}, {"city": "台東区", "id": "3"}, {"city": "町田市", "id": "5"}]
+        html = MODULE._list_breakdown(rows)
+        self.assertIn('href="#manhole-5"', html)
+        self.assertNotIn('href="#manhole-8"', html)
+
+    def test_city_links_group_tokyo_districts(self) -> None:
+        rows = [{"prefecture": "東京都", "city": city, "id": str(i)}
+                for i, city in enumerate(["台東区上野", "台東区"])]
+        html = MODULE._list_breakdown(rows)
+        self.assertIn("市区町村から探す（1）", html)
+        self.assertNotIn("上野", html)
+
+    def test_city_links_include_equal_counts_and_exclude_planned(self) -> None:
+        rows = [{"city": "A市", "id": "1"}, {"city": "B市", "id": "2"},
+                {"city": "C市", "id": "3", "installed": False}]
+        html = MODULE._list_breakdown(rows)
+        self.assertIn('href="#manhole-1"', html)
+        self.assertIn('href="#manhole-2"', html)
+        self.assertNotIn("C市", html)
+        self.assertIn('href="#manhole-1"', MODULE._list_breakdown(rows[:1]))
+
+    def test_next_stops_only_uses_installed_coordinates(self) -> None:
+        rows = [{"id": str(i), "lat": 35, "lng": 135 + i / 100} for i in range(6)]
+        rows[1]["installed"] = False
+        rows.append({"id": "6"})
+        nearby = MODULE._next_stops(rows)
+        self.assertEqual(["2", "3", "4"], [mid for mid, meters in nearby["0"]])
+        self.assertNotIn("6", nearby)
+        self.assertAlmostEqual(1822, nearby["0"][0][1], delta=5)
+        self.assertEqual({}, MODULE._next_stops(rows[:2]))
+
+
 class BuildIndexPageTest(unittest.TestCase):
     def setUp(self) -> None:
         # 空の都道府県はこの一覧から非表示になるので（本物のデータで
