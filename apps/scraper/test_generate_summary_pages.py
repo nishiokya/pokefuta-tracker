@@ -293,6 +293,17 @@ class DiscoveryHubTests(unittest.TestCase):
             f"<title>ポケふたは全国{stats['total']}枚｜都道府県別の数ランキング｜ポケふた図鑑</title>", html
         )
 
+    def test_art_uses_only_current_public_photos_and_credits(self):
+        ids = ("60", "23", "91")
+        self.assertEqual(summary._art_photos({}, ids, hero=True), ("", ""))
+        photos = {"photos": {"23": {"display_name": "A & B"}}}
+        images, credit = summary._art_photos(photos, ids, hero=False)
+        self.assertEqual(images.count("<img"), 1)
+        self.assertIn("slot-2", images)
+        self.assertIn("/manhole/image/23_", images)
+        self.assertIn('loading="lazy"', images)
+        self.assertIn("A &amp; B", credit)
+
     def test_hero_features_todays_trivia_with_one_map_button(self):
         """ヒーローはリンク集にせず、今日の雑学を主役にして押す所は地図の1つにする。
         Xで共有は押されていなかったので、ヒーローにも雑学の一覧にも置かない。"""
@@ -304,6 +315,9 @@ class DiscoveryHubTests(unittest.TestCase):
                 html = summary.render_page(strings, stats, {}, {}, records_by_id, {}, {})
                 hero = html[html.index('<header class="summary-hero">'):html.index("</header>")]
                 self.assertIn('class="summary-hero-fact"', hero)
+                self.assertIn('src="/assets/summary-map.webp"', hero)
+                self.assertIn('class="summary-hero-badge"', hero)
+                self.assertLess(html.index('src="/assets/summary-regions.webp"'), html.index('<section class="summary-stats"'))
                 self.assertEqual(hero.count('data-summary-event="summary_map_click"'), 1)
                 self.assertNotIn("summary-hero-link", hero)
                 self.assertNotIn("twitter.com/intent", html)

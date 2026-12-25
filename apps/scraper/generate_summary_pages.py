@@ -24,7 +24,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from display_names import compose_display_name  # noqa: E402
 from site_terms import format_count  # noqa: E402
 from zukan_cards import CARD_CSS, card_image, card_open  # noqa: E402
-from manhole_tile_image import tile_image_url  # noqa: E402
+from manhole_tile_image import responsive_attrs, tile_image_url  # noqa: E402
 from tag_meta import load_tag_meta  # noqa: E402
 import summary_faq  # noqa: E402
 import features as summary_features_data  # noqa: E402
@@ -1088,14 +1088,15 @@ _CSS = """\
       padding: 20px 18px 64px;
     }
 
-    /* ⚠️ height を固定に戻さないこと。中身は絶対配置の飾り（バッジ・写真）と
-       流し込みの見出しが同居しており、言語やユーザーのフォントサイズが変わると
-       すぐ重なる。実際 en の 390px で数字バッジが h1 に重なっていた。 */
+    /* 見出しと集計値は言語や文字サイズに応じて伸びる。絵には重ねない。 */
     .summary-hero {
-      position: relative;
-      min-height: 130px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 46%;
+      grid-template-areas: "title total art" "fact fact art";
+      gap: 12px 16px;
+      align-items: center;
       margin-bottom: 22px;
-      padding: 12px clamp(18px, 3vw, 34px);
+      padding: 16px;
       overflow: hidden;
       border: 4px solid rgba(255, 255, 255, .72);
       border-radius: 22px;
@@ -1123,10 +1124,8 @@ _CSS = """\
     }
 
     .summary-hero-copy {
-      position: relative;
-      z-index: 5;
-      max-width: 430px;
-      padding-top: 1px;
+      grid-area: title;
+      min-width: 0;
     }
 
     .summary-hero .summary-hero-kicker {
@@ -1161,50 +1160,50 @@ _CSS = """\
       display: none;
     }
 
-    .summary-hero-visual {
-      position: absolute;
-      z-index: 2;
-      inset: 0 0 0 44%;
-      pointer-events: none;
+    .summary-art {
+      margin: 0;
+      min-width: 0;
     }
 
-    .summary-hero-visual::before {
-      position: absolute;
-      inset: 18px -30px 50px 0;
-      content: "";
-      opacity: .44;
-      background:
-        linear-gradient(150deg, transparent 0 49%, rgba(255,255,255,.8) 50% 51%, transparent 52%) 0 0 / 86px 52px,
-        radial-gradient(ellipse at 50% 90%, rgba(59, 132, 129, .24), transparent 55%);
+    .summary-hero-art { grid-area: art; }
+    .summary-regions-art { margin: 24px 0 12px; }
+    .summary-art-scene { position: relative; }
+    .summary-art-scene > img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
     }
 
-    .hero-route {
+    .summary-art-lid {
       position: absolute;
-      right: 6%;
-      bottom: 20px;
-      width: 72%;
-      height: 45%;
-      transform: rotate(-10deg);
-      border-bottom: 3px dotted rgba(87, 64, 143, .72);
-      border-radius: 0 0 55% 45%;
+      top: 50%;
+      left: 50%;
+      width: 20%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%);
+      border-radius: 50%;
+      box-shadow: 0 0 0 3px #fffaf0, 0 5px 10px #201b1659;
     }
 
-    .hero-pin {
-      position: absolute;
-      width: clamp(16px, 2vw, 24px);
-      filter: drop-shadow(0 5px 3px rgba(52, 36, 20, .18));
-    }
+    .summary-art-lid.slot-1 { left: 22%; }
+    .summary-art-lid.slot-3 { left: 78%; }
+    .summary-hero-art .summary-art-lid { width: 26%; }
+    .summary-hero-art .summary-art-lid.slot-1 { left: 18%; }
+    .summary-hero-art .summary-art-lid.slot-2 { width: 31%; }
+    .summary-hero-art .summary-art-lid.slot-3 { left: 82%; }
+    .summary-art-lid img { display: block; width: 100%; height: auto; border-radius: 50%; }
 
-    .hero-pin.pin-1 { left: 18%; bottom: 19%; transform: rotate(-8deg); }
-    .hero-pin.pin-2 { left: 41%; bottom: 28%; transform: rotate(6deg); }
-    .hero-pin.pin-3 { left: 64%; bottom: 43%; transform: rotate(-5deg); }
-    .hero-pin.pin-4 { right: 9%; top: 12%; transform: rotate(7deg); }
+    .summary-art figcaption {
+      margin-top: 6px;
+      color: #574b41;
+      font-size: .75rem;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
 
     .summary-hero-badge {
-      position: absolute;
-      z-index: 5;
-      top: 11px;
-      right: clamp(125px, 17vw, 190px);
+      grid-area: total;
       display: grid;
       width: 102px;
       aspect-ratio: 1;
@@ -1233,31 +1232,6 @@ _CSS = """\
       color: #f5c83d;
       font-size: 2rem;
       line-height: 1;
-    }
-
-    .summary-hero-photo {
-      position: absolute;
-      z-index: 4;
-      margin: 0;
-      overflow: hidden;
-      border: 4px solid #40372f;
-      border-radius: 50%;
-      background: #756c61;
-      box-shadow: 0 16px 25px rgba(54, 41, 26, .25);
-    }
-
-    .summary-hero-photo img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-    }
-
-    .summary-hero-photo.photo-main {
-      right: -14px;
-      bottom: -34px;
-      width: 150px;
-      aspect-ratio: 1;
-      transform: rotate(8deg);
     }
 
     .summary-stat,
@@ -1367,12 +1341,10 @@ _CSS = """\
 
     /* ヒーローの主役は今日の雑学。右上のバッジ・写真（絶対配置）に重ならない幅に収める */
     .summary-hero-fact {
-      position: relative;
-      z-index: 5;
+      grid-area: fact;
       display: grid;
       gap: 8px;
-      max-width: calc(100% - 310px);
-      margin-top: 14px;
+      min-width: 0;
       padding: 14px 16px;
       border-radius: 16px;
       background: rgba(255, 255, 255, .86);
@@ -1605,26 +1577,13 @@ _CSS = """\
         padding: 8px 8px 32px;
       }
 
-      /* SP は「見出し｜数字バッジ」の1行フレックス。絶対配置をやめて
-         流し込みにすることで、どの言語・どの文字サイズでも重ならない。
-         飾りの写真はここでは出さない（実写真はすぐ下の最新追加写真が担う）。 */
       .summary-hero {
-        min-height: 0;
-        display: flex;
-        align-items: center;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "title total" "art art" "fact fact";
         gap: 10px;
-        padding: 12px 14px;
-        border-width: 4px;
+        padding: 12px;
         border-radius: 18px;
-        background: linear-gradient(115deg, rgba(255,250,233,.99) 0 48%, rgba(180,225,232,.96) 78%);
         margin-bottom: 10px;
-      }
-
-      .summary-hero-copy {
-        flex: 1 1 auto;
-        min-width: 0;
-        max-width: none;
-        padding-top: 0;
       }
 
       .summary-hero h1 {
@@ -1636,18 +1595,8 @@ _CSS = """\
         display: block;
       }
 
-      .summary-hero-visual {
-        inset: 0 0 0 42%;
-      }
-
       .summary-hero-badge {
-        position: static;
-        flex: 0 0 auto;
         width: clamp(74px, 24vw, 86px);
-      }
-
-      .summary-hero-photo.photo-main {
-        display: none;
       }
 
       .summary-stats {
@@ -1703,11 +1652,6 @@ _CSS = """\
         grid-template-columns: 1fr;
       }
 
-      /* 帯（見出し｜バッジ）の下の段に入口ボタンを並べる */
-      .summary-hero {
-        flex-wrap: wrap;
-      }
-
       /* テーマ・レアのカードは横に並べてスクロールさせる（縦に積むと約5,000px あった） */
       .discovery-hub-grid {
         grid-auto-flow: column;
@@ -1727,15 +1671,7 @@ _CSS = """\
         scroll-snap-align: start;
       }
 
-      /* 帯（見出し｜バッジ）の下の段に今日の雑学を置く */
-      .summary-hero {
-        flex-wrap: wrap;
-      }
-
       .summary-hero-fact {
-        flex: 1 1 100%;
-        max-width: none;
-        margin-top: 2px;
         padding: 12px;
       }
     }"""
@@ -3384,6 +3320,26 @@ def _hero_faq_html(s: dict, item: summary_faq.FaqItem) -> str:
     )
 
 
+def _art_photos(photos_data: dict, ids: tuple[str, str, str], *, hero: bool) -> tuple[str, str]:
+    """背景に写真を焼き込まず、公開中の代表写真とその撮影者を左から順に表示する。"""
+    photos = photos_data.get("photos", {})
+    images, names = [], []
+    sizes = "(max-width: 700px) 30vw, 150px" if hero else "(max-width: 1120px) 20vw, 220px"
+    loading = "" if hero else ' loading="lazy"'
+    for slot, mid in enumerate(ids, 1):
+        photo = photos.get(mid)
+        if not photo or not (url := tile_image_url(mid, IMAGE_DIR)):
+            continue
+        images.append(
+            f'<span class="summary-art-lid slot-{slot}">'
+            f'<img {responsive_attrs(url, sizes)} width="360" height="360" alt=""{loading}></span>'
+        )
+        if name := photo.get("display_name"):
+            names.append(escape(name))
+    credit = f'<figcaption>📷 {" ・ ".join(names)}</figcaption>' if names else ""
+    return "".join(images), credit
+
+
 def render_page(s: dict, stats: dict, pref_names: dict, pokemon_stats: dict, records_by_id: dict, photos_data: dict, pokemon_metadata: dict, gundam_spots: list[dict] | None = None, prefecture_events: list[dict] | None = None, faq_items: list[summary_faq.FaqItem] | None = None, summary_features: list[dict] | None = None) -> str:
     pref_key = s["pref_key"]
 
@@ -3403,6 +3359,9 @@ def render_page(s: dict, stats: dict, pref_names: dict, pokemon_stats: dict, rec
     events_html = _build_events_section(s, prefecture_events or [], tr)
     features_html = _build_features_section(s, summary_features or [], pokemon_metadata)
     discovery_html = _build_discovery_section(s, stats, tr)
+    # 恵庭・横浜・浪江、宮古島・京都・小樽
+    hero_lids, hero_credit = _art_photos(photos_data, ("60", "23", "91"), hero=True)
+    region_lids, region_credit = _art_photos(photos_data, ("236", "159", "188"), hero=False)
     daily_fact_html, fact_list_html = _build_fact_sections(s, stats, tr)
     faq_ld_html = ""
     if pref_key == "ja" and faq_items:
@@ -3537,20 +3496,20 @@ def render_page(s: dict, stats: dict, pref_names: dict, pokemon_stats: dict, rec
         <h1>{hero_title}</h1>
         <p class="summary-hero-subtitle">{subtitle}</p>
       </div>
-      <div class="summary-hero-visual" aria-hidden="true">
-        <span class="hero-route"></span>
-        <img class="hero-pin pin-1" src="/assets/pokefuta-marker.svg" alt="">
-        <img class="hero-pin pin-2" src="/assets/pokefuta-marker.svg" alt="">
-        <img class="hero-pin pin-3" src="/assets/pokefuta-marker.svg" alt="">
-        <img class="hero-pin pin-4" src="/assets/pokefuta-marker.svg" alt="">
-      </div>
       <div class="summary-hero-badge" aria-label="{escape(s['stats_aria'])}">
         <span>{escape(s['stat_total'])}</span>
         <strong>{total}</strong>
-        <small>{escape(format_count(s, 'total_fmt', total))} / {escape(s['installed_fmt'].format(count=len(installed)))}</small>
+        <small>{escape(s['installed_fmt'].format(count=len(installed)))}</small>
       </div>
-      <figure class="summary-hero-photo photo-main">
-        <img src="/manhole/image/141_latest.jpeg" alt="" width="720" height="720">
+      <figure class="summary-art summary-hero-art">
+        <div class="summary-art-scene">
+          <img class="summary-hero-visual" src="/assets/summary-map.webp"
+          srcset="/assets/summary-map-small.webp 672w, /assets/summary-map.webp 1120w"
+          sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1120px) 46vw, 480px"
+          width="1120" height="560" alt="">
+          {hero_lids}
+        </div>
+        {hero_credit}
       </figure>
       {daily_fact_html}
     </header>
@@ -3560,6 +3519,16 @@ def render_page(s: dict, stats: dict, pref_names: dict, pokemon_stats: dict, rec
     {discovery_hubs_html}
     {prefecture_html}
     <!-- ここから下は数字（検索から来た人向けの本文）。県・ポケモンを探すのはヘッダーから各ページへ -->
+    <figure class="summary-art summary-regions-art">
+      <div class="summary-art-scene">
+        <img class="summary-regions" src="/assets/summary-regions.webp"
+        srcset="/assets/summary-regions-small.webp 720w, /assets/summary-regions.webp 1440w"
+        sizes="(max-width: 1120px) 100vw, 1084px"
+        width="1440" height="480" loading="lazy" decoding="async" alt="">
+        {region_lids}
+      </div>
+      {region_credit}
+    </figure>
     <section class="summary-stats" aria-label="{escape(s['stats_aria'])}">
       <div class="summary-stat">
         <span>{escape(s['stat_total'])}</span>
