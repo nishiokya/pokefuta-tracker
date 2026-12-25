@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-24T00:35:39.007193Z",
+  "generated_at": "2026-12-25T00:29:49.366055Z",
   "source": "pokefuta photo table",
   "image": {
     "r2_public_base_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image"
@@ -8825,7 +8825,7 @@
           ]
         }
       ],
-      "public_photo_count": 31
+      "public_photo_count": 32
     },
     "42": {
       "manhole_id": 42,
@@ -10516,48 +10516,48 @@
     },
     "49": {
       "manhole_id": 49,
-      "photo_id": "362f05af-a605-4796-8df7-732fb1acd514",
-      "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
-      "original_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
-      "storage_key": "photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
+      "photo_id": "525d5d22-f826-4b24-8687-bcb16e7e8dff",
+      "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/06f76b4c-7130-4846-8a9a-270b25116eec.jpg",
+      "original_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/06f76b4c-7130-4846-8a9a-270b25116eec.jpg",
+      "storage_key": "photos/original/2026/12/06f76b4c-7130-4846-8a9a-270b25116eec.jpg",
       "content_type": "image/jpeg",
       "width": null,
       "height": null,
-      "file_size": 1291086,
-      "created_at": "2026-09-27T17:07:03.231255+00:00",
-      "shot_at": "2023-09-02T08:15:50+00:00",
+      "file_size": 1749411,
+      "created_at": "2026-12-24T01:39:36.771897+00:00",
+      "shot_at": "2025-12-20T05:35:21+00:00",
       "comment": null,
-      "display_name": "temporary accounnt",
-      "public_user_id": "fd89d552-0e0b-4538-a828-73baa327a1ef",
-      "quality_score": 0.8149,
+      "display_name": "ほげ",
+      "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+      "quality_score": 0.8854,
       "crop": [
         0.0,
-        0.1606,
+        0.165,
         1.0,
-        0.9106
+        0.915
       ],
       "lid": [
-        0.0367,
-        0.1725,
-        0.995,
-        0.8988
+        0.0593,
+        0.2041,
+        0.9467,
+        0.8759
       ],
       "representative_source": "score",
       "gallery": [
         {
-          "photo_id": "362f05af-a605-4796-8df7-732fb1acd514",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
-          "storage_key": "photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
+          "photo_id": "525d5d22-f826-4b24-8687-bcb16e7e8dff",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/06f76b4c-7130-4846-8a9a-270b25116eec.jpg",
+          "storage_key": "photos/original/2026/12/06f76b4c-7130-4846-8a9a-270b25116eec.jpg",
           "content_type": "image/jpeg",
-          "created_at": "2026-09-27T17:07:03.231255+00:00",
-          "shot_at": "2023-09-02T08:15:50+00:00",
-          "display_name": "temporary accounnt",
-          "public_user_id": "fd89d552-0e0b-4538-a828-73baa327a1ef",
+          "created_at": "2026-12-24T01:39:36.771897+00:00",
+          "shot_at": "2025-12-20T05:35:21+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
           "crop": [
             0.0,
-            0.1606,
+            0.165,
             1.0,
-            0.9106
+            0.915
           ]
         },
         {
@@ -10574,6 +10574,22 @@
             0.1992,
             1.0,
             0.9492
+          ]
+        },
+        {
+          "photo_id": "362f05af-a605-4796-8df7-732fb1acd514",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
+          "storage_key": "photos/original/2026/09/16bf42d7-55d8-4da4-b780-5dd265d2d96c.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-09-27T17:07:03.231255+00:00",
+          "shot_at": "2023-09-02T08:15:50+00:00",
+          "display_name": "temporary accounnt",
+          "public_user_id": "fd89d552-0e0b-4538-a828-73baa327a1ef",
+          "crop": [
+            0.0,
+            0.1606,
+            1.0,
+            0.9106
           ]
         },
         {
@@ -10735,25 +10751,9 @@
             0.9948,
             1.0
           ]
-        },
-        {
-          "photo_id": "8b9887b3-0f91-4766-893b-6c24c20fb4c9",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/ca34accd-35fe-4f89-9056-4004cc95c6e1.jpg",
-          "storage_key": "photos/original/2026/11/ca34accd-35fe-4f89-9056-4004cc95c6e1.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-14T02:29:43.808883+00:00",
-          "shot_at": "2026-04-25T04:37:31+00:00",
-          "display_name": "antlers.m",
-          "public_user_id": "37869e5f-fbad-442f-8d01-5f18272f4d2a",
-          "crop": [
-            0.0,
-            0.1742,
-            1.0,
-            0.9242
-          ]
         }
       ],
-      "public_photo_count": 30
+      "public_photo_count": 31
     },
     "50": {
       "manhole_id": 50,
@@ -11187,6 +11187,22 @@
           ]
         },
         {
+          "photo_id": "e4eed823-ef73-410f-b2bb-691af4dedf6b",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/9105891c-0bf6-46e5-9622-437c23dfa0d1.jpg",
+          "storage_key": "photos/original/2026/12/9105891c-0bf6-46e5-9622-437c23dfa0d1.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:38:26.330205+00:00",
+          "shot_at": "2025-12-20T09:15:08+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.12,
+            1.0,
+            0.87
+          ]
+        },
+        {
           "photo_id": "0186b623-22d4-4ccb-942a-bd189d7b0a65",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/f0de697e-bf44-4cbe-97a2-647921e4c3ca.jpg",
           "storage_key": "photos/original/2026/11/f0de697e-bf44-4cbe-97a2-647921e4c3ca.jpg",
@@ -11217,25 +11233,9 @@
             0.9412,
             1.0
           ]
-        },
-        {
-          "photo_id": "0ac20492-deab-45f7-b5d5-97f241be1c06",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/07/4516a215-e80b-4c9b-9fcc-ed5b586962ac.jpg",
-          "storage_key": "photos/original/2026/07/4516a215-e80b-4c9b-9fcc-ed5b586962ac.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-07-10T20:42:08.999249+00:00",
-          "shot_at": "2026-05-12T03:39:03+00:00",
-          "display_name": "xxobokihurah2007",
-          "public_user_id": "c2904ac8-824d-4dc9-9a01-e248263e4632",
-          "crop": [
-            0.137,
-            0.0,
-            0.887,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 25
+      "public_photo_count": 26
     },
     "52": {
       "manhole_id": 52,
@@ -11830,6 +11830,22 @@
           ]
         },
         {
+          "photo_id": "75443fb7-1cad-4796-985f-0fd43bc2497f",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/69daf344-e4f8-43e4-af3f-2e7e552a18d7.jpg",
+          "storage_key": "photos/original/2026/12/69daf344-e4f8-43e4-af3f-2e7e552a18d7.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:40:14.932174+00:00",
+          "shot_at": "2025-12-20T00:50:55+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.2053,
+            1.0,
+            0.9553
+          ]
+        },
+        {
           "photo_id": "80eb576a-ff8a-44e9-a152-9d7d8a8ca330",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/44bb9ae0-f15d-4369-89b8-ee5b04c267db.jpg",
           "storage_key": "photos/original/2026/12/44bb9ae0-f15d-4369-89b8-ee5b04c267db.jpg",
@@ -11940,25 +11956,9 @@
             0.9697,
             1.0
           ]
-        },
-        {
-          "photo_id": "ce2a8fb6-ce18-4e81-8126-9b2075a9190c",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/02c58944-58a7-4134-8a20-1365353d5a5d.jpg",
-          "storage_key": "photos/original/2026/10/02c58944-58a7-4134-8a20-1365353d5a5d.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-30T09:40:38.931198+00:00",
-          "shot_at": "2025-11-03T22:11:01+00:00",
-          "display_name": "ryoji takagi",
-          "public_user_id": "08a3742a-cb7a-4864-bf7e-0d4ad939e34a",
-          "crop": [
-            0.0,
-            0.1103,
-            1.0,
-            0.8603
-          ]
         }
       ],
-      "public_photo_count": 53
+      "public_photo_count": 54
     },
     "55": {
       "manhole_id": 55,
@@ -21036,7 +21036,7 @@
           ]
         }
       ],
-      "public_photo_count": 21
+      "public_photo_count": 22
     },
     "93": {
       "manhole_id": 93,
@@ -21277,7 +21277,7 @@
           ]
         }
       ],
-      "public_photo_count": 21
+      "public_photo_count": 22
     },
     "94": {
       "manhole_id": 94,
@@ -23928,7 +23928,7 @@
           ]
         }
       ],
-      "public_photo_count": 55
+      "public_photo_count": 56
     },
     "105": {
       "manhole_id": 105,
@@ -24105,6 +24105,22 @@
           ]
         },
         {
+          "photo_id": "bc3f0840-67bb-403d-85d3-226e24b93ba8",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/c7627031-8444-4fd6-94b7-b4c23a506171.jpg",
+          "storage_key": "photos/original/2026/12/c7627031-8444-4fd6-94b7-b4c23a506171.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:25:03.794002+00:00",
+          "shot_at": "2026-08-11T05:39:02+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.1385,
+            1.0,
+            0.8885
+          ]
+        },
+        {
           "photo_id": "a9731d9f-521f-44e6-8da2-d5803218d7d3",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/03b39348-1efe-47e8-a1f7-ef92f034e7e1.jpg",
           "storage_key": "photos/original/2026/08/03b39348-1efe-47e8-a1f7-ef92f034e7e1.jpg",
@@ -24151,25 +24167,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "4959b51d-b7b6-4cad-994b-50e3b263373b",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/3328e27d-5d9c-413d-8d97-d02bcf42d023.jpg",
-          "storage_key": "photos/original/2026/12/3328e27d-5d9c-413d-8d97-d02bcf42d023.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-07T03:56:04.094622+00:00",
-          "shot_at": "2020-11-25T04:08:37+00:00",
-          "display_name": "蓋の旅人オオタカ",
-          "public_user_id": "4a47eeca-ffac-4893-ac46-ff4610b7eb9b",
-          "crop": [
-            0.1428,
-            0.0,
-            0.8928,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 48
+      "public_photo_count": 49
     },
     "106": {
       "manhole_id": 106,
@@ -28122,7 +28122,7 @@
           ]
         }
       ],
-      "public_photo_count": 17
+      "public_photo_count": 18
     },
     "123": {
       "manhole_id": 123,
@@ -28845,7 +28845,7 @@
           ]
         }
       ],
-      "public_photo_count": 22
+      "public_photo_count": 23
     },
     "126": {
       "manhole_id": 126,
@@ -34388,7 +34388,7 @@
           ]
         }
       ],
-      "public_photo_count": 57
+      "public_photo_count": 58
     },
     "149": {
       "manhole_id": 149,
@@ -34629,7 +34629,7 @@
           ]
         }
       ],
-      "public_photo_count": 57
+      "public_photo_count": 58
     },
     "150": {
       "manhole_id": 150,
@@ -34870,7 +34870,7 @@
           ]
         }
       ],
-      "public_photo_count": 56
+      "public_photo_count": 57
     },
     "151": {
       "manhole_id": 151,
@@ -35111,7 +35111,7 @@
           ]
         }
       ],
-      "public_photo_count": 62
+      "public_photo_count": 63
     },
     "152": {
       "manhole_id": 152,
@@ -35352,7 +35352,7 @@
           ]
         }
       ],
-      "public_photo_count": 62
+      "public_photo_count": 63
     },
     "153": {
       "manhole_id": 153,
@@ -37555,7 +37555,7 @@
           ]
         }
       ],
-      "public_photo_count": 59
+      "public_photo_count": 60
     },
     "164": {
       "manhole_id": 164,
@@ -46491,6 +46491,22 @@
           ]
         },
         {
+          "photo_id": "7bc1cf91-8671-4b67-a69a-f917d13bf4f0",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/0d099527-e4e7-469b-87b3-1c73f307cca6.jpg",
+          "storage_key": "photos/original/2026/12/0d099527-e4e7-469b-87b3-1c73f307cca6.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:27:07.653007+00:00",
+          "shot_at": "2026-07-19T05:49:52+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
           "photo_id": "992dac84-3973-4808-9b2c-7af882d507ac",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/5b6a68a6-8290-471f-b9dd-00bb34c46a4c.jpg",
           "storage_key": "photos/original/2026/08/5b6a68a6-8290-471f-b9dd-00bb34c46a4c.jpg",
@@ -46665,25 +46681,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "6ebad265-4610-4625-bfa2-d3385b45ec21",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/5b92fede-ef42-4bdd-9985-6d7db2141ae5.jpg",
-          "storage_key": "photos/original/2026/10/5b92fede-ef42-4bdd-9985-6d7db2141ae5.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-20T10:16:14.195856+00:00",
-          "shot_at": "2023-02-14T03:15:10+00:00",
-          "display_name": "ako take",
-          "public_user_id": "e2fec7b7-0afe-4a84-9563-ff4cf8d0c075",
-          "crop": [
-            0.0,
-            0.1398,
-            1.0,
-            0.8898
-          ]
         }
       ],
-      "public_photo_count": 42
+      "public_photo_count": 43
     },
     "204": {
       "manhole_id": 204,
@@ -46740,6 +46740,22 @@
           "shot_at": "2026-10-30T09:50:36.833+00:00",
           "display_name": "ちょび",
           "public_user_id": "b4a18552-eb68-43be-a37f-3157546846d7",
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "photo_id": "0f1cdf81-3592-42cf-a024-87da9e01793c",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/2674bc2e-d439-4992-b6cc-94bac5dc2da3.jpg",
+          "storage_key": "photos/original/2026/12/2674bc2e-d439-4992-b6cc-94bac5dc2da3.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:26:25.138062+00:00",
+          "shot_at": "2026-07-19T08:14:31+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
           "crop": [
             0.0,
             0.0,
@@ -46906,25 +46922,9 @@
             1.0,
             0.8946
           ]
-        },
-        {
-          "photo_id": "1abbb2cb-5d70-4f74-8f31-2445095fb4b2",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/9af4cd89-8aa6-417c-aa1c-19c780a9a8b5.jpg",
-          "storage_key": "photos/original/2026/10/9af4cd89-8aa6-417c-aa1c-19c780a9a8b5.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-23T04:54:54.607842+00:00",
-          "shot_at": "2022-09-25T03:49:16+00:00",
-          "display_name": "渡邊かよ",
-          "public_user_id": "053500f4-c2a6-493b-88a6-5386d663328c",
-          "crop": [
-            0.0492,
-            0.0,
-            0.9773,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 35
+      "public_photo_count": 36
     },
     "205": {
       "manhole_id": 205,
@@ -47069,6 +47069,22 @@
           ]
         },
         {
+          "photo_id": "c0a101df-35e8-4149-af74-c665de10b9cb",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/6191f1b2-dbc7-47bb-9aed-f0335e651236.jpg",
+          "storage_key": "photos/original/2026/12/6191f1b2-dbc7-47bb-9aed-f0335e651236.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:26:47.650021+00:00",
+          "shot_at": "2026-07-19T07:34:56+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
           "photo_id": "7eb10eef-6bb6-4900-b02e-029b2c7c4003",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/49ad68a2-00c7-4dcf-874a-0df3d830b123.jpg",
           "storage_key": "photos/original/2026/11/49ad68a2-00c7-4dcf-874a-0df3d830b123.jpg",
@@ -47147,25 +47163,9 @@
             1.0,
             0.8543
           ]
-        },
-        {
-          "photo_id": "7ded3c99-b964-488a-a980-0d89aff077d8",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/b40ea4e0-46bd-4055-ba28-9baf179e1768.jpg",
-          "storage_key": "photos/original/2026/11/b40ea4e0-46bd-4055-ba28-9baf179e1768.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-01T03:16:40.173048+00:00",
-          "shot_at": "2026-11-01T03:16:38.663+00:00",
-          "display_name": "ゆみりん",
-          "public_user_id": "3bc750e4-0da9-49d9-98b7-449345696cf7",
-          "crop": [
-            0.0,
-            0.1889,
-            1.0,
-            0.9389
-          ]
         }
       ],
-      "public_photo_count": 34
+      "public_photo_count": 35
     },
     "206": {
       "manhole_id": 206,
@@ -47406,7 +47406,7 @@
           ]
         }
       ],
-      "public_photo_count": 70
+      "public_photo_count": 71
     },
     "207": {
       "manhole_id": 207,
@@ -47482,6 +47482,22 @@
           "crop": [
             0.0,
             0.0027,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "photo_id": "c743bb72-048b-409b-89f7-fdb98cbead28",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/bcfedbde-8f6a-4fb1-a78f-d1af74ad8bdd.jpg",
+          "storage_key": "photos/original/2026/12/bcfedbde-8f6a-4fb1-a78f-d1af74ad8bdd.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:42:03.862611+00:00",
+          "shot_at": "2025-10-19T08:14:11+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.0,
             1.0,
             1.0
           ]
@@ -47629,25 +47645,9 @@
             1.0,
             0.9229
           ]
-        },
-        {
-          "photo_id": "556eca5d-7ca9-4065-85b6-9c2c5d293ea6",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/d4050289-e55a-4f7f-8ba3-e2c3d0584219.jpg",
-          "storage_key": "photos/original/2026/10/d4050289-e55a-4f7f-8ba3-e2c3d0584219.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-31T15:41:27.55041+00:00",
-          "shot_at": "2026-06-17T08:04:42+00:00",
-          "display_name": "西村健",
-          "public_user_id": "4b568972-7688-44da-a4ce-8feee257f6b7",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 66
+      "public_photo_count": 67
     },
     "208": {
       "manhole_id": 208,
@@ -47888,7 +47888,7 @@
           ]
         }
       ],
-      "public_photo_count": 68
+      "public_photo_count": 69
     },
     "209": {
       "manhole_id": 209,
@@ -47993,6 +47993,22 @@
           "shot_at": "2026-10-30T09:25:20.354+00:00",
           "display_name": "ちょび",
           "public_user_id": "b4a18552-eb68-43be-a37f-3157546846d7",
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "photo_id": "dd11d8ab-aea2-4a61-9fd3-812bab250109",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/a9690c17-0827-4b1f-ad15-c4fefe5e31eb.jpg",
+          "storage_key": "photos/original/2026/12/a9690c17-0827-4b1f-ad15-c4fefe5e31eb.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:42:22.73061+00:00",
+          "shot_at": "2025-10-19T07:42:28+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
           "crop": [
             0.0,
             0.0,
@@ -48111,25 +48127,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "714467a1-0366-46fb-906a-458ca85efb5b",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/155a59d0-c7ce-4456-b781-1de94f00434d.jpg",
-          "storage_key": "photos/original/2026/11/155a59d0-c7ce-4456-b781-1de94f00434d.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-03T12:00:12.851565+00:00",
-          "shot_at": "2022-08-05T06:16:25+00:00",
-          "display_name": "どらこ",
-          "public_user_id": "e228af7e-3d20-4072-a0af-c5413726cfa5",
-          "crop": [
-            0.0,
-            0.1145,
-            1.0,
-            0.8645
-          ]
         }
       ],
-      "public_photo_count": 68
+      "public_photo_count": 69
     },
     "210": {
       "manhole_id": 210,
@@ -48290,6 +48290,22 @@
           ]
         },
         {
+          "photo_id": "818c600e-8a05-4f6f-b8c2-44ec5959c795",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/a320ab30-3820-4d2c-8515-aa79fe2d4397.jpg",
+          "storage_key": "photos/original/2026/12/a320ab30-3820-4d2c-8515-aa79fe2d4397.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:42:45.61916+00:00",
+          "shot_at": "2025-10-19T07:30:34+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.1631,
+            1.0,
+            0.9131
+          ]
+        },
+        {
           "photo_id": "045e5798-72a2-4a64-8a22-6e39587aa680",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/09/fae8d9b7-c3dd-4343-8be2-72b730698c83.jpg",
           "storage_key": "photos/original/2026/09/fae8d9b7-c3dd-4343-8be2-72b730698c83.jpg",
@@ -48352,25 +48368,9 @@
             1.0,
             0.8733
           ]
-        },
-        {
-          "photo_id": "4d215563-6008-4266-a5c5-02b697c90796",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/fc06e202-f577-4e82-9822-7a61862c550e.jpg",
-          "storage_key": "photos/original/2026/10/fc06e202-f577-4e82-9822-7a61862c550e.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-10-31T15:41:47.102606+00:00",
-          "shot_at": "2026-06-17T08:15:54+00:00",
-          "display_name": "西村健",
-          "public_user_id": "4b568972-7688-44da-a4ce-8feee257f6b7",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 67
+      "public_photo_count": 68
     },
     "211": {
       "manhole_id": 211,
@@ -54701,7 +54701,7 @@
           ]
         }
       ],
-      "public_photo_count": 43
+      "public_photo_count": 44
     },
     "238": {
       "manhole_id": 238,
@@ -54942,7 +54942,7 @@
           ]
         }
       ],
-      "public_photo_count": 42
+      "public_photo_count": 43
     },
     "239": {
       "manhole_id": 239,
@@ -55183,7 +55183,7 @@
           ]
         }
       ],
-      "public_photo_count": 39
+      "public_photo_count": 40
     },
     "240": {
       "manhole_id": 240,
@@ -55906,7 +55906,7 @@
           ]
         }
       ],
-      "public_photo_count": 32
+      "public_photo_count": 33
     },
     "243": {
       "manhole_id": 243,
@@ -56147,7 +56147,7 @@
           ]
         }
       ],
-      "public_photo_count": 45
+      "public_photo_count": 46
     },
     "244": {
       "manhole_id": 244,
@@ -81629,7 +81629,7 @@
           ]
         }
       ],
-      "public_photo_count": 33
+      "public_photo_count": 34
     },
     "350": {
       "manhole_id": 350,
@@ -81870,7 +81870,7 @@
           ]
         }
       ],
-      "public_photo_count": 30
+      "public_photo_count": 31
     },
     "351": {
       "manhole_id": 351,
@@ -81964,6 +81964,22 @@
             0.0,
             0.9941,
             1.0
+          ]
+        },
+        {
+          "photo_id": "6fb06e18-f555-4b1b-b722-0c982037a623",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/a36b510a-fd8d-48cc-ac4b-71661ba74ded.jpg",
+          "storage_key": "photos/original/2026/12/a36b510a-fd8d-48cc-ac4b-71661ba74ded.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:35:50.451247+00:00",
+          "shot_at": "2026-02-21T07:50:27+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.1687,
+            1.0,
+            0.9187
           ]
         },
         {
@@ -82093,25 +82109,9 @@
             1.0,
             0.8943
           ]
-        },
-        {
-          "photo_id": "5ac60018-147b-4cde-9dd9-3aac88ebebc7",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/5745b2aa-e8ac-437c-9ad8-07404b3bfb91.jpg",
-          "storage_key": "photos/original/2026/12/5745b2aa-e8ac-437c-9ad8-07404b3bfb91.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-12T10:51:57.986742+00:00",
-          "shot_at": "2026-12-12T01:16:11+00:00",
-          "display_name": "Keith",
-          "public_user_id": "46f91955-4144-4c2d-bc92-de36ef13f053",
-          "crop": [
-            0.1464,
-            0.0,
-            0.8965,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 21
+      "public_photo_count": 22
     },
     "352": {
       "manhole_id": 352,
@@ -85309,23 +85309,23 @@
           ]
         },
         {
-          "photo_id": "f6121ec9-2682-4ffc-8bea-9a42c00a456b",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/10/de38b9f1-db75-4a4a-8589-fa431d30ce9c.jpg",
-          "storage_key": "photos/original/2026/10/de38b9f1-db75-4a4a-8589-fa431d30ce9c.jpg",
+          "photo_id": "71a28a2e-a24a-40b4-9a32-cd1f12eaa7b9",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/0f86085d-88f1-4d12-a1ee-f498982d7fe9.jpg",
+          "storage_key": "photos/original/2026/12/0f86085d-88f1-4d12-a1ee-f498982d7fe9.jpg",
           "content_type": "image/jpeg",
-          "created_at": "2026-10-30T06:20:54.989716+00:00",
-          "shot_at": "2026-10-30T06:20:51.11+00:00",
-          "display_name": "貫名さやか",
-          "public_user_id": "b61a47b1-4a0c-41c3-839d-c8d1ac05bd40",
+          "created_at": "2026-12-24T01:43:57.090565+00:00",
+          "shot_at": "2025-08-10T10:41:55+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
           "crop": [
             0.0,
-            0.1342,
+            0.1592,
             1.0,
-            0.8843
+            0.9092
           ]
         }
       ],
-      "public_photo_count": 27
+      "public_photo_count": 28
     },
     "366": {
       "manhole_id": 366,
@@ -87478,7 +87478,7 @@
           ]
         }
       ],
-      "public_photo_count": 17
+      "public_photo_count": 18
     },
     "375": {
       "manhole_id": 375,
@@ -96721,20 +96721,20 @@
     },
     "414": {
       "manhole_id": 414,
-      "photo_id": "c8bad49a-efa6-441b-85f9-f8676ee5f2cb",
-      "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/45c024ad-61ed-43cb-b260-06e4494a6a32.jpg",
-      "original_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/45c024ad-61ed-43cb-b260-06e4494a6a32.jpg",
-      "storage_key": "photos/original/2026/11/45c024ad-61ed-43cb-b260-06e4494a6a32.jpg",
+      "photo_id": "ca8141cb-94b7-436e-8f82-771eee70048b",
+      "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/fe20bf10-97e5-4794-b18c-bef777a26bfb.jpg",
+      "original_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/fe20bf10-97e5-4794-b18c-bef777a26bfb.jpg",
+      "storage_key": "photos/original/2026/12/fe20bf10-97e5-4794-b18c-bef777a26bfb.jpg",
       "content_type": "image/jpeg",
       "width": null,
       "height": null,
-      "file_size": 1738650,
-      "created_at": "2026-11-30T02:56:37.021667+00:00",
-      "shot_at": "2026-11-30T02:56:02+00:00",
-      "comment": "駐車場あり",
-      "display_name": "akr",
-      "public_user_id": "05d01c80-019f-4a96-a115-38ee2709e9d2",
-      "quality_score": 0.7933,
+      "file_size": 1180828,
+      "created_at": "2026-12-24T01:43:32.749836+00:00",
+      "shot_at": "2025-08-19T04:58:23+00:00",
+      "comment": null,
+      "display_name": "ほげ",
+      "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+      "quality_score": 0.7344,
       "crop": [
         0.0,
         0.0,
@@ -96742,13 +96742,29 @@
         1.0
       ],
       "lid": [
-        0.1262,
-        0.0938,
-        0.9101,
-        0.8894
+        0.0706,
+        0.0832,
+        0.9275,
+        0.9402
       ],
       "representative_source": "score",
       "gallery": [
+        {
+          "photo_id": "ca8141cb-94b7-436e-8f82-771eee70048b",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/fe20bf10-97e5-4794-b18c-bef777a26bfb.jpg",
+          "storage_key": "photos/original/2026/12/fe20bf10-97e5-4794-b18c-bef777a26bfb.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-12-24T01:43:32.749836+00:00",
+          "shot_at": "2025-08-19T04:58:23+00:00",
+          "display_name": "ほげ",
+          "public_user_id": "887e8a8c-cf0d-4ebc-9ed7-6d2a165f870b",
+          "crop": [
+            0.0,
+            0.0,
+            1.0,
+            1.0
+          ]
+        },
         {
           "photo_id": "c8bad49a-efa6-441b-85f9-f8676ee5f2cb",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/45c024ad-61ed-43cb-b260-06e4494a6a32.jpg",
@@ -96940,25 +96956,9 @@
             1.0,
             0.9778
           ]
-        },
-        {
-          "photo_id": "dec17dac-a2e2-44b8-938e-43885528a679",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/238b068a-9d3a-4d1c-8d34-9f1696e520ad.jpg",
-          "storage_key": "photos/original/2026/11/238b068a-9d3a-4d1c-8d34-9f1696e520ad.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-23T01:32:43.331305+00:00",
-          "shot_at": "2026-11-23T01:32:09+00:00",
-          "display_name": "apjet21",
-          "public_user_id": "9825f349-e09e-493d-87e8-0186c008a110",
-          "crop": [
-            0.0,
-            0.1113,
-            1.0,
-            0.8613
-          ]
         }
       ],
-      "public_photo_count": 38
+      "public_photo_count": 39
     },
     "415": {
       "manhole_id": 415,
