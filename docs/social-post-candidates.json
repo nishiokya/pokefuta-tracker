@@ -516,116 +516,6 @@
     }
   },
   {
-    "id": "photo-55-b2bbda37",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/名取市",
-    "url": "https://data.pokefuta.com/manholes/55/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "55",
-      "title": "宮城県/名取市",
-      "pref": "宮城県",
-      "city": "名取",
-      "pokemon": "ラプラス",
-      "pokemon_list": [
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T02:31:07.028682+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/e22376a9-3b61-4369-8230-68a351b344fb.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-321-3d1405d6",
-    "type": "latest_photo",
-    "title": "最新写真：秋田県/鹿角市",
-    "url": "https://data.pokefuta.com/manholes/321/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "321",
-      "title": "秋田県/鹿角市",
-      "pref": "秋田県",
-      "city": "鹿角",
-      "pokemon": "カラカラ",
-      "pokemon_list": [
-        "カラカラ",
-        "ガラルデスマス"
-      ],
-      "created_at": "2026-12-15T02:42:20.475071+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ccf1ceea-0167-48e2-97c6-ca56a3f06e51.jpg",
-      "display_name": "ちゃむちゃむ",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-57-40d508bb",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/亘理町",
-    "url": "https://data.pokefuta.com/manholes/57/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "57",
-      "title": "宮城県/亘理町",
-      "pref": "宮城県",
-      "city": "亘理",
-      "pokemon": "スバメ",
-      "pokemon_list": [
-        "スバメ",
-        "チルット",
-        "マメパト",
-        "ムックル",
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T04:52:43.000373+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ab869f55-29e6-43dd-a087-b12da43100db.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-58-e3481bfa",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/山元町",
-    "url": "https://data.pokefuta.com/manholes/58/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "58",
-      "title": "宮城県/山元町",
-      "pref": "宮城県",
-      "city": "山元",
-      "pokemon": "ラッキー",
-      "pokemon_list": [
-        "ラッキー",
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T05:22:04.930194+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/e92b1226-43d8-4203-bdf2-5275e630cda2.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-121-52031713",
     "type": "latest_photo",
     "title": "最新写真：宮城県/角田市",
@@ -835,6 +725,117 @@
       "created_at": "2026-12-19T04:51:52.625823+00:00",
       "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/6dfe2952-e479-42a0-8510-25e4d0e94ed8.jpg",
       "display_name": "ひだり",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-385-ca0dcc38",
+    "type": "latest_photo",
+    "title": "最新写真：三重県/いなべ市",
+    "url": "https://data.pokefuta.com/manholes/385/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "385",
+      "title": "三重県/いなべ市",
+      "pref": "三重県",
+      "city": "いなべ市",
+      "pokemon": "プラスル",
+      "pokemon_list": [
+        "プラスル",
+        "マイナン",
+        "ミジュマル"
+      ],
+      "created_at": "2026-12-19T05:26:39.050022+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/655dcd14-489c-4304-9c7f-14952a434a67.jpg",
+      "display_name": "がく",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-264-62438e95",
+    "type": "latest_photo",
+    "title": "最新写真：岩手県/岩手町",
+    "url": "https://data.pokefuta.com/manholes/264/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "264",
+      "title": "岩手県/岩手町",
+      "pref": "岩手県",
+      "city": "岩手",
+      "pokemon": "アローライシツブテ",
+      "pokemon_list": [
+        "アローライシツブテ",
+        "イシツブテ",
+        "メタモン"
+      ],
+      "created_at": "2026-12-20T00:33:21.321025+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ecfdaf7a-1a76-4e4e-b877-1d64ddd4d969.jpg",
+      "display_name": "ちゃむちゃむ",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-347-6c8723f0",
+    "type": "latest_photo",
+    "title": "最新写真：静岡県/静岡市",
+    "url": "https://data.pokefuta.com/manholes/347/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "347",
+      "title": "静岡県/静岡市",
+      "pref": "静岡県",
+      "city": "静岡",
+      "pokemon": "フシギソウ",
+      "pokemon_list": [
+        "フシギソウ",
+        "ムクホーク"
+      ],
+      "created_at": "2026-12-20T01:40:35.864412+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/140fd99d-fa9c-4716-8327-4ea374c08e9f.jpg",
+      "display_name": "さむらい",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-493-aee67d89",
+    "type": "latest_photo",
+    "title": "最新写真：高知県/芸西村",
+    "url": "https://data.pokefuta.com/manholes/493/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "493",
+      "title": "高知県/芸西村",
+      "pref": "高知県",
+      "city": "芸西",
+      "pokemon": "ヌオー",
+      "pokemon_list": [
+        "ヌオー",
+        "ピッピ",
+        "フラエッテ"
+      ],
+      "created_at": "2026-12-20T10:07:29.768224+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/26153b96-e5c5-4351-ba57-cf039ad0fc32.jpg",
+      "display_name": "生駒直樹",
       "photo_rank": "first_ever"
     }
   },
