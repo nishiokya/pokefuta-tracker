@@ -83,7 +83,7 @@ class LoadParksTest(unittest.TestCase):
 
     def test_verified_viewing_hours_in_real_parks(self) -> None:
         parks = pokemon_parks.parks_by_manhole(pokemon_parks.load_parks())
-        for manhole_id, close in (("415", "17:00"), ("414", "19:00")):
+        for manhole_id, close in (("415", "17:00"), ("414", "19:00"), ("300", "17:00")):
             with self.subTest(manhole_id=manhole_id):
                 park = parks[manhole_id]
                 self.assertIn(close, park["viewing_hours"])
