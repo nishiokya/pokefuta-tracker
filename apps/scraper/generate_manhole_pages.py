@@ -894,6 +894,22 @@ def _park_section_html(park: dict, park_count: int, manhole_id: str) -> str:
             f"<a href=\"{escape(url)}\" target=\"_blank\" rel=\"noopener noreferrer\" "
             f"onclick=\"trackEvent('click_park_official', {params})\">{label}</a>"
         )
+    viewing_hours_html = ""
+    viewing_hours = park.get("viewing_hours", "")
+    if viewing_hours:
+        note = park.get("viewing_hours_note", "")
+        hours_url = park.get("viewing_hours_url", "")
+        verified_at = park.get("viewing_hours_verified_at", "")
+        source = (
+            f'<a href="{escape(hours_url)}" target="_blank" rel="noopener noreferrer">公式の利用時間</a>'
+            if pokemon_parks.is_official_url(hours_url) else ""
+        )
+        checked = f"（{escape(verified_at)} 確認）" if verified_at else ""
+        viewing_hours_html = (
+            "<p id='viewing-hours'><strong>⚠ 見学時間に制限あり</strong> — 開園時間外はポケふたを見学できません。</p>"
+            f"<p><strong>開園時間：</strong>{escape(viewing_hours)}{('<br>' + escape(note)) if note else ''}</p>"
+            f"<p>{source}{checked} 最新の利用時間をご確認ください。</p>"
+        )
     count = f"（{park_count}か所）" if park_count else ""
     links.append(
         f"<a href=\"{pokemon_parks.FEATURE_PATH}\" onclick=\"trackEvent('click_park_feature', {params})\">"
@@ -903,6 +919,7 @@ def _park_section_html(park: dict, park_count: int, manhole_id: str) -> str:
         "<section id='pokemon-park' class='park-note section-card'>"
         "<h2>ポケモン公園の中にあるポケふた</h2>"
         f"<p>{lead}ポケふたを見たあとに、子どもと遊具で遊べます。</p>"
+        f"{viewing_hours_html}"
         f"<p class='park-links'>{' ・ '.join(links)}</p>"
         "</section>"
     )
@@ -1259,6 +1276,8 @@ def generate_html(
         badges.append("<a class='hero-badge hero-badge-provisional hero-badge-anchor' href='#provisional'>公式サイト未掲載・仮番号</a>")
     if park:
         badges.append("<a class='hero-badge hero-badge-park hero-badge-anchor' href='#pokemon-park'>🛝 ポケモン公園の中</a>")
+        if park.get("viewing_hours"):
+            badges.append("<a class='hero-badge hero-badge-park hero-badge-anchor' href='#viewing-hours'>⚠ 見学時間に制限あり</a>")
     added_at = manhole.get("added_at", "") or ""
     try:
         added_year = datetime.date.fromisoformat(added_at[:10]).year
