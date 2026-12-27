@@ -81,6 +81,15 @@ class LoadParksTest(unittest.TestCase):
                 km = pages.haversine(float(park["lat"]), float(park["lng"]), float(r["lat"]), float(r["lng"]))
                 self.assertLess(km, 1.0)
 
+    def test_verified_viewing_hours_in_real_parks(self) -> None:
+        parks = pokemon_parks.parks_by_manhole(pokemon_parks.load_parks())
+        for manhole_id, close in (("415", "17:00"), ("414", "19:00")):
+            with self.subTest(manhole_id=manhole_id):
+                park = parks[manhole_id]
+                self.assertIn(close, park["viewing_hours"])
+                self.assertTrue(pokemon_parks.is_official_url(park["viewing_hours_url"]))
+                self.assertRegex(park["viewing_hours_verified_at"], r"^\d{4}-\d{2}-\d{2}$")
+
     def test_feature_lists_every_park_manhole(self) -> None:
         feature = json.loads((ROOT / "dataset" / "features" / "pokemon-parks.json").read_text(encoding="utf-8"))
         self.assertTrue(feature["theme"])
@@ -105,6 +114,23 @@ class ManholePageParkTest(unittest.TestCase):
     def test_municipality_page_is_labelled_as_such(self) -> None:
         park = {**PARK, "official_url": "https://www.city.morioka.iwate.jp/kurashi/midori/koen/1054566.html"}
         self.assertIn(">自治体のお知らせ</a>", _generate(park=park))
+
+    def test_viewing_hours_badge_and_official_source(self) -> None:
+        park = {**PARK, "viewing_hours": "11〜2月 8:30〜17:00", "viewing_hours_note": "閉園時に駐車場も施錠",
+                "viewing_hours_url": "https://example.jp/hours", "viewing_hours_verified_at": "2026-12-27"}
+        html = _generate(park=park)
+        self.assertIn("href='#viewing-hours'>⚠ 見学時間に制限あり</a>", html)
+        self.assertIn("id='viewing-hours'", html)
+        self.assertIn("開園時間外はポケふたを見学できません", html)
+        self.assertIn("11〜2月 8:30〜17:00", html)
+        self.assertIn("閉園時に駐車場も施錠", html)
+        self.assertIn('href="https://example.jp/hours"', html)
+        self.assertIn("2026-12-27 確認", html)
+
+    def test_unknown_viewing_hours_no_warning(self) -> None:
+        html = _generate(park=PARK)
+        self.assertNotIn("見学時間に制限あり", html)
+        self.assertNotIn("id='viewing-hours'", html)
 
     def test_no_park_no_section(self) -> None:
         html = _generate()
