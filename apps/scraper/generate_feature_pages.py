@@ -16,12 +16,14 @@ from xml.sax.saxutils import escape
 try:
     from apps.scraper import generate_municipality_pages as muni_page
     from apps.scraper import generate_prefecture_pages as pref
-    from apps.scraper import generate_summary_pages as summary
+    from apps.scraper import generate_trip_pages as trip
     from apps.scraper.generate_gallery_pages import (
-        DEFAULT_TAGGED, EAGER_COUNT, FEATURES as GALLERY_FEATURES, GALLERY_PATH, GALLERY_TITLE,
-        PHOTO_MEDIA_CSS, feature_photos, load_tagged,
+        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged,
     )
-    from apps.scraper.municipalities import RANKING_MIN_MANHOLES, build_municipalities
+    from apps.scraper.visit_durations import (
+        DEFAULT_DURATIONS, DEFAULT_TRIP_AREAS, entry_range, find_entry, load_durations, load_trip_areas, travel_mode,
+        trip_path,
+    )
     from apps.scraper.manhole_records import (
         clean_pokemons,
         load_photos,
@@ -43,12 +45,14 @@ except ModuleNotFoundError as exc:
         raise
     import generate_municipality_pages as muni_page
     import generate_prefecture_pages as pref
-    import generate_summary_pages as summary
+    import generate_trip_pages as trip
     from generate_gallery_pages import (
-        DEFAULT_TAGGED, EAGER_COUNT, FEATURES as GALLERY_FEATURES, GALLERY_PATH, GALLERY_TITLE,
-        PHOTO_MEDIA_CSS, feature_photos, load_tagged,
+        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged,
     )
-    from municipalities import RANKING_MIN_MANHOLES, build_municipalities
+    from visit_durations import (
+        DEFAULT_DURATIONS, DEFAULT_TRIP_AREAS, entry_range, find_entry, load_durations, load_trip_areas, travel_mode,
+        trip_path,
+    )
     from manhole_records import (
         clean_pokemons,
         load_photos,
@@ -112,65 +116,109 @@ FEATURE_CSS = """
     .feature-thumb-empty { display: inline-block; width: 32px; height: 32px; border-radius: 50%;
       background: repeating-linear-gradient(135deg, #ece4d7 0 6px, #f6f0e6 6px 12px); }
     .feature-card .feature-meta { color: #75685c; font-size: .75rem; }
-    /* 新作（highlight_until 中）の欄。トップの「〇〇に新しいポケふた」から #new で飛んでくる */
-    .feature-new { scroll-margin-top: 12px; }
-    .feature-new .feature-card { background: #fff; border: 2px solid #a85b2e; }
-    .feature-new .feature-meta::before { content: "新作"; display: inline-block; margin-right: 6px; padding: 0 8px;
-      border-radius: 999px; background: #a85b2e; color: #fff; font-weight: 700; }
     .feature-card .feature-title { font-weight: 850; }
     .feature-card small { color: #62564a; font-size: .82rem; }
 """
 
 FEATURE_INDEX_CSS = PHOTO_MEDIA_CSS + """
-    .feature-index-hero::after { display: none; }
-    .feature-index-hero h1 { margin-top: 0; }
-    .feature-gallery { min-width: 0; }
-    .feature-gallery-head, .feature-data-head {
-      display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px;
-      margin-bottom: 12px;
+    /* 一覧ページ。上から「次に行く街」「新作」「楽しみ方」「これまでの新作」の順（2026-12-28） */
+    .fi-lead {
+      margin-top: 14px; padding: 24px; border-radius: 24px; background: #4b3478; color: #fff;
+      display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px;
     }
-    .feature-gallery-head h2, .feature-data-head h2 { margin: 0; }
-    .feature-gallery-head a, .feature-data-head a { font-size: .84rem; font-weight: 800; text-decoration: none; }
-    .feature-gallery-grid {
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(8px, 2vw, 16px);
+    .fi-lead h1 { margin: 0; }
+    .fi-kicker { margin: 0 0 4px; font-size: .9rem; font-weight: 700; color: #e4d9fa; }
+    .fi-lead-pick { display: grid; gap: 16px; color: #fff; text-decoration: none; }
+    .fi-lead-pick h2 { margin: 0; font-size: 1.4rem; line-height: 1.35; }
+    .fi-lead-pick p { margin: 4px 0 0; }
+    .fi-route { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .fi-route span { position: relative; display: block; }
+    .fi-route img, .fi-lids img {
+      display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 50%; object-fit: cover;
     }
-    .feature-gallery-card {
-      display: flex; flex-direction: column; min-width: 0; overflow: hidden;
-      border: 1px solid rgba(93,67,35,.18); border-radius: 14px;
-      background: #fffaf0; color: inherit; text-decoration: none;
+    .fi-route b {
+      position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+      background: #5fe3a1; color: #14241b; font-size: .95rem; line-height: 28px; text-align: center;
     }
-    .feature-gallery-card:focus-visible { outline-offset: -3px; }
-    .feature-gallery-media {
-      display: flex; gap: 3px; height: clamp(100px, 17vw, 176px); background: #efe4cc;
+    .fi-button {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; margin-top: 14px; padding: 0 16px;
+      border-radius: 10px; background: #5fe3a1; color: #14241b; font-weight: 800;
     }
-    .feature-gallery-preview { position: relative; flex: 1; min-width: 0; overflow: hidden; }
-    .feature-gallery-preview .gl-plush { width: min(73%, clamp(82px, 13vw, 154px)); }
-    .feature-gallery-preview .gl-lid { width: min(42%, clamp(52px, 9vw, 102px)); }
-    .feature-gallery-copy {
-      flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px;
+    .fi-lead-pick:hover .fi-button { background: #8bf0bd; }
+    .fi-lead a:focus-visible { outline: 3px solid #fff; outline-offset: 4px; border-radius: 10px; }
+    .fi-more { display: inline-flex; align-items: center; min-height: 44px; font-weight: 800; }
+    .fi-photo { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #e9e3d6; }
+    /* 移動手段の切り替え。JS なしで動くよう radio と :checked だけで出し分ける */
+    .fi-modes { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+    .fi-modes legend { padding: 0; margin-bottom: 8px; color: #62564a; font-size: .88rem; }
+    .fi-modes label { position: relative; cursor: pointer; }
+    .fi-modes input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+    .fi-modes span {
+      display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 2px solid #4b3478;
+      border-radius: 22px; background: #fff; color: #4b3478; font-size: .94rem; font-weight: 800;
     }
-    .feature-gallery-copy h3 { margin: 0; font-size: clamp(.88rem, 2vw, 1.14rem); line-height: 1.4; }
-    .feature-gallery-copy small { margin-top: auto; color: #5b4688; font-size: .78rem; font-weight: 800; }
-    .feature-gallery-card:hover h3, .feature-ranking:hover h3 { text-decoration: underline; }
-    .feature-ranking-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    .feature-ranking {
-      display: grid; min-width: 0; gap: 8px; padding: 12px 14px; border-radius: 12px;
-      background: #fff; border: 1px solid #ece4d7; color: inherit; text-decoration: none;
+    .fi-modes input:checked + span { background: #4b3478; color: #fff; }
+    .fi-modes input:focus-visible + span { outline: 3px solid #176f68; outline-offset: 2px; }
+    .fi-trips { display: none; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin: 16px 0 4px; }
+    .fi-go:has(input[value="walk"]:checked) .fi-trips[data-mode="walk"],
+    .fi-go:has(input[value="bus"]:checked) .fi-trips[data-mode="bus"],
+    .fi-go:has(input[value="car"]:checked) .fi-trips[data-mode="car"] { display: grid; }
+    .fi-trip, .fi-theme { min-width: 0; color: inherit; text-decoration: none; }
+    .fi-theme > span { display: block; }
+    .fi-trip b, .fi-theme b { color: #201b16; display: block; margin-top: 8px; line-height: 1.4; }
+    .fi-trip span, .fi-theme span span { display: block; color: #62564a; font-size: .88rem; line-height: 1.5; }
+    .fi-trip .fi-count { color: #57408f; font-weight: 800; }
+    .fi-trip:hover b, .fi-theme:hover b, .fi-new-row:hover b { text-decoration: underline; }
+    /* 新作。トップの「〇〇に新しいポケふた」から #new で飛んでくる */
+    section.fi-new { background: #d9f7e7; border-color: #b5e6cb; scroll-margin-top: 12px; }
+    .fi-new-lead { display: grid; gap: 16px; color: #14241b; text-decoration: none; }
+    .fi-new-lead h3 { margin: 2px 0 0; font-size: 1.3rem; line-height: 1.35; }
+    .fi-new-lead:hover h3 { text-decoration: underline; }
+    .fi-new-date { color: #22583d; font-size: .88rem; font-weight: 700; }
+    .fi-lids { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+    .fi-lids > * { grid-column: span 2; }
+    .fi-lids[data-rest="2"] > :nth-child(-n+2) { grid-column: span 3; }
+    .fi-lids[data-rest="1"] > :first-child { grid-column: 2 / span 4; }
+    .fi-lids .feature-thumb-empty, .fi-new-row .feature-thumb-empty { width: 100%; height: auto; aspect-ratio: 1; }
+    .fi-new-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+    .fi-new-row {
+      display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: center;
+      color: #14241b; text-decoration: none;
     }
-    .feature-ranking h3 {
-      display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: .96rem;
+    .fi-new-row img { display: block; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+    .fi-new-row b { display: block; line-height: 1.45; }
+    .fi-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 12px; }
+    .fi-theme .fi-round { border-radius: 50%; }
+    .fi-theme .fi-media { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: #e9e3d6; }
+    .fi-theme .gl-media--whole img { object-fit: cover; }
+    /* スマホは特集を1行、ギャラリーを2列。PC はどれも写真の右に文字を置いて横に並べる */
+    .fi-theme--row { grid-column: 1 / -1; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+    .fi-theme-links { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid #ece4d7; }
+    .fi-theme-links a { display: flex; align-items: center; min-height: 48px; font-weight: 800; }
+    .fi-theme-links li + li { border-top: 1px solid #ece4d7; }
+    .fi-year { border-top: 1px solid #ece4d7; }
+    .fi-year summary {
+      display: flex; align-items: center; justify-content: space-between; min-height: 48px;
+      cursor: pointer; font-weight: 800; list-style: none;
     }
-    .feature-ranking h3 span { color: #176f68; }
-    .feature-ranking ol { margin: 0; padding-left: 1.5em; font-size: .85rem; }
-    .feature-ranking li::marker { color: #62564a; font-variant-numeric: tabular-nums; }
-    .feature-ranking-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-    .feature-ranking-row b { color: #57408f; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .fi-year summary::-webkit-details-marker { display: none; }
+    .fi-year summary span { color: #57408f; font-size: .9rem; }
+    .fi-year summary span::after { content: "＋"; display: inline-block; width: 1.6em; text-align: right; }
+    .fi-year[open] summary span::after { content: "−"; }
+    .fi-year[open] { padding-bottom: 14px; }
     @media (min-width: 760px) {
-      .feature-ranking-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    }
-    @media (max-width: 599px) {
-      .feature-gallery-preview + .feature-gallery-preview { display: none; }
-      .feature-gallery-copy { padding: 9px; }
+      .fi-lead-pick { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 32px; align-items: center; }
+      .fi-lead { padding: 32px; }
+      .fi-trips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      .fi-trips .fi-photo { aspect-ratio: 4 / 3; }
+      /* 風景写真が無いエリアは正方形の蓋で代用する。蓋いっぱいの画像なので切り抜かず全体を出す */
+      .fi-trips .fi-photo--lid { object-fit: contain; }
+      .fi-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+      .fi-theme { grid-column: auto; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
+      .fi-new-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: center; }
+      .fi-lids, .fi-lids[data-rest] { display: flex; }
+      .fi-lids > * { flex: 1 1 0; min-width: 0; }
+      .fi-new-rows { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 """
 
@@ -466,87 +514,174 @@ def build_feature_page(feature: dict, photos: dict[str, dict], others: list[dict
 """
 
 
-def _gallery_hero(tagged: dict) -> str:
-    cards = []
-    for key, meta in GALLERY_FEATURES.items():
-        photos = feature_photos(tagged, key)
-        images = "".join(
-            f'<span class="feature-gallery-preview">{meta["media"](photo, i * EAGER_COUNT)}</span>'
-            for i, photo in enumerate(photos[:2])
-        )
-        media = f'<span class="feature-gallery-media" aria-hidden="true">{images}</span>' if images else ""
-        count = f"写真{len(photos):,}枚を見る" if photos else "ギャラリーを見る"
-        cards.append(
-            f'<a class="feature-gallery-card" href="{GALLERY_PATH}{key}/" data-track="feature_card_click" '
-            f'data-surface="gallery_hero" data-destination="{key}">'
-            f'{media}<div class="feature-gallery-copy"><h3>{escape(meta["title"])}</h3>'
-            f'<small>{count}</small></div></a>'
-        )
+TRIP_MODES = (("walk", "歩いて"), ("bus", "バス・自転車で"), ("car", "車で"))
+TRIPS_PER_MODE = 4
+LATEST_LIMIT = 3
+INDEX_GALLERIES = ("snow", "plush")
+
+
+def _card_attrs(surface: str, destination: str) -> str:
     return (
-        '<div class="feature-gallery" role="region" aria-labelledby="feature-gallery-heading">'
-        '<div class="feature-gallery-head">'
-        f'<h2 id="feature-gallery-heading">{escape(GALLERY_TITLE)}</h2>'
-        f'<a href="{GALLERY_PATH}" data-track="feature_card_click" data-surface="gallery_hero" '
-        'data-destination="gallery">ギャラリー一覧 <span aria-hidden="true">→</span></a></div>'
-        f'<div class="feature-gallery-grid">{"".join(cards)}</div></div>'
+        f'data-track="feature_card_click" data-surface="{surface}" '
+        f'data-destination="{_escape_attr(destination)}"'
     )
 
 
-def _ranking_section(records: list[dict], pokemon_metadata: dict) -> str:
-    active = [r for r in records if r.get("status", "active") == "active"]
-    installed = [r for r in active if r.get("installed") is not False]
-    stats = summary.build_stats(installed)
-    # 市区町村ランキング側は設置予定も含むため、同じ集計対象を渡す。
-    municipalities = build_municipalities(active, slugs={})
-    pokemon = summary.build_pokemon_stats(installed, pokemon_metadata)["by_count"]
-    categories = [
-        ("都道府県別", "/summary/#ranking-heading", "prefecture_ranking",
-         [(i, row["pref"], row["count"]) for i, row in enumerate(stats["ranking"][:3], 1)]),
-        ("市区町村別", "/municipalities/#ranking-heading", "municipality_ranking",
-         [(m.national_rank, m.name, m.count) for m in municipalities[:3] if m.count >= RANKING_MIN_MANHOLES]),
-        ("ポケモン別", "/summary/#pokemon-ranking-heading", "pokemon_ranking",
-         [(i, row["ja_name"], row["count"]) for i, row in enumerate(pokemon[:3], 1)]),
-    ]
-    cards = []
-    for title, href, destination, entries in categories:
-        items = "".join(
-            f'<li value="{rank}"><span class="feature-ranking-row">'
-            f'<span>{escape(name)}</span><b>{count:,}枚</b></span></li>'
-            for rank, name, count in entries
-        )
-        listing = f"<ol>{items}</ol>" if items else ""
-        cards.append(
-            f'<a class="feature-ranking" href="{href}" data-track="feature_card_click" '
-            f'data-surface="data_ranking" data-destination="{destination}">'
-            f'<h3>{title}<span aria-hidden="true">→</span></h3>{listing}</a>'
-        )
-    overview = f'全国の設置データ（{stats["total"]:,}枚）' if stats["total"] else "全国の設置データ"
+def _lid_html(record: dict, sizes: str, image_dir: Path = IMAGE_DIR) -> str:
+    url = pref.tile_image_url(str(record.get("id", "")), image_dir)
+    if not url:
+        return '<span class="feature-thumb-empty" aria-hidden="true"></span>'
+    names = "・".join(clean_pokemons(record))
+    alt = f"{names}のポケふた" if names else "ポケふた"
+    return pref.card_image(url, size=360, sizes=sizes, alt=alt)
+
+
+def measured_trips(records: list[dict], areas: list[dict], durations: dict) -> list[dict]:
+    """所要時間の目安があるエリア。回った人が多い順（visit_durations.json の並び）。"""
+    by_id = {str(r.get("id", "")): r for r in records}
+    rank = {",".join(e["manhole_ids"]): i for i, e in enumerate(durations.get("entries", []))}
+    trips = []
+    for area in areas:
+        rs = trip.area_records(area, by_id)
+        entry = find_entry(rs, durations) if rs else None
+        if entry:
+            trips.append({
+                "area": area, "records": rs, "entry": entry, "mode": travel_mode(rs),
+                "rank": rank[",".join(entry["manhole_ids"])],
+            })
+    return sorted(trips, key=lambda t: t["rank"])
+
+
+def _lead_html(lead: dict | None) -> str:
+    """歩いて回れるエリアのうち枚数がいちばん多い1つを、回る順番の番号つきで大きく出す。"""
+    head = '<p class="fi-kicker">ポケふた特集</p><h1>次はどこの<wbr>ポケふたへ<wbr>行く？</h1>'
+    if not lead:
+        return f'<header class="fi-lead"><div>{head}</div></header>'
+    area, records = lead["area"], lead["records"]
+    route, _ = trip.area_route(records, lead["entry"])
+    stops = "".join(
+        f'<span>{_lid_html(record, "(min-width: 760px) 180px, 30vw").replace("lazy", "eager", 1)}<b>{n}</b></span>'
+        for n, record in enumerate(route[:6], 1)
+    )
     return (
-        '<section aria-labelledby="feature-data-heading">'
-        '<div class="feature-data-head"><h2 id="feature-data-heading">データ・ランキング</h2>'
-        '<a href="/summary/" data-track="feature_card_click" data-surface="data_ranking" '
-        f'data-destination="summary">{overview} <span aria-hidden="true">→</span></a></div>'
-        f'<div class="feature-ranking-grid">{"".join(cards)}</div></section>'
+        f'<header class="fi-lead"><div>{head}</div>'
+        f'<a class="fi-lead-pick" href="{_escape_attr(trip_path(area))}" {_card_attrs("feature_lead", area["slug"])}>'
+        f'<div class="fi-route">{stops}</div>'
+        f'<div><h2>{escape(area["prefecture"])}・{escape(area["name"])}で{len(records)}枚めぐり</h2>'
+        f'<p>歩いて{escape(entry_range(lead["entry"]))}</p>'
+        '<span class="fi-button">回る順番を地図で見る</span></div></a></header>'
+    )
+
+
+def _trips_section(trips: list[dict], lead: dict | None, landscapes: dict[str, str]) -> str:
+    groups, tabs = [], []
+    for mode, label in TRIP_MODES:
+        picks = [t for t in trips if t["mode"] == mode and t is not lead][:TRIPS_PER_MODE]
+        if not picks:
+            continue
+        cards = []
+        for t in picks:
+            area, records = t["area"], t["records"]
+            photo = next((landscapes[str(r["id"])] for r in records if str(r["id"]) in landscapes), "")
+            image = (
+                f'<img class="fi-photo" src="{_escape_attr(photo)}" alt="{_escape_attr(area["name"])}の風景" '
+                'loading="lazy" decoding="async">'
+                if photo else _lid_html(records[0], "(min-width: 760px) 240px, 45vw")
+                .replace("<img ", '<img class="fi-photo fi-photo--lid" ', 1)
+            )
+            # 距離だけでは決まらない移動（電車1駅・船など）は手書きの案内を必ず添える
+            note = f'<span>移動手段：{escape(area["mode_label"])}</span>' if area.get("mode_label") else ""
+            cards.append(
+                f'<a class="fi-trip" href="{_escape_attr(trip_path(area))}" {_card_attrs("feature_trip", area["slug"])}>'
+                f'{image}<b>{escape(area["name"])}</b><span class="fi-count">{len(records)}枚</span>'
+                f'<span>{escape(entry_range(t["entry"]))}</span>{note}</a>'
+            )
+        checked = "" if tabs else " checked"
+        tabs.append(f'<label><input type="radio" name="trip-mode" value="{mode}"{checked}><span>{label}</span></label>')
+        groups.append(f'<div class="fi-trips" data-mode="{mode}">{"".join(cards)}</div>')
+    if not groups:
+        return ""
+    return (
+        '<section class="fi-go" aria-labelledby="feature-trip-heading">'
+        '<h2 id="feature-trip-heading">1日で回れる街</h2>'
+        f'<fieldset class="fi-modes"><legend>移動手段</legend>{"".join(tabs)}</fieldset>{"".join(groups)}'
+        f'<a class="fi-more" href="/trip/" {_card_attrs("feature_trip", "trip_index")}>ポケふた旅のエリアをすべて見る</a></section>'
+    )
+
+
+def _card_date(feature: dict) -> str:
+    label = date_label(feature)
+    return _feature_date(feature) + ("" if label == "公開" else label)
+
+
+def _new_section(new: list[dict]) -> str:
+    if not new:
+        return ""
+    lead, rows = new[0], new[1:]
+    shown = lead["records"][:THUMB_LIMIT]
+    lids = "".join(_lid_html(r, "(min-width: 760px) 140px, 45vw") for r in shown)
+    lids_html = f'<div class="fi-lids" data-rest="{len(shown) % 3}">{lids}</div>' if lids else ""
+    rows_html = "".join(
+        f'<a class="fi-new-row" href="{_escape_attr(feature_path(f))}" {_card_attrs("feature_new", f["slug"])}>'
+        + (_lid_html(f["records"][0], "64px") if f["records"]
+           else '<span class="feature-thumb-empty" aria-hidden="true"></span>')
+        + f'<span><span class="fi-new-date">{escape(_card_date(f))}</span><b>{escape(f["title"])}</b></span></a>'
+        for f in rows
+    )
+    return (
+        '<section class="fi-new" id="new" aria-labelledby="feature-new-heading">'
+        '<h2 id="feature-new-heading">最近の新作</h2>'
+        f'<a class="fi-new-lead" href="{_escape_attr(feature_path(lead))}" {_card_attrs("feature_new", lead["slug"])}>'
+        f'<div><span class="fi-new-date">{escape(_card_date(lead))}</span><h3>{escape(lead["title"])}</h3></div>'
+        f'{lids_html}</a>'
+        + (f'<div class="fi-new-rows">{rows_html}</div>' if rows else "") + "</section>"
+    )
+
+
+def _themes_section(themes: list[dict], tagged: dict) -> str:
+    cards, links = [], []
+    for f in themes:
+        attrs = f'href="{_escape_attr(feature_path(f))}" {_card_attrs("feature_theme", f["slug"])}'
+        # 蓋を載せていない特集は絵が無いので、カードにせず下に文字のリンクで並べる
+        if not f["records"]:
+            links.append(f'<li><a {attrs}>{escape(f["title"])}</a></li>')
+            continue
+        image = _lid_html(f["records"][0], "120px").replace("<img ", '<img class="fi-photo fi-round" ', 1)
+        cards.append(
+            f'<a class="fi-theme fi-theme--row" {attrs}>{image}'
+            f'<span><b>{escape(f["title"])}</b><span>ポケふた{len(f["records"])}枚</span></span></a>'
+        )
+    for key in INDEX_GALLERIES:
+        meta, photos = GALLERY_FEATURES[key], feature_photos(tagged, key)
+        image = f'<span class="fi-media" aria-hidden="true">{meta["media"](photos[0], 99)}</span>' if photos else ""
+        count = f"<span>写真{len(photos):,}枚</span>" if photos else ""
+        cards.append(
+            f'<a class="fi-theme" href="{GALLERY_PATH}{key}/" {_card_attrs("feature_theme", key)}>'
+            f'{image}<span><b>{escape(meta["title"])}</b>{count}</span></a>'
+        )
+    return (
+        '<section aria-labelledby="feature-theme-heading"><h2 id="feature-theme-heading">楽しみ方から選ぶ</h2>'
+        f'<div class="fi-themes">{"".join(cards)}</div>'
+        + (f'<ul class="fi-theme-links">{"".join(links)}</ul>' if links else "") +
+        f'<a class="fi-more" href="{GALLERY_PATH}" {_card_attrs("feature_theme", "gallery")}>写真ギャラリーの一覧</a></section>'
     )
 
 
 def build_index_page(
     features: list[dict], today: date | None = None, *,
-    tagged: dict | None = None, records: list[dict] | None = None, pokemon_metadata: dict | None = None,
+    tagged: dict | None = None, records: list[dict] | None = None,
+    areas: list[dict] | None = None, durations: dict | None = None,
 ) -> str:
     title = "ポケふた特集｜ポケふた図鑑"
     description = (
-        "新しく設置・発表されたポケふた（ポケモンマンホール）や、テーマごとに集めたポケふたを"
-        "特集としてまとめています。ぬいぐるみや雪景色のギャラリーと、全国の設置数・ランキングも掲載しています。"
+        "1日で回れる街を、歩き・バスや自転車・車から選べるポケふた（ポケモンマンホール）の特集。"
+        "最近の新作、ポケモン公園、雪景色の写真と、これまでの新作を年ごとにまとめています。"
     )
     canonical = f"{BASE_URL}{FEATURES_BASE}"
 
     def card(feature: dict) -> str:
         records = feature["records"]
-        meta = " / ".join(filter(None, [
-            _feature_date(feature) + ("" if date_label(feature) == "公開" else date_label(feature)),
-            feature.get("prefecture"),
-        ]))
+        meta = " / ".join(filter(None, [_card_date(feature), feature.get("prefecture")]))
         return (
             f'<a class="feature-card" href="{_escape_attr(feature_path(feature))}" data-track="feature_card_click" '
             f'data-surface="feature_index" data-destination="{_escape_attr(feature["slug"])}">'
@@ -572,34 +707,46 @@ def build_index_page(
             ("特集", canonical),
         ]),
     }
-    # 新作は上の欄にまとめて目立たせ、下の一覧には重ねて出さない
-    new = highlighted(features, today)
+    # 県のある特集は新作の記録、県の無い特集（公園・エリア8選など）は楽しみ方の欄に分ける。
+    # 期間（highlight_until）中の新作が無い時期も欄を消さず、直近の新作を出す
+    releases = [f for f in features if f.get("prefecture")]
+    new = highlighted(releases, today) or releases[:LATEST_LIMIT]
     new_slugs = {f["slug"] for f in new}
-    rest = [f for f in features if f["slug"] not in new_slugs]
-    cards = "".join(card(f) for f in rest) or '<p class="empty-state">特集はまだありません。</p>'
-    new_html = (
-        '\n    <section class="feature-new" id="new" aria-labelledby="feature-new-heading">'
-        '\n      <h2 id="feature-new-heading">新しく置かれるポケふた</h2>'
-        f'\n      <div class="feature-grid">{"".join(card(f) for f in new)}</div>'
-        "\n    </section>"
-    ) if new else ""
+    years: dict[str, list[dict]] = {}
+    for f in releases:
+        if f["slug"] not in new_slugs:
+            years.setdefault(f["published"][:4], []).append(f)
+    past = sum(len(items) for items in years.values())
+    archive = "".join(
+        f'<details class="fi-year"><summary>{year}年<span>{len(items)}件</span></summary>'
+        f'<div class="feature-grid">{"".join(card(f) for f in items)}</div></details>'
+        for year, items in years.items()
+    )
+    archive_html = (
+        '<section aria-labelledby="feature-list-heading">'
+        f'<h2 id="feature-list-heading">これまでの新作{past}件</h2>{archive}</section>'
+        if archive else ""
+    )
+    installed = sum(
+        r.get("status", "active") == "active" and r.get("installed") is not False for r in records or []
+    )
+    trips = measured_trips(records or [], areas or [], durations or {})
+    # 先頭は「歩いて」と言い切るので、電車などの案内（mode_label）があるエリアは選ばない
+    walks = [t for t in trips if t["mode"] == "walk" and not t["area"].get("mode_label")]
+    lead = max(walks, key=lambda t: (len(t["records"]), -t["rank"]), default=None)
+    total = f"全国{installed:,}枚の" if installed else "全国の"
     return _head(title, description, canonical, json_ld, with_map=False, index=True) + f"""<body>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
       <span>特集</span>
     </nav>
-    <header class="hero feature-index-hero">
-      <div class="hero-main">
-        <h1>ポケふた特集</h1>
-      </div>
-      {_gallery_hero(tagged or {})}
-    </header>{new_html}
-    {_ranking_section(records or [], pokemon_metadata or {})}
-    <section aria-labelledby="feature-list-heading">
-      <h2 id="feature-list-heading">{"これまでの特集" if new else "特集の一覧"}</h2>
-      <div class="feature-grid">{cards}</div>
-    </section>
+    {_lead_html(lead)}
+    {_trips_section(trips, lead, trip.landscape_urls(tagged or {}))}
+    {_new_section(new)}
+    {_themes_section([f for f in features if not f.get("prefecture")], tagged or {})}
+    {archive_html}
+    <footer><a href="/summary/" {_card_attrs("data_ranking", "summary")}>{total}集計とランキングを見る</a></footer>
   </main>
 {_analytics_script(FEATURES_BASE, "feature_index")}</body>
 </html>
@@ -608,7 +755,7 @@ def build_index_page(
 
 def generate_all(
     records: list[dict], photos: dict[str, dict], output_dir: Path, features_dir: Path = DEFAULT_FEATURES_DIR,
-    *, tagged: dict | None = None, pokemon_metadata: dict | None = None,
+    *, tagged: dict | None = None, areas: list[dict] | None = None, durations: dict | None = None,
 ) -> list[dict]:
     by_id = {str(r.get("id", "")): r for r in records if r.get("status", "active") == "active"}
     features = load_features(by_id, features_dir)
@@ -618,7 +765,7 @@ def generate_all(
         others = [f for f in features if f["slug"] != feature["slug"]]
         (out / "index.html").write_text(build_feature_page(feature, photos, others), encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
-    index = build_index_page(features, tagged=tagged, records=records, pokemon_metadata=pokemon_metadata)
+    index = build_index_page(features, tagged=tagged, records=records, areas=areas, durations=durations)
     (output_dir / "index.html").write_text(index, encoding="utf-8")
     return features
 
@@ -629,12 +776,14 @@ def main() -> int:
     parser.add_argument("--photos", type=Path, default=pref.DEFAULT_PHOTOS)
     parser.add_argument("--features", type=Path, default=DEFAULT_FEATURES_DIR)
     parser.add_argument("--tagged", type=Path, default=DEFAULT_TAGGED)
-    parser.add_argument("--pokemon", type=Path, default=summary.POKEMON_METADATA_JSON)
+    parser.add_argument("--areas", type=Path, default=DEFAULT_TRIP_AREAS)
+    parser.add_argument("--durations", type=Path, default=DEFAULT_DURATIONS)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     args = parser.parse_args()
     features = generate_all(
         load_records(args.manholes), load_photos(args.photos), args.output, args.features,
-        tagged=load_tagged(args.tagged), pokemon_metadata=summary.load_pokemon_metadata_with_slugs(args.pokemon),
+        tagged=load_tagged(args.tagged), areas=load_trip_areas(args.areas),
+        durations=load_durations(args.durations, args.areas),
     )
     print(f"[generate_feature_pages] wrote {len(features)} feature pages + index to {args.output}")
     return 0
