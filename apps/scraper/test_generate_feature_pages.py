@@ -278,7 +278,7 @@ class FeaturePageTests(unittest.TestCase):
         self.assertIn("2026年10月17日お披露目</time>", unveiled)
         self.assertNotIn("datePublished", unveiled)
         index = MODULE.build_index_page([{**self.feature, "date_label": "お披露目"}])
-        self.assertIn("2026年10月17日お披露目 / 沖縄県", index)
+        self.assertIn("2026年10月17日お披露目</span>", index)
         # 市区町村ページと共用の <head> でサイト名が二重にならず、個別ページには付かない
         self.assertIn("<title>ポケふた特集｜ポケふた図鑑</title>", index)
         self.assertNotIn("ポケふた図鑑</title>", plain)
@@ -290,54 +290,66 @@ class FeaturePageTests(unittest.TestCase):
         self.assertEqual([name for name, _ in _crumbs(index)], ["ポケふた図鑑", "特集"])
         self.assertNotIn("datePublished", index)
 
-    def test_index_puts_highlighted_features_in_the_new_section_first(self) -> None:
-        old = {**self.feature, "slug": "old-test", "title": "むかしの特集", "highlight_until": None}
+    def test_index_keeps_the_new_section_after_the_highlight_ends(self) -> None:
+        old = {**self.feature, "slug": "old-test", "title": "むかしの特集", "published": "2020-08-03",
+               "highlight_until": None}
         index = MODULE.build_index_page([self.feature, old], today=date(2026, 10, 23))
-        self.assertIn('id="new"', index)
-        summary_link = 'href="/summary/" data-track="feature_card_click"'
-        self.assertLess(index.index('id="new"'), index.index(summary_link))
-        self.assertLess(index.index(summary_link), index.index('href="/features/old-test/"'))
+        self.assertLess(index.index('id="new"'), index.index("これまでの新作1件"))
+        self.assertLess(index.index("これまでの新作1件"), index.index('href="/features/old-test/"'))
+        self.assertIn("<summary>2020年<span>1件</span></summary>", index)
         self.assertEqual(index.count('href="/features/okinawa-test/"'), 1)
-        self.assertIn("これまでの特集", index)
-        # 期間が終わったら新作欄は消え、ふつうの一覧に戻る
+        # トップの features/#new の飛び先なので、期間が終わっても直近の新作で欄を残す
         later = MODULE.build_index_page([self.feature, old], today=date(2027, 2, 1))
-        self.assertNotIn('id="new"', later)
-        self.assertIn(summary_link, later)
-        self.assertIn("特集の一覧", later)
+        self.assertIn('id="new"', later)
+        self.assertIn('href="/features/okinawa-test/"', later)
 
-    def test_index_gallery_hero_previews_each_theme_and_handles_empty_feeds(self) -> None:
+    def test_index_puts_features_without_a_prefecture_in_themes(self) -> None:
+        theme = {**self.feature, "slug": "theme-test", "title": "公園の特集", "prefecture": None}
+        index = MODULE.build_index_page([theme, self.feature], today=date(2026, 10, 23))
+        themes = index[index.index('id="feature-theme-heading"'):]
+        self.assertIn('href="/features/theme-test/"', themes)
+        self.assertEqual(index.count('href="/features/theme-test/"'), 1)
+        self.assertNotIn('href="/features/okinawa-test/"', themes)
+
+    def test_index_themes_show_snow_and_plush_and_handle_empty_feeds(self) -> None:
         tagged = {
-            "plush": {"photos": [{"id": "plush-1"}, {"id": "plush-2"}, {"id": "plush-3"}]},
+            "plush": {"photos": [{"id": "plush-1"}, {"id": "plush-2"}]},
             "snow": {"photos": [{"id": "snow-1"}]},
         }
+        for index in (MODULE.build_index_page([], tagged=tagged), MODULE.build_index_page([])):
+            for path in ("/gallery/", "/gallery/plush/", "/gallery/snow/"):
+                self.assertIn(f'href="{path}"', index)
         index = MODULE.build_index_page([], tagged=tagged)
-        hero = re.search(r'<header class="hero feature-index-hero">.*?</header>', index, re.S).group()
-        self.assertIn('href="/gallery/"', hero)
-        self.assertIn('href="/gallery/plush/"', hero)
-        self.assertIn('href="/gallery/snow/"', hero)
-        self.assertIn("写真3枚を見る", hero)
-        self.assertIn("写真1枚を見る", hero)
-        for photo in ("plush-1", "plush-2", "snow-1"):
-            self.assertIn(f"/api/photo/{photo}?size=small", hero)
-        self.assertNotIn("/api/photo/plush-3", hero)
-        self.assertIn('href="/gallery/snow/"', MODULE.build_index_page([]))
+        self.assertIn("写真2枚", index)
+        self.assertIn("/api/photo/snow-1?size=small", index)
+        self.assertNotIn("/api/photo/plush-2", index)
 
-    def test_index_ranking_cards_preview_counts_and_link_to_the_right_sections(self) -> None:
-        records = [
-            _record("501", "那覇", address="沖縄県那覇市"),
-            _record("502", "那覇", address="沖縄県那覇市"),
-            _record("503", "那覇", address="沖縄県那覇市", installed=False),
-            _record("504", "鹿児島市", prefecture="鹿児島県", pokemons=["イーブイ"]),
-            _record("505", "鹿児島市", prefecture="鹿児島県", pokemons=["イーブイ"], status="deleted"),
-        ]
-        metadata = {"ガーディ": {"slug": "growlithe"}, "イーブイ": {"slug": "eevee"}}
-        index = MODULE.build_index_page([], records=records, pokemon_metadata=metadata)
-        previews = dict(re.findall(r'class="feature-ranking" href="([^"]+)".*?>(.*?)</a>', index))
-        self.assertIn("全国の設置データ（3枚）", index)
-        self.assertIn("<span>沖縄県</span><b>2枚</b>", previews["/summary/#ranking-heading"])
-        self.assertIn("<span>那覇市</span><b>3枚</b>", previews["/municipalities/#ranking-heading"])
-        self.assertIn("<span>ガーディ</span><b>2枚</b>", previews["/summary/#pokemon-ranking-heading"])
-        self.assertIn("<span>イーブイ</span><b>1枚</b>", previews["/summary/#pokemon-ranking-heading"])
+    def test_index_leads_with_the_walk_area_with_most_lids_and_groups_the_rest(self) -> None:
+        def area(slug: str, ids: list[str]) -> dict:
+            return {"slug": slug, "name": slug, "prefecture": "沖縄県", "manhole_ids": ids}
+
+        def at(mid: str, lat: float) -> dict:
+            return {**_record(mid, "国頭"), "lat": lat}
+
+        records = [at("1", 26.0), at("2", 26.001), at("3", 27.0), at("4", 27.001), at("5", 27.002),
+                   at("6", 28.0), at("7", 29.0)]
+        areas = [area("two", ["1", "2"]), area("three", ["3", "4", "5"]), area("far", ["6", "7"]),
+                 area("unmeasured", ["1", "3"])]
+        durations = {"entries": [
+            {"manhole_ids": ids, "p25_minutes": 20, "p75_minutes": 40} for ids in (["1", "2"], ["3", "4", "5"], ["6", "7"])
+        ]}
+        index = MODULE.build_index_page([], records=records, areas=areas, durations=durations)
+        header = re.search(r'<header class="fi-lead">.*?</header>', index, re.S).group()
+        self.assertIn('href="/trip/three/"', header)
+        self.assertIn("<b>3</b>", header)
+        self.assertEqual(index.count('href="/trip/three/"'), 1)
+        groups = dict(re.findall(r'<div class="fi-trips" data-mode="(\w+)">(.*?)</div>', index))
+        self.assertEqual(sorted(groups), ["car", "walk"])
+        self.assertIn('href="/trip/two/"', groups["walk"])
+        self.assertIn('href="/trip/far/"', groups["car"])
+        self.assertEqual(index.count(" checked>"), 1)
+        self.assertNotIn("/trip/unmeasured/", index)
+        self.assertIn("全国7枚の集計", index)
 
     def test_sections_are_split_into_paragraphs(self) -> None:
         feature = {**self.feature, "sections": [{"heading": "行き方", "body": "飛行機で1時間。\n\n船は<15時間>。"}]}
@@ -379,7 +391,7 @@ class FeaturePageTests(unittest.TestCase):
         self.assertIn("土佐市役所", html)
         for absent in ("notes-heading", 'id="manhole-list"', 'id="prefecture-map"', "ポケふたを見る", '"mainEntity"'):
             self.assertNotIn(absent, html)
-        self.assertIn("設置場所の一覧", MODULE.build_index_page(loaded))
+        self.assertIn('href="/features/planned/"', MODULE.build_index_page(loaded))
         self.assertNotIn("ポケふた0枚", MODULE.build_index_page(loaded))
 
     def test_index_thumbs_keep_lids_without_photos_and_plus_only_counts_overflow(self) -> None:
