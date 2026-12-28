@@ -4,6 +4,7 @@ import json
 import re
 import tempfile
 import unittest
+import unittest.mock
 from datetime import date
 from pathlib import Path
 
@@ -350,6 +351,18 @@ class FeaturePageTests(unittest.TestCase):
         self.assertEqual(index.count(" checked>"), 1)
         self.assertNotIn("/trip/unmeasured/", index)
         self.assertIn("全国7枚の集計", index)
+        # 風景写真が無いときの蓋は、切り抜かない指定のクラスを付ける
+        with unittest.mock.patch.object(MODULE.pref, "tile_image_url", return_value="/manhole/image/1_lid.jpeg"):
+            with_lids = MODULE.build_index_page([], records=records, areas=areas, durations=durations)
+        self.assertIn('class="fi-photo fi-photo--lid"', with_lids)
+
+        # 手書きの移動案内があるエリアは先頭に選ばず、カードに案内を出す
+        areas[1]["mode_label"] = "徒歩＋電車1駅"
+        index = MODULE.build_index_page([], records=records, areas=areas, durations=durations)
+        header = re.search(r'<header class="fi-lead">.*?</header>', index, re.S).group()
+        self.assertIn('href="/trip/two/"', header)
+        self.assertIn("移動手段：徒歩＋電車1駅", index)
+        self.assertEqual(index.count("移動手段："), 1)
 
     def test_sections_are_split_into_paragraphs(self) -> None:
         feature = {**self.feature, "sections": [{"heading": "行き方", "body": "飛行機で1時間。\n\n船は<15時間>。"}]}

@@ -211,6 +211,8 @@ FEATURE_INDEX_CSS = PHOTO_MEDIA_CSS + """
       .fi-lead { padding: 32px; }
       .fi-trips { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .fi-trips .fi-photo { aspect-ratio: 4 / 3; }
+      /* 風景写真が無いエリアは正方形の蓋で代用する。蓋いっぱいの画像なので切り抜かず全体を出す */
+      .fi-trips .fi-photo--lid { object-fit: contain; }
       .fi-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
       .fi-theme { grid-column: auto; display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; }
       .fi-new-lead { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: center; }
@@ -585,12 +587,14 @@ def _trips_section(trips: list[dict], lead: dict | None, landscapes: dict[str, s
                 f'<img class="fi-photo" src="{_escape_attr(photo)}" alt="{_escape_attr(area["name"])}の風景" '
                 'loading="lazy" decoding="async">'
                 if photo else _lid_html(records[0], "(min-width: 760px) 240px, 45vw")
-                .replace("<img ", '<img class="fi-photo" ', 1)
+                .replace("<img ", '<img class="fi-photo fi-photo--lid" ', 1)
             )
+            # 距離だけでは決まらない移動（電車1駅・船など）は手書きの案内を必ず添える
+            note = f'<span>移動手段：{escape(area["mode_label"])}</span>' if area.get("mode_label") else ""
             cards.append(
                 f'<a class="fi-trip" href="{_escape_attr(trip_path(area))}" {_card_attrs("feature_trip", area["slug"])}>'
                 f'{image}<b>{escape(area["name"])}</b><span class="fi-count">{len(records)}枚</span>'
-                f'<span>{escape(entry_range(t["entry"]))}</span></a>'
+                f'<span>{escape(entry_range(t["entry"]))}</span>{note}</a>'
             )
         checked = "" if tabs else " checked"
         tabs.append(f'<label><input type="radio" name="trip-mode" value="{mode}"{checked}><span>{label}</span></label>')
@@ -727,7 +731,9 @@ def build_index_page(
         r.get("status", "active") == "active" and r.get("installed") is not False for r in records or []
     )
     trips = measured_trips(records or [], areas or [], durations or {})
-    lead = max((t for t in trips if t["mode"] == "walk"), key=lambda t: (len(t["records"]), -t["rank"]), default=None)
+    # 先頭は「歩いて」と言い切るので、電車などの案内（mode_label）があるエリアは選ばない
+    walks = [t for t in trips if t["mode"] == "walk" and not t["area"].get("mode_label")]
+    lead = max(walks, key=lambda t: (len(t["records"]), -t["rank"]), default=None)
     total = f"全国{installed:,}枚の" if installed else "全国の"
     return _head(title, description, canonical, json_ld, with_map=False, index=True) + f"""<body>
   <main class="page">
