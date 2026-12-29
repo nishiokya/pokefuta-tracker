@@ -752,8 +752,8 @@ class CommittedIndexTest(unittest.TestCase):
 
     def test_sections_follow_click_order(self) -> None:
         """GA4 でクリックした人の多い順に並べる（2026-12 の見直し）。探し方を選ぶは他の節と重なるので置かない。"""
-        markers = ["<!-- home:hero:start -->", "<!-- home:pref:start -->", "<!-- adsense:home -->",
-                   'id="home-purpose"', "<!-- home:gallery:start -->", "<!-- home:newrelease:start -->",
+        markers = ["<!-- home:hero:start -->", "<!-- home:pref:start -->", 'id="home-purpose"',
+                   "<!-- home:gallery:start -->", "<!-- adsense:home -->", "<!-- home:newrelease:start -->",
                    "<!-- home:events:start -->", "<!-- home:photos:start -->"]
         positions = [self.html.index(m) for m in markers]
         self.assertEqual(sorted(positions), positions)
