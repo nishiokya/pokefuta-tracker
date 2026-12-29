@@ -57,7 +57,8 @@ POKEFUTA_STAMP_URL = "https://pokefuta.com/visits?from=data"
 POKEFUTA_PROFILE_URL = "https://pokefuta.com/profile?from=data"
 X_ACCOUNT_URL = "https://x.com/pokemonmanhole"
 # 運営の開発ブログ（はてなブログ・日本語）。PC ヘッダー右のボタンは X からこちらへ張り替えた（2026-11）。
-# X はスイッチャーのメニューとフッターに残している
+# X はスイッチャーのメニューとフッターに残している。ブログはメニューから外した（90日で11人、2026-12）。
+# PC ヘッダーのボタンとフッターには残す
 BLOG_URL = "https://mookie.hatenablog.com/"
 
 # lucide-react 0.294 系（写真館が使っているもの）と同じ字形を inline SVG で持つ。
@@ -237,7 +238,6 @@ HEADER_TEMPLATE = """<header class="site-header">
         <a class="site-switch__sub" href="{asset_base}character_manholes.html">{nav_character}</a>{gallery_sub}
         <a class="site-switch__sub" href="{about_url}">{about}</a>
         <a class="site-switch__sub" href="{privacy_url}">{privacy}</a>
-        <a class="site-switch__sub" href="{blog_url}" target="_blank" rel="noopener noreferrer" data-blog-link="site_switch" title="{blog_title}">{blog_title}</a>
         <a class="site-switch__sub" href="{x_url}" target="_blank" rel="noopener noreferrer">X @pokemonmanhole</a>
       </div>
     </details>

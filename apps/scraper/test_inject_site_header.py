@@ -267,15 +267,15 @@ class InjectSiteHeaderTest(unittest.TestCase):
         self.assertIn('class="site-header__icon site-header__icon--blog" href="https://mookie.hatenablog.com/"', header)
         self.assertNotIn("site-header__icon--x", header)
         self.assertIn('data-blog-link="header"', header)
-        # スイッチャーのメニューにはブログと X の両方が残る
-        self.assertIn('data-blog-link="site_switch"', header)
+        # スイッチャーのメニューは X だけ（ブログはほとんど押されないので外した）
+        self.assertNotIn('data-blog-link="site_switch"', header)
         self.assertIn('href="https://x.com/pokemonmanhole"', header)
         # フッターにもブログと X
         footer = result[result.index('<nav class="site-footer"'):]
         self.assertIn('data-blog-link="footer"', footer)
         self.assertIn('href="https://x.com/pokemonmanhole"', footer)
         # 外部サイトなので新しいタブで開く
-        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 3)
+        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 2)
 
     def test_blog_link_says_japanese_on_translated_pages(self):
         result = inject('<html lang="en"><head></head><body></body></html>')
