@@ -26,6 +26,9 @@ IMAGE_DIR = ROOT / "dataset" / "manhole" / "image"
 SITE_URL = "https://data.pokefuta.com/"
 ICON_BASE_URL = SITE_URL + "manhole/kml-icons/"
 COMMENT_MAX_CHARS = 100
+# KML はサイトの外（主に Google マイマップ）で開かれ、参照元からは区別できないので utm を付ける。
+# サイト内のリンクでは utm_* を使わない（page_html.py）が、ここは外からの入口なので例外
+UTM_QUERY = "?utm_source=mymaps&utm_medium=map"
 
 KML_NS = "http://www.opengis.net/kml/2.2"
 ET.register_namespace("", KML_NS)
@@ -214,9 +217,9 @@ def _format_rich_description(record: Dict[str, Any], *, photo_url: str = "",
     if maps:
         links += ["▶ 経路案内（Google マップ）", maps]
     if mid:
-        links += ["▶ 詳しく見る（ポケふた図鑑）", f"{SITE_URL}manholes/{quote(mid, safe='')}/"]
+        links += ["▶ 詳しく見る（ポケふた図鑑）", f"{SITE_URL}manholes/{quote(mid, safe='')}/{UTM_QUERY}"]
     if mid and not record.get("provisional"):
-        links += ["▶ みんなの写真（ポケふた写真館）", f"https://pokefuta.com/manhole/{quote(mid, safe='')}"]
+        links += ["▶ みんなの写真（ポケふた写真館）", f"https://pokefuta.com/manhole/{quote(mid, safe='')}{UTM_QUERY}"]
     official = str(record.get("detail_url") or "").replace("?is_modal=1", "")
     if official.startswith("https://"):
         links += ["▶ 公式サイト", official]

@@ -193,9 +193,11 @@ class RichDescriptionTest(unittest.TestCase):
 
     def test_links(self) -> None:
         desc = self._desc(record(detail_url="https://local.pokemon.jp/manhole/desc/1/?is_modal=1"))
-        self.assertIn("▶ 詳しく見る（ポケふた図鑑）<br>https://data.pokefuta.com/manholes/1/", desc)
+        self.assertIn("▶ 詳しく見る（ポケふた図鑑）<br>https://data.pokefuta.com/manholes/1/?utm_source=mymaps&amp;utm_medium=map<br>", desc)
         self.assertIn("▶ 経路案内（Google マップ）<br>https://www.google.com/maps/search/?api=1&amp;query=31.237194,130.642861", desc)
-        self.assertIn("<br>https://pokefuta.com/manhole/1", desc)
+        self.assertIn("<br>https://pokefuta.com/manhole/1?utm_source=mymaps&amp;utm_medium=map<br>", desc)
+        # 公式サイトと Google マップには付けない
+        self.assertEqual(desc.count("utm_source="), 2)
         self.assertIn("▶ 公式サイト<br>https://local.pokemon.jp/manhole/desc/1/", desc)
 
     def test_provisional_has_no_photo_studio_link(self) -> None:
