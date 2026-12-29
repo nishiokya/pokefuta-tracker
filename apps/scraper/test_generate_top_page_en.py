@@ -18,12 +18,17 @@ from apps.scraper.test_generate_top_page import SHELL, TODAY, Fixture, _block, _
 
 ROOT = Path(__file__).resolve().parents[2]
 INDEX_EN = ROOT / "apps" / "web" / "index.en.html"
-# 英語版は日本語のテーマチップ（tag-chips）を持たず、themes ブロックを自前で描く
+# 英語版は日本語のテーマチップ（tag-chips）を持たず、themes ブロックを自前で描く。
+# 「探し方」（ways）は日本語版から外したが英語版には残すので、ここで足す
 EN_SHELL = re.sub(
     r"[ ]*<!-- tag-chips:start -->.*?<!-- tag-chips:end -->",
     "          <!-- home:themes:start -->\n          <!-- home:themes:end -->",
     SHELL,
     flags=re.DOTALL,
+).replace(
+    "    <!-- home:newrelease:start -->",
+    "    <!-- home:ways:start -->\n    <!-- home:ways:end -->\n    <!-- home:newrelease:start -->",
+    1,
 )
 JA_TEXT = re.compile(r"[぀-ヿ一-鿿]")
 
@@ -66,6 +71,12 @@ class EnglishTopTest(unittest.TestCase):
         self.assertEqual("en", graph["CollectionPage"]["inLanguage"])
         self.assertEqual(10, graph["ItemList"]["numberOfItems"])
         self.assertEqual("Poké Lids in Hokkaido (2)", graph["ItemList"]["itemListElement"][0]["name"])
+
+    def test_ways_section_is_rendered_in_english(self) -> None:
+        self.assertIn("<!-- home:ways:start -->", EN_SHELL)
+        ways = _block(self.html(), "ways")
+        self.assertIn('id="home-ways"', ways)
+        self.assertIn("surface:'top_search_ways'", ways)
 
     def test_no_japanese_in_visible_text(self) -> None:
         events = [_event("東京都", "東京スタンプラリー", "2026-08-01", "2026-12-31")]

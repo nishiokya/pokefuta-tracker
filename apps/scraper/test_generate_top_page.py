@@ -26,8 +26,6 @@ SHELL = """<html><head>
 </head><body><main>
     <!-- home:hero:start -->
     <!-- home:hero:end -->
-    <!-- home:ways:start -->
-    <!-- home:ways:end -->
     <!-- home:newrelease:start -->
     <!-- home:newrelease:end -->
     <!-- home:photos:start -->
@@ -273,10 +271,7 @@ class GeneratedHtmlTest(unittest.TestCase):
     def test_every_image_is_a_local_mirror_with_size_and_alt(self) -> None:
         html = Fixture(self.tmp).html()
         imgs = re.findall(r"<img [^>]+>", html)
-        icons = [img for img in imgs if "home-way__icon" in img]
-        photos = [img for img in imgs if img not in icons]
-        self.assertEqual(4, len(icons))
-        self.assertTrue(all(re.search(r'src="assets/[a-z-]+\.svg" alt=""', img) for img in icons))
+        photos = imgs
         self.assertTrue(photos)
         for img in photos:
             with self.subTest(img=img):
@@ -364,19 +359,6 @@ class GeneratedHtmlTest(unittest.TestCase):
         self.assertIn("surface:'top_hub_trip'", block)
         data.trips = []
         self.assertEqual("", module.render_trips(data))
-
-    def test_ways_offer_trips_instead_of_themes(self) -> None:
-        data = Fixture(self.tmp).data()
-        data.trip_total = 10
-        data.trips = [{"slug": "a", "name": "町田", "prefecture": "東京都", "path": "trip/a/", "count": 6,
-                       "minutes": 25, "time": "約20分", "mode": "徒歩", "thumbs": ""}]
-        block = module.render_ways(data)
-        self.assertIn("1日で回るルートから探す", block)
-        self.assertIn("10のエリア", block)
-        self.assertIn('href="trip/a/"', block)
-        self.assertNotIn("テーマから探す", block)
-        data.trip_total = 0
-        self.assertIn("テーマから探す", module.render_ways(data))
 
     def test_prefecture_list_link_sits_beside_the_heading(self) -> None:
         block = _block(Fixture(self.tmp).html(), "pref")
@@ -690,10 +672,6 @@ class GeneratedHtmlTest(unittest.TestCase):
         data.trip_total = 0
         self.assertNotIn('href="trip/"', module.render_hero(data))
 
-    def test_ways_prefecture_card_jumps_to_the_section_like_the_hero(self) -> None:
-        block = module.render_ways(Fixture(self.tmp).data())
-        self.assertIn('<a class="home-way__main" href="#home-pref"', block)
-
 
 class GalleryBlockTest(unittest.TestCase):
     """みんなのマンホール写真ギャラリー（/gallery/）の特集への入口。"""
@@ -769,8 +747,17 @@ class CommittedIndexTest(unittest.TestCase):
         self.assertEqual(4, hero.count('<div class="home-stat">'))
         for href in ('href="map.html"', 'href="#home-pref"', 'href="pokemon/"'):
             self.assertIn(href, hero)
-        for section in ("home-ways", "home-photos", "home-pref", "home-purpose", "home-events"):
+        for section in ("home-photos", "home-pref", "home-purpose", "home-events"):
             self.assertIn(f'id="{section}"', self.html)
+
+    def test_sections_follow_click_order(self) -> None:
+        """GA4 でクリックした人の多い順に並べる（2026-12 の見直し）。探し方を選ぶは他の節と重なるので置かない。"""
+        markers = ["<!-- home:hero:start -->", "<!-- home:pref:start -->", 'id="home-purpose"',
+                   "<!-- home:gallery:start -->", "<!-- adsense:home -->", "<!-- home:newrelease:start -->",
+                   "<!-- home:events:start -->", "<!-- home:photos:start -->"]
+        positions = [self.html.index(m) for m in markers]
+        self.assertEqual(sorted(positions), positions)
+        self.assertNotIn("<!-- home:ways:start -->", self.html)
 
     def test_single_h1_and_description(self) -> None:
         self.assertEqual(1, self.html.count("<h1"))

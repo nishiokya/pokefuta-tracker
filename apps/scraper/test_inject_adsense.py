@@ -109,7 +109,7 @@ class InjectAdsenseTest(unittest.TestCase):
             )
 
 
-    def test_home_slot_is_between_gallery_and_events_on_japanese_top_only(self) -> None:
+    def test_home_slot_is_right_after_gallery_on_japanese_top_only(self) -> None:
         web = MODULE_PATH.resolve().parents[1] / "web"
         index = (web / "index.html").read_text(encoding="utf-8")
         client = "ca-pub-1234567890123456"
@@ -118,8 +118,9 @@ class InjectAdsenseTest(unittest.TestCase):
         self.assertEqual(1, result.count('class="ad-slot ad-slot--home"'))
         self.assertEqual(1, result.count('adsbygoogle.js?client='))
         self.assertIn(f'data-ad-slot="{slot}"', result)
+        # AGENTS.md: 日本語トップで試す広告はギャラリーの後に1枠だけ
         self.assertLess(result.index("<!-- home:gallery:end -->"), result.index('ad-slot--home"'))
-        self.assertLess(result.index('ad-slot--home"'), result.index("<!-- home:events:start -->"))
+        self.assertLess(result.index('ad-slot--home"'), result.index("<!-- home:newrelease:start -->"))
         self.assertNotIn("<!-- adsense:home -->", result)
         self.assertEqual(result, MODULE.inject_html(result, client, home_slot=slot))
 

@@ -9,7 +9,6 @@
 - head      … description / og / twitter の説明文と JSON-LD（WebSite・CollectionPage・ItemList・BreadcrumbList）
 - hero      … H1・導入文・件数・3つの主導線。デスクトップは都道府県ピンつきの大地図（ピンは JSON で埋め込み）。
               スマホは写真を置かない（最新写真のモザイクは下の photos と同じ新着で重なっていたので外した）
-- ways      … 地図・都道府県・ポケモン・テーマの4つの探し方
 - newrelease… 直近30日の新作と特集（/features/）への入口。highlight_until 中の特集は帯で目立たせ、
               特集一覧へのリンクは特集が1本でもあれば常に出す（新作も特集も無ければセクションごと出さない）
 - photos    … 新着・注目の写真（地域が偏らないよう地方ごとに順番に選ぶ）
@@ -800,62 +799,6 @@ def _short_pref(name: str) -> str:
     return name[:-1] if name != "北海道" and name[-1:] in ("都", "府", "県") else name
 
 
-def render_ways(data: TopData) -> str:
-    pref_counts = data.pref_counts
-    top_prefs = sorted(data.installed_prefectures, key=lambda p: (-pref_counts[p], PREFECTURE_ORDER.index(p)))[:3]
-    poke_counts = data.pokemon_counts
-
-    def sub(links: list[tuple[str, str]], way: str) -> str:
-        return "".join(
-            f'<li><a href="{href}" onclick="{_track("click_search_way", surface="top_search_ways", way=way)}">{label}</a></li>'
-            for href, label in links
-        )
-
-    cards = [
-        ("map", "map.html", "assets/icon-map.svg", "地図・現在地から",
-         "日本地図で設置場所を確かめ、今いる場所の近くにあるポケふたを探せます。",
-         [("map.html?view=theme", "テーマで絞り込む")]),
-        # ヒーローの「都道府県から探す」と同じく、ページ内の都道府県の欄へ飛ばす
-        ("prefecture", "#home-pref", "assets/icon-pin.svg", "都道府県から",
-         f"設置のある{len(data.installed_prefectures)}都道府県を、地域ごとの一覧で確認できます。",
-         [(f"prefectures/{PREFECTURE_SLUGS[p]}/", f"{escape(p)} {pref_counts[p]}枚") for p in top_prefs]),
-        ("pokemon", "pokemon/", "assets/pokefuta-marker.svg", "ポケモンから",
-         f"{len(poke_counts):,}種類のポケモンから、好きなポケモンのポケふたを探せます。",
-         [(e.href, f"{escape(e.name)} {len(e.manhole_ids)}枚") for e in data.popular_pokemon[:3]]),
-    ]
-    if data.trip_total:
-        cards.append(
-            ("trip", "trip/", "assets/icon-route.svg", "1日で回るルートから",
-             f"{data.trip_total}のエリアを、回る順番とかかる時間の目安つきで紹介しています。",
-             [(escape(t["path"]), f'{escape(t["name"])} {t["count"]}枚') for t in data.trips[:3]]),
-        )
-    else:  # ポケふた旅のデータが無いときはテーマで埋める
-        meta = data.tag_meta
-        theme_slugs = [s for s in meta.top_chip_slugs(data.tag_counts) if meta.href(s).startswith("/tags/")][:3]
-        cards.append(
-            ("theme", "map.html?view=theme", "assets/icon-tag.svg", "テーマから",
-             "道の駅・世界遺産・離島など、旅の目的に合わせて探せます。",
-             [(meta.href(s), f"{escape(meta.label(s))} {data.tag_counts.get(s, 0)}枚") for s in theme_slugs]),
-        )
-    cards_html = "".join(
-        '<li class="home-way">'
-        f'<a class="home-way__main" href="{href}" onclick="{_track("click_search_way", surface="top_search_ways", way=way)}">'
-        f'<img class="home-way__icon" src="{icon}" alt="" width="28" height="28">'
-        f'<span class="home-way__title">{escape(title)}探す</span>'
-        f'<span class="home-way__text">{escape(text)}</span>'
-        "</a>"
-        f'<ul class="home-way__links">{sub(links, way)}</ul>'
-        "</li>"
-        for way, href, icon, title, text, links in cards
-    )
-    return (
-        '<section class="home-section" id="home-ways" aria-labelledby="home-ways-title">'
-        '<h2 class="home-h2" id="home-ways-title">探し方を選ぶ</h2>'
-        f'<ul class="home-ways">{cards_html}</ul>'
-        "</section>"
-    )
-
-
 def recent_manholes(data: TopData) -> list[tuple[datetime, dict]]:
     """新作枠と都道府県の NEW 表示で同じ30日間の判定を使う。"""
     cutoff = datetime.combine(data.today - timedelta(days=NEW_RELEASE_DAYS), datetime.min.time(), JST)
@@ -1256,7 +1199,6 @@ def render_themesmore(data: TopData) -> str:
 
 RENDERERS = {
     "hero": render_hero,
-    "ways": render_ways,
     "newrelease": render_newrelease,
     "photos": render_photos,
     "gallery": render_gallery,
