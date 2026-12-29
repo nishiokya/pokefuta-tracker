@@ -35,8 +35,8 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input",
-        default="apps/scraper/pokefuta.ndjson",
-        help="Path to the source NDJSON file",
+        default="docs/pokefuta.ndjson",
+        help="Path to the source NDJSON file (docs/ has the coordinate overrides applied)",
     )
     parser.add_argument(
         "--output",

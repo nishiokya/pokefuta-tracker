@@ -110,10 +110,11 @@ jobs:
       - name: Apply coordinate overrides
         run: python apps/scraper/coord_overrides.py docs/pokefuta.ndjson
 
+      # 入力は座標の上書きを当てたあとの docs 側。apps/scraper 側は公式の生の座標のまま
       - name: Generate KML snapshot
         run: |
           python apps/scraper/export_kml.py \
-            --input apps/scraper/pokefuta.ndjson \
+            --input docs/pokefuta.ndjson \
             --output docs/pokefuta.kml
 
       - name: Generate prefecture trivia and social candidates

@@ -236,6 +236,11 @@ class PhotoCreditArgTest(unittest.TestCase):
         with unittest.mock.patch.object(sys, "argv", ["export_kml.py"]):
             self.assertFalse(MODULE._parse_args().photo_credit)
 
+    def test_default_input_has_coordinate_overrides(self) -> None:
+        # apps/scraper/pokefuta.ndjson は公式の生の座標。上書き済みの docs 側から作る
+        with unittest.mock.patch.object(sys, "argv", ["export_kml.py"]):
+            self.assertEqual("docs/pokefuta.ndjson", MODULE._parse_args().input)
+
 
 class BuildKmlTest(unittest.TestCase):
     def _build(self, records, include_deleted=False):
