@@ -284,13 +284,17 @@ def howto_sentences(
     area: dict, records: list[dict], route: list[dict], common: bool,
     entry: dict | None, durations: dict | None,
 ) -> list[str]:
-    """「回り方のコツ」の文。手で書いた文は使わず、順番・所要時間・距離・区間の時間から作る。"""
+    """「回り方のコツ」の文。順番・所要時間・距離・区間の時間から作る。
+
+    手で書いた文は trip_areas.json の caution（予約制の施設の中の1枚など、行く前に必ず知っておくこと）だけで、先頭に置く。
+    """
     first, last = _short_stop_name(area, route[0], route), _short_stop_name(area, route[-1], route)
-    out = [
+    out = [area["caution"]] if area.get("caution") else []
+    out.append(
         f"{first}から回り始めて{last}で終える順番が、いちばん多く回られています（逆回りも含む）。"
         if common and entry else
         f"{first}から{last}へ、直線距離の合計が短くなる順に回るのがおすすめです。"
-    ]
+    )
     if entry and entry.get("measured_label"):
         out.append(
             f"{entry['measured_label']}を回った人は、たいてい"
@@ -647,9 +651,12 @@ def build_area_page(
         f"所要時間は{entry_range(entry)}。"
         if entry else ""
     )
+    # 検索結果の説明。行く前に必ず知っておくこと（caution）があれば、それを先に出す
     description = (
-        f"{area['prefecture']}・{area['name']}のポケふた{count}枚の回り方。よく回られる順番と区間ごとの時間。"
-        f"{time_phrase}{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
+        f"{area['prefecture']}・{area['name']}のポケふた{count}枚の回り方。"
+        f"{area.get('caution') or 'よく回られる順番と区間ごとの時間。'}"
+        f"{time_phrase}移動の目安は{mode_label(area, records)}。"
+        f"{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
     )
     map_points = [
         {
@@ -775,6 +782,13 @@ def build_area_page(
 """
 
 
+def hero_answer(hero_areas: list[tuple[dict, list[dict]]]) -> str:
+    """「ポケふたの回りやすい県は？」への1文。ヒーローのカードと同じエリアを同じ順で挙げる（選び方は /trip/ の方針のまま）。"""
+    # 時間はすぐ下のカードに出るので、ここは名前と枚数だけ（宇治の「（宇治川沿いの2か所）」で括弧が重なるため）
+    parts = [f"{area['name']}（{area['prefecture']}・{len(records)}枚）" for area, records in hero_areas]
+    return f"1日で回りやすいのは、{'、'.join(parts)}など。"
+
+
 def _analytics_script(page_path: str, page_type: str, prefecture_slug: str = "") -> str:
     context = {"page_path": page_path, "site_type": "map", "page_type": page_type}
     if prefecture_slug:
@@ -821,10 +835,11 @@ def build_index_page(
     areas: list[tuple[dict, list[dict]]], durations: dict, compact: list[tuple[str, str, int, float, str]],
     landscapes: dict[str, str] | None = None,
 ) -> str:
-    title = "ポケふた旅｜1日で回れるルート｜ポケふた図鑑"
+    # 検索の「ポケふた 回り方」「ポケふたの回りやすい県」に合わせる（2026-12-29）
+    title = "ポケふたの回り方｜1日で回れるエリア別ルートと所要時間｜ポケふた図鑑"
     description = (
-        "1日で巡れるポケふた（ポケモンマンホール）のエリア別ルート。"
-        "地図と所要時間の目安を、旅の計画に。"
+        "ポケふた（ポケモンマンホール）の回り方を、1日で回れるエリア別に。"
+        "よく回られる順番と所要時間、移動手段の目安。"
     )
     canonical = f"{BASE_URL}{TRIP_BASE}"
 
@@ -874,6 +889,7 @@ def build_index_page(
     # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
     hero_areas = [(a, rs) for a, rs in measured if modes[a["slug"]] != "car"][:3]
     picks_html = (
+        f'<p class="hero-answer">{escape(hero_answer(hero_areas))}</p>'
         f'<div class="hero-picks">{"".join(pick(a, rs) for a, rs in hero_areas)}</div>' if hero_areas else ""
     )
     pending_html = (

@@ -118,6 +118,24 @@ class AreaTest(unittest.TestCase):
         self.assertIn("移動は徒歩＋船が目安です。", boat)
         self.assertFalse(any("直線" in s for s in boat[1:]))
 
+    def test_caution_leads_the_tips_and_the_description(self):
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        area = {**AREAS[0], "caution": "1枚は館内にあり、入館チケットが必要です。"}
+        route, common = MODULE.area_route(records, None)
+        self.assertEqual(MODULE.howto_sentences(area, records, route, common, None, {})[0], area["caution"])
+        with tempfile.TemporaryDirectory() as tmp:
+            html = MODULE.build_area_page(area, records, DURATIONS, {}, [(area, records)], {})
+        description = re.search(r'name="description" content="(.*?)"', html).group(1)
+        self.assertTrue(description.startswith("大阪府・東大阪のポケふた5枚の回り方。1枚は館内にあり"))
+        self.assertIn("移動の目安は", description)
+        self.assertIn("<title>東大阪のポケふた5枚の回り方｜", html)
+
+    def test_index_answers_which_areas_are_easy_in_the_hero_order(self):
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        ikaruga = [r for r in RECORDS if r["city"] == "斑鳩"]
+        text = MODULE.hero_answer([(AREAS[1], ikaruga), (AREAS[0], records)])
+        self.assertEqual(text, "1日で回りやすいのは、斑鳩（奈良県・2枚）、東大阪（大阪府・5枚）など。")
+
     def test_hero_scenes_follow_the_route_and_need_two_photos(self):
         records = [r for r in RECORDS if r["city"] == "東大阪"]
         urls = {"206": "https://x/a", "209": "https://x/b", "208": "https://x/c"}
@@ -161,7 +179,7 @@ class AreaTest(unittest.TestCase):
         self.assertNotIn("まだ実績はありません", index)
         self.assertIn("所要時間約20分〜30分", index)
         # 市区町村ページと共用の <head> でサイト名が二重にならない
-        self.assertIn("<title>ポケふた旅｜1日で回れるルート｜ポケふた図鑑</title>", index)
+        self.assertIn("<title>ポケふたの回り方｜1日で回れるエリア別ルートと所要時間｜ポケふた図鑑</title>", index)
 
     def test_description_promises_maps_only_when_the_link_exists(self) -> None:
         """離れた区間（15km超）があると順路リンクを出さないので、説明文でも約束しない。"""
