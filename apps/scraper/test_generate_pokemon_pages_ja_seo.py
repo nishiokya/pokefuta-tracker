@@ -263,9 +263,16 @@ class PokemonParkSectionTest(unittest.TestCase):
         self.assertIn("全国のポケモン公園とポケふた（13か所）", html)
 
     def test_lid_of_the_pokemon_inside_another_pokemons_park(self) -> None:
-        parks = pokemon_parks_for("ピカチュウ", [{"id": "298"}], self.PARKS)
+        parks = pokemon_parks_for("ピカチュウ", [{"id": "298", "pokemons": ["ヤドン", "ピカチュウ"]}], self.PARKS)
         self.assertEqual(["YD01"], [p["id"] for p in parks])
         self.assertIn("ポケモン公園（ポケモンの遊具がある公園）の中にも", park_html("ピカチュウ", parks, 13))
+
+    def test_regional_form_does_not_take_the_normal_forms_park(self) -> None:
+        """アローライシツブテのページに、イシツブテ公園（通常のイシツブテの蓋）を出さない。"""
+        parks = [{"id": "IS01", "name": "イシツブテ公園 in くじ", "pokemon": "イシツブテ", "manhole_id": "299"}]
+        lids = [{"id": "299", "pokemons": ["イシツブテ"]}]
+        self.assertEqual([], pokemon_parks_for("アローライシツブテ", lids, parks))
+        self.assertEqual(["IS01"], [p["id"] for p in pokemon_parks_for("イシツブテ", lids, parks)])
 
     def test_no_park_no_section(self) -> None:
         self.assertEqual("", park_html("ピカチュウ", pokemon_parks_for("ピカチュウ", [{"id": "1"}], self.PARKS), 13))

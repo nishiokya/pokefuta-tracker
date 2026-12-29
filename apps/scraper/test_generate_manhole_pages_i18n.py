@@ -77,6 +77,9 @@ class ManholePagesI18nTest(unittest.TestCase):
         self.assertIn("🛝 位於寶可夢公園內", zh)
         self.assertIn("id='viewing-hours'", zh)
         self.assertIn("2023年5月5日開園", zh)
+        # 開園時間・休園日は日本語のまま載せる（訳で落とさない）
+        self.assertIn("<span lang='ja'>9:00〜17:00", zh)
+        self.assertIn("休園日は毎月第2水曜日", self.read("300"))
 
     def test_lid_outside_parks_has_no_park_section(self) -> None:
         html = self.read("1")

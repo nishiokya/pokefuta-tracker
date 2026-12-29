@@ -82,6 +82,8 @@ TEXT: dict[str, dict[str, str]] = {
         "park_opened": ", opened on {date}",
         "park_hours": "The park has opening hours, and the lid can only be seen while it is open. Check the official page before you go.",
         "park_hours_link": "Official opening hours (Japanese)",
+        "park_hours_label": "Opening hours (in Japanese):",
+        "park_hours_checked": " (checked {date})",
         "park_official": "Official announcement (Japanese)",
         "park_feature": "All Pokémon Parks and their Poké Lids (Japanese, {n} parks)",
         "badge_new": "NEW · installed {year}",
@@ -158,6 +160,8 @@ TEXT: dict[str, dict[str, str]] = {
         "park_opened": "，於{date}開園",
         "park_hours": "公園有開放時間，只有在開放時間內才能參觀人孔蓋。出發前請先確認官方資訊。",
         "park_hours_link": "官方開放時間（日文）",
+        "park_hours_label": "開放時間（日文）：",
+        "park_hours_checked": "（{date} 確認）",
         "park_official": "官方公告（日文）",
         "park_feature": "全國寶可夢公園與寶可夢人孔蓋（日文，共{n}處）",
         "badge_new": "NEW・{year}年設置",
@@ -345,8 +349,19 @@ def park_section_html(page: "DetailPage", park: dict | None, park_count: int) ->
         hours_url = park.get("viewing_hours_url", "")
         link = (f" <a href='{escape(hours_url)}' target='_blank' rel='noopener noreferrer'>{escape(page.t('park_hours_link'))}</a>"
                 if ja.pokemon_parks.is_official_url(hours_url) else "")
-        hours_html = (f"<p id='viewing-hours'><strong>{escape(page.t('badge_park_hours'))}</strong> — "
-                      f"{escape(page.t('park_hours'))}{link}</p>")
+        # 開園時間と休園日は日本語のまま出す（季節ごとの時間や休園日を訳で落とさない）
+        note = park.get("viewing_hours_note", "")
+        verified = park.get("viewing_hours_verified_at", "")
+        hours_html = (
+            f"<p id='viewing-hours'><strong>{escape(page.t('badge_park_hours'))}</strong> — "
+            f"{escape(page.t('park_hours'))}</p>"
+            f"<p><strong>{escape(page.t('park_hours_label'))}</strong> "
+            f"<span lang='ja'>{escape(park['viewing_hours'])}</span>"
+            + (f"<br><span lang='ja'>{escape(note)}</span>" if note else "")
+            + "</p>"
+            + (f"<p>{link.strip()}{escape(page.t('park_hours_checked', date=verified)) if verified else ''}</p>"
+               if link or verified else "")
+        )
     links = []
     url = park.get("official_url", "")
     if ja.pokemon_parks.is_official_url(url):

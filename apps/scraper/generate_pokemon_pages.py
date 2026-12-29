@@ -770,8 +770,12 @@ def ja_page_title(name: str, manholes: list[dict]) -> str:
 
 
 def pokemon_parks_for(pokemon_ja: str, manholes: list[dict], parks: list[dict]) -> list[dict]:
-    """そのポケモンのポケモン公園（推しポケモンが同じ公園と、このポケモンの蓋がある公園）。開園の順。"""
-    ids = {str(m.get("id", "")) for m in manholes}
+    """そのポケモンのポケモン公園（推しポケモンが同じ公園と、このポケモンが描かれた蓋がある公園）。開園の順。
+
+    pokemon_ja はフォーム付きの日本語名（「アローライシツブテ」）。ポケモンの索引はリージョンフォームの蓋を
+    通常のフォームにも寄せることがあるので、園内の蓋は描かれたポケモンの名前で確かめる。
+    """
+    ids = {str(m.get("id", "")) for m in manholes if pokemon_ja in (m.get("pokemons") or [])}
     out = [p for p in parks if p.get("pokemon") == pokemon_ja or p.get("manhole_id") in ids]
     return sorted(out, key=lambda p: (p.get("open_date", ""), p.get("id", "")))
 
@@ -1937,8 +1941,8 @@ def main() -> int:
                 features=features_by_pokemon.get(slug, []) if lang == "ja" else [],
                 trips=pokemon_trips(poke_manholes, trip_by_manhole) if lang == "ja" else [],
                 parks_html=park_html(
-                    (pokemon.get("names") or {}).get("ja", ""),
-                    pokemon_parks_for((pokemon.get("names") or {}).get("ja", ""), poke_manholes, parks),
+                    _get_display_name(pokemon, LANG_CONFIGS["ja"]),
+                    pokemon_parks_for(_get_display_name(pokemon, LANG_CONFIGS["ja"]), poke_manholes, parks),
                     len(parks),
                 ) if lang == "ja" else "",
             )
