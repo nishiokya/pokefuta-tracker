@@ -440,6 +440,15 @@ class HeroSelectionTest(unittest.TestCase):
         # 1列に積まれる幅では2枚まで
         self.assertIn(".hero-pick:nth-child(n+3) { display: none; }", MODULE.TRIP_CSS)
 
+    def test_index_hero_goes_straight_to_the_cards(self):
+        """一覧の冒頭は見出し・答えの1文・カードだけ。ラベル・番号の説明・イラストは置かない（2026-12-29）。"""
+        html, _ = self.render([("walk", "walk", True)])
+        hero = html[html.index('<header class="hero">'):html.index("</header>")]
+        self.assertIn("<h1>ポケふたの回り方</h1>", hero)
+        self.assertNotIn("hero-kicker", hero)
+        self.assertNotIn("地図の番号", hero)
+        self.assertNotIn("<img", hero.split('<p class="hero-answer">')[0])
+
     def test_no_eligible_areas_omits_hero_cards(self):
         for specs in [[], [("car", "car", True)], [("pending", "walk", False)]]:
             with self.subTest(specs=specs):

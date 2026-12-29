@@ -946,11 +946,7 @@ def build_index_page(
     </nav>
     <header class="hero">
       <div class="hero-main">
-        <p class="hero-kicker">ポケふた旅</p>
-        <h1>1日で回れるポケふた</h1>
-        <p>地図の番号は、ポケふたを回る順番の目安です。</p>
-        <img class="trip-art" src="/assets/trip-route.webp" width="1440" height="480"
-          alt="海辺の町でシャワーズ、ブースター、グレイシアのポケふたを順に巡るイラスト">
+        <h1>ポケふたの回り方</h1>
       </div>
       {picks_html}
     </header>
@@ -979,8 +975,9 @@ def build_index_page(
 
 
 TRIP_CSS = """
-    .hero:has(.trip-art)::after { display: none; }
-    .trip-art { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 14px; }
+    /* 一覧の冒頭は見出し・答えの1文・カードだけにして、押す所まで早く届かせる（2026-12-29）。
+       「ポケふた旅」はパンくずと下タブに出ているので見出しの上には重ねない。イラストと番号の説明も外した */
+    .hero:not(.trip-area-hero)::after { display: none; }
     .trip-card .trip-scene { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 9px; margin-bottom: 6px; }
     .trip-stop { display: flex; position: relative; margin: 6px 3px 0 0; }
     .trip-stop b, .route-stops li::before {
