@@ -516,87 +516,6 @@
     }
   },
   {
-    "id": "photo-121-52031713",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/角田市",
-    "url": "https://data.pokefuta.com/manholes/121/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "121",
-      "title": "宮城県/角田市",
-      "pref": "宮城県",
-      "city": "角田",
-      "pokemon": "ラティアス",
-      "pokemon_list": [
-        "ラティアス",
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T07:05:52.353173+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8096dbfe-3392-4c29-ae98-c1863cd0aef5.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-130-e145498c",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/柴田町",
-    "url": "https://data.pokefuta.com/manholes/130/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "130",
-      "title": "宮城県/柴田町",
-      "pref": "宮城県",
-      "city": "柴田",
-      "pokemon": "フラベベ",
-      "pokemon_list": [
-        "フラベベ",
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T07:32:39.790144+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/597dce68-f020-4027-a5ed-1ed9ed939740.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-128-dac74b8d",
-    "type": "latest_photo",
-    "title": "最新写真：宮城県/大河原町",
-    "url": "https://data.pokefuta.com/manholes/128/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "128",
-      "title": "宮城県/大河原町",
-      "pref": "宮城県",
-      "city": "大河原",
-      "pokemon": "チェリム",
-      "pokemon_list": [
-        "チェリム",
-        "ラプラス"
-      ],
-      "created_at": "2026-12-15T07:45:44.06913+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/a238da2a-dbcf-47ed-b148-ea4b530e3ca4.jpg",
-      "display_name": "ビタCウォーター。",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-490-c696448e",
     "type": "latest_photo",
     "title": "最新写真：沖縄県/北大東村",
@@ -836,6 +755,88 @@
       "created_at": "2026-12-20T10:07:29.768224+00:00",
       "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/26153b96-e5c5-4351-ba57-cf039ad0fc32.jpg",
       "display_name": "生駒直樹",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-488-f34ad51f",
+    "type": "latest_photo",
+    "title": "最新写真：沖縄県/大宜味村",
+    "url": "https://data.pokefuta.com/manholes/488/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "488",
+      "title": "沖縄県/大宜味村",
+      "pref": "沖縄県",
+      "city": "大宜味",
+      "pokemon": "ガーディ",
+      "pokemon_list": [
+        "ガーディ",
+        "ヤヤコマ"
+      ],
+      "created_at": "2026-12-20T10:10:53.617639+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8974a2b9-68fa-4ee7-b799-a1a464e9760c.jpg",
+      "display_name": "amitan",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-380-dc5c332b",
+    "type": "latest_photo",
+    "title": "最新写真：島根県/安来市",
+    "url": "https://data.pokefuta.com/manholes/380/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "380",
+      "title": "島根県/安来市",
+      "pref": "島根県",
+      "city": "安来",
+      "pokemon": "ドジョッチ",
+      "pokemon_list": [
+        "ドジョッチ",
+        "バリヤード"
+      ],
+      "created_at": "2026-12-21T04:07:14.770354+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/1ce1a080-f76a-4689-981c-ed4e16b5b9f6.jpg",
+      "display_name": "reiomi2694",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-477-e3ddb9f7",
+    "type": "latest_photo",
+    "title": "最新写真：長崎県/対馬市",
+    "url": "https://data.pokefuta.com/manholes/477/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "477",
+      "title": "長崎県/対馬市",
+      "pref": "長崎県",
+      "city": "対馬",
+      "pokemon": "キノガッサ",
+      "pokemon_list": [
+        "キノガッサ",
+        "デンリュウ",
+        "レパルダス"
+      ],
+      "created_at": "2026-12-23T10:11:02.843171+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/d9f05865-6323-4396-bc42-d16841ccd9d9.jpg",
+      "display_name": "どんくん",
       "photo_rank": "first_ever"
     }
   },
