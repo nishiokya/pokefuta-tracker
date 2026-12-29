@@ -10,7 +10,9 @@ from apps.scraper.generate_pokemon_pages import (
     LP_STRINGS,
     build_co_featured_map,
     generate_html,
+    ja_page_heading,
     ja_page_title,
+    pokemon_features,
 )
 
 
@@ -32,7 +34,7 @@ PSYDUCK = {"slug": "psyduck", "names": {"ja": "コダック", "en": "Psyduck"}}
 PIKACHU = {"slug": "pikachu", "names": {"ja": "ピカチュウ", "en": "Pikachu"}}
 
 
-def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=None) -> str:
+def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=None, features=None) -> str:
     return generate_html(
         slug=pokemon["slug"],
         pokemon=pokemon,
@@ -45,6 +47,7 @@ def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=Non
         strings=LP_STRINGS[lang],
         translate_pref=lambda pref: pref,
         co_featured=co_featured,
+        features=features,
     )
 
 
@@ -145,6 +148,46 @@ class JaPageContentTests(unittest.TestCase):
         html = _html(PSYDUCK, [YOKOHAMA], lang="en")
         self.assertEqual(_title(html), "Psyduck Poké Lids | Pokémon Manhole Map of Japan")
         self.assertNotIn("mainEntity", html)
+
+
+class HeadingTests(unittest.TestCase):
+    """h1・og:title を title にそろえる（「◯◯のポケふた一覧」だと Google が検索結果のタイトルをそれに書き換えていた）。"""
+
+    def test_single_lid_heading_says_where_and_drops_list(self):
+        heading = ja_page_heading("コダック", [YOKOHAMA])
+        self.assertEqual(heading, "コダックのポケふたは神奈川県横浜市に1枚")
+        self.assertNotIn("一覧", heading)
+
+    def test_many_lids_heading_keeps_count_and_area(self):
+        heading = ja_page_heading("ピカチュウ", [YOKOHAMA, SAKURAGICHO, UJI])
+        self.assertEqual(heading, "ピカチュウのポケふた3枚（神奈川・京都）")
+        self.assertTrue(ja_page_title("ピカチュウ", [YOKOHAMA, SAKURAGICHO, UJI]).startswith("ピカチュウのポケふた3枚｜"))
+
+    def test_page_uses_heading_for_h1_and_og_title(self):
+        html = _html(PSYDUCK, [YOKOHAMA])
+        self.assertIn("<h1>コダックのポケふたは神奈川県横浜市に1枚</h1>", html)
+        self.assertIn('property="og:title" content="コダックのポケふたは神奈川県横浜市に1枚"', html)
+        self.assertNotIn("<h1>コダックのポケふた一覧</h1>", html)
+
+
+class PokemonFeatureTests(unittest.TestCase):
+    def test_features_follow_the_pokemon_field_not_the_slug(self):
+        ibusuki = {"slug": "ibusuki-eevee", "title": "指宿のイーブイ9枚", "pokemon": ["eevee", "vaporeon"]}
+        miyazaki = {"slug": "miyazaki-exeggcute", "title": "ナッシー", "pokemon": ["exeggutor"]}
+        plain = {"slug": "kochi-2026-autumn", "title": "新作"}
+        result = pokemon_features([ibusuki, miyazaki, plain])
+        self.assertEqual([f["slug"] for f in result["vaporeon"]], ["ibusuki-eevee"])
+        self.assertNotIn("exeggcute", result)  # slug から推さない
+        self.assertNotIn("autumn", result)
+
+    def test_feature_link_is_shown_only_when_given(self):
+        feature = {"slug": "ibusuki-eevee", "title": "日本で最初のポケふた、指宿のイーブイ9枚"}
+        html = _html(PSYDUCK, [YOKOHAMA], features=[feature])
+        self.assertIn('href="/features/ibusuki-eevee/"', html)
+        self.assertIn("<small>特集</small>日本で最初のポケふた、指宿のイーブイ9枚", html)
+        self.assertNotIn('class="poke-feature"', _html(PSYDUCK, [YOKOHAMA]))
+        self.assertIn('data-track="pokemon_feature_click"', html)
+        self.assertIn("PokefutaAnalytics.bindClickTracking(", html)
 
 
 class CoFeaturedMapTests(unittest.TestCase):

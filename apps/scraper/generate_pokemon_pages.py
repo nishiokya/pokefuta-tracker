@@ -35,11 +35,13 @@ MANHOLE_LIST_IMG_SIZES = "(min-width: 640px) 280px, 46vw"
 try:
     from apps.scraper.prefectures import PREFECTURE_SLUGS  # noqa: E402
     from apps.scraper import rakuten_affiliate as rakuten  # noqa: E402
+    from apps.scraper.features import feature_path, load_features  # noqa: E402
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     from prefectures import PREFECTURE_SLUGS  # noqa: E402
     import rakuten_affiliate as rakuten  # noqa: E402
+    from features import feature_path, load_features  # noqa: E402
 
 # ぬいぐるみを楽天ブックスで探すリンク（広告）を出すポケモンと検索語。アクセスの多いページだけ（手動更新）
 PLUSH_LINKS_JSON = Path(__file__).resolve().parents[2] / "dataset" / "pokemon_plush_links.json"
@@ -765,6 +767,34 @@ def ja_page_title(name: str, manholes: list[dict]) -> str:
     return f"{name}のポケふた{count}枚｜{where}の場所一覧・地図"
 
 
+def pokemon_features(features: list[dict]) -> dict[str, list[dict]]:
+    """ポケモンの slug → そのポケモンが主役の特集（特集の JSON の pokemon に書いたもの）。
+
+    「ポケふた イーブイ」で探す人が見たいのは指宿のイーブイと進化形の9枚だが、イーブイのページには
+    イーブイが描かれた2枚しか無かった（2026-12-29）。特集へのリンクで、その9枚にたどり着けるようにする。
+    slug から推測しない（miyazaki-exeggcute の主役はナッシーで、タマタマではない）。
+    """
+    out: dict[str, list[dict]] = defaultdict(list)
+    for feature in features:
+        for slug in feature.get("pokemon") or []:
+            if isinstance(slug, str) and slug:
+                out[slug].append(feature)
+    return dict(out)
+
+
+def ja_page_heading(name: str, manholes: list[dict]) -> str:
+    """日本語ページの h1 と og:title。title の「｜」より前と同じ言い方にそろえる。
+
+    h1 が「◯◯のポケふた一覧」のままだと、Google が検索結果のタイトルをそれに書き換えていた
+    （1枚しかない蓋でも「一覧」と出る。2026-12-29 に「ポケふた スイクン」などで確認）。
+    """
+    title = ja_page_title(name, manholes)
+    head, _, rest = title.partition("｜")
+    if len(manholes) <= 1 or not rest.endswith("の場所一覧・地図"):
+        return head
+    return f"{head}（{rest.removesuffix('の場所一覧・地図')}）"
+
+
 def _co_featured_names(self_name_ja: str, manhole: dict) -> list[str]:
     """蓋に描かれた自分以外のポケモン。
 
@@ -986,8 +1016,11 @@ def generate_html(
     plush_query: str = "",
     plush_photos: list[dict] | None = None,
     manholes_by_id: dict[str, dict] | None = None,
+    features: list[dict] | None = None,
 ) -> str:
     """Return complete HTML for a Pokemon LP page.
+
+    features: そのポケモンが主役の特集（pokemon_features で選んだもの。日本語ページだけ）。
 
     co_featured: 同じ蓋に描かれたポケモン（日本語ページで「同じ世代」の代わりに出す）。
     """
@@ -1023,7 +1056,11 @@ def generate_html(
     else:
         title = display_name + strings["title_suffix"]
         description = strings["desc_template"].format(name=display_name)
-    og_title = display_name + strings["og_title_suffix"]
+    heading = (
+        ja_page_heading(display_name, manholes) if lang == "ja" and manholes
+        else display_name + strings["og_title_suffix"]
+    )
+    og_title = heading
     # 日本語版の <title> はサイト名で終える（og:title には付けない）
     head_title = f"{title}｜ポケふた図鑑" if lang == "ja" else title
 
@@ -1058,6 +1095,11 @@ def generate_html(
         gen_html = f"<p class='poke-gen'>{escape(strings['generation'].format(gen=generation))}</p>"
 
     seo_desc_html = f"<p class='poke-seo-desc'>{escape(seo_desc)}</p>" if seo_desc else ""
+    feature_html = "".join(
+        f'<a class="poke-feature" href="{escape(feature_path(f))}" data-track="pokemon_feature_click" '
+        f'data-destination="{escape(f["slug"])}"><small>特集</small>{escape(f["title"])}</a>'
+        for f in (features or [])
+    )
 
     pref_joiner = lang_config.get("pref_joiner", "・")
     if lang == "ja" and manholes:
@@ -1317,6 +1359,12 @@ def generate_html(
       manhole_count: {count},
       lang: '{lang}'
     }});
+    // data-track の付いたリンク（主役の特集へのリンク pokemon_feature_click）のクリックを送る
+    window.PokefutaAnalytics.bindClickTracking({{
+      event_category: 'pokemon_engagement',
+      surface: 'pokemon_lp',
+      pokemon_slug: {slug_js}
+    }});
   </script>
 
   <style>
@@ -1381,6 +1429,10 @@ def generate_html(
         margin: 0;
       }}
     }}
+    .poke-feature {{ display: block; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
+      background: #fff6dc; color: inherit; font-weight: 800; text-decoration: none; }}
+    .poke-feature small {{ display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px;
+      background: #6b3898; color: white; font-size: .72rem; vertical-align: 1px; }}
     .poke-seo-desc {{
       font-size: 14px;
       color: #555;
@@ -1592,13 +1644,14 @@ def generate_html(
   </nav>
 
   <div class="{hero_class}">
-    <h1>{escape(display_name)}{escape(strings['og_title_suffix'])}</h1>
+    <h1>{escape(heading)}</h1>
     {multilang_html}
     {type_html}
     {gen_html}
     {hero_html}
     {hero_plush}
     {seo_desc_html}
+    {feature_html}
     {ai_summary_html}
     <div class="back-links">
       <a href="{escape(pokemon_list_url)}">{escape(breadcrumb_pokemon)}</a>
@@ -1709,6 +1762,7 @@ def main() -> int:
     plush_links = load_plush_links()
     plush_photos = load_plush_photos(Path(args.tagged), metadata)
     manholes_by_id = {str(m.get("id", "")).strip(): m for m in manholes}
+    features_by_pokemon = pokemon_features(load_features(manholes_by_id))
     logger.info(f"Plush photos: {sum(len(v) for v in plush_photos.values())} on {len(plush_photos)} pokemon")
     hero_ids = {
         slug: pick_hero_manhole(poke_manholes, representatives.get(slug, ""), photos, image_dir)
@@ -1761,6 +1815,7 @@ def main() -> int:
                 plush_query=plush_links.get(slug, "") if lang == "ja" else "",
                 plush_photos=plush_photos.get(slug, []),
                 manholes_by_id=manholes_by_id,
+                features=features_by_pokemon.get(slug, []) if lang == "ja" else [],
             )
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             generated += 1

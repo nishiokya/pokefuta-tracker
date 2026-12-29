@@ -26,6 +26,8 @@ highlight_until までの間は /summary/ の上の方にも出す（新作の�
     sections         任意。[{"heading": "見出し", "body": "本文（空行で段落を分ける）"}] 見どころの下に出す
                      本文は <slug>.html に HTML で書いてもよい（そのときは sections は書かない）。
                      書き方と使えるタグは dataset/features/README.md
+    pokemon          任意。["eevee", ...] その特集の主役のポケモン（ポケモンのページの slug）。日本語のポケモンのページの
+                     上に特集へのリンクを出す（「ポケふた イーブイ」で探す人を指宿の9枚へ。2026-12-29）
     timeline         任意。[{"when": "2026年10月16日", "date": "2026-10-16"（任意）, "text": "お披露目式"}]
                      お披露目・設置予定などを見出しの直後に出す
     timeline_heading 任意。timeline の見出し（既定「お披露目と設置」。ポケモン公園の特集は「開園の順番」）
@@ -493,6 +495,7 @@ def check_feature_groups(features: list[dict], min_listed_ratio: float = 0.5) ->
     """特集に載せた蓋とそのグループが合っているかの簡易チェック。問題を文章で返す（無ければ空）。
 
     - 特集の prefecture と蓋の県が違う
+    - pokemon（任意）がポケモンのページの slug の配列になっていない
     - 同じ蓋が1つの特集に二重に入っている／別の特集にも入っている（theme の特集どうし・theme とふつうの特集は除く）
     - 導入文などに市町村名を並べている特集で、載せた蓋の市町村が本文に出てこない
       （半分以上の蓋の市町村が本文にある特集だけを「市町村を並べている」とみなす。全35市町村のような特集は対象外）
@@ -501,6 +504,12 @@ def check_feature_groups(features: list[dict], min_listed_ratio: float = 0.5) ->
     owner: dict[str, str] = {}
     for f in features:
         slug, records = f["slug"], f["records"]
+        pokemon = f.get("pokemon")
+        if pokemon is not None and (
+            not isinstance(pokemon, list)
+            or not all(isinstance(p, str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", p) for p in pokemon)
+        ):
+            problems.append(f'{slug}: pokemon はポケモンのページの slug の配列で書く（例 ["eevee"]）')
         ids = [str(r.get("id")) for r in records]
         for mid in sorted({i for i in ids if ids.count(i) > 1}):
             problems.append(f"{slug}: 蓋 {mid} が二重に入っている")

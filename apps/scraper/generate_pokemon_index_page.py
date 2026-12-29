@@ -300,6 +300,7 @@ LP_INDEX_STRINGS: dict[str, dict] = {
 
 INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
     "ja": {
+        "hero_stats": "全国{lids}枚のポケふたに、{pokemon}体のポケモン",
         "kicker": "ポケモンマンホール データガイド",
         "hero_stat": "登場ポケモン",
         "hero_stat_unit": "体",
@@ -333,6 +334,7 @@ INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
         ],
     },
     "en": {
+        "hero_stats": "{pokemon} Pokémon on {lids} Poké Lids across Japan",
         "kicker": "Pokémon Manhole Data Guide",
         "hero_stat": "Featured Pokémon",
         "hero_stat_unit": "",
@@ -357,6 +359,7 @@ INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
         ],
     },
     "zh-CN": {
+        "hero_stats": "{pokemon}只宝可梦，登场于全国{lids}个宝可梦井盖",
         "kicker": "宝可梦井盖数据指南",
         "hero_stat": "登场宝可梦",
         "hero_stat_unit": "只",
@@ -381,6 +384,7 @@ INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
         ],
     },
     "zh-TW": {
+        "hero_stats": "{pokemon}隻寶可夢，登場於全國{lids}個寶可夢人孔蓋",
         "kicker": "寶可夢人孔蓋資料指南",
         "hero_stat": "登場寶可夢",
         "hero_stat_unit": "隻",
@@ -405,6 +409,7 @@ INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
         ],
     },
     "ko": {
+        "hero_stats": "전국 포케후타 {lids}개에 포켓몬 {pokemon}마리",
         "kicker": "포켓몬 맨홀 데이터 가이드",
         "hero_stat": "등장 포켓몬",
         "hero_stat_unit": "마리",
@@ -851,6 +856,7 @@ def generate_html(
         "card-photo": "(min-width: 960px) 260px, 86vw",
         "regional-photo": "(min-width: 960px) 260px, 86vw",
         "ranking-photo": "96px",
+        "pick-photo": "(min-width: 620px) 96px, 22vw",
     }
 
     def image_html(card: dict, class_name: str = "card-photo") -> str:
@@ -973,9 +979,24 @@ def generate_html(
         cards_by_slug[slug] for slug in FEATURED_POKEMON_SLUGS
         if slug in cards_by_slug and cards_by_slug[slug]["count"] >= FEATURED_MIN_COUNT
     ]
+    # 人気・代表はヒーローの写真のタイルにする（2026-12-29 スマホの1画面目が説明文と文字のボタンだけだった）。
+    # 一画面目に見えるので遅延読み込みにしない
     featured_html = "".join(
-        card_html(card, "featured-card", track_name="pokemon_index_featured_click")
-        for card in featured_cards
+        # 枠付きのカード（data-zukan-card）にはしない。丸い写真だけを並べる
+        f'<a class="hero-pick" href="{escape(card["href"])}" data-track="pokemon_index_featured_click" '
+        f'data-destination="{escape(card["slug"])}">'
+        + (image_html(card, "pick-photo").replace(' loading="lazy"', ' fetchpriority="high"' if i == 0 else "")
+           or '<span class="pick-photo"></span>')
+        + f'<span class="pick-name">{escape(card["name"])}</span>'
+        f'<span class="pick-count">{escape(format_count(strings, "count_label", card["count"]))}</span>'
+        f'</a>'
+        for i, card in enumerate(featured_cards)
+    )
+    lid_total = len({
+        str(m.get("id", "")) for _, mlist in pokemon_index.values() for m in mlist if m.get("id")
+    })
+    hero_stats = escape(enhancement["hero_stats"]).format(
+        pokemon=f"<strong>{total_count}</strong>", lids=f"<strong>{lid_total}</strong>",
     )
 
     type_groups: dict[str, list[dict]] = defaultdict(list)
@@ -1281,6 +1302,33 @@ def generate_html(
       border: 8px solid rgba(255,255,255,.7);
     }}
     .hero-copy {{ position: relative; z-index: 1; max-width: 720px; }}
+    .page-hero > * {{ position: relative; z-index: 1; }}
+    .hero-stats {{ margin: 6px 0 0; font-size: 15px; font-weight: 700; color: #4b3d33; }}
+    .hero-stats strong {{ font-size: 1.6em; color: #57408f; margin: 0 2px; }}
+    .hero-picks {{
+      display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0;
+    }}
+    .hero-pick {{
+      display: flex; flex-direction: column; align-items: center; min-width: 0;
+      color: inherit; text-decoration: none; text-align: center;
+    }}
+    .pick-photo {{
+      display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden;
+      background: #efe6d6; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(88, 73, 62, .18);
+      transition: transform .15s;
+    }}
+    .pick-photo img {{ display: block; width: 100%; height: 100%; object-fit: cover; }}
+    .hero-pick:hover .pick-photo {{ transform: scale(1.06); }}
+    .pick-name {{
+      margin-top: 5px; max-width: 100%; font-size: 12px; font-weight: 800; line-height: 1.25;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }}
+    .pick-count {{ font-size: 11px; color: #6F55A3; font-weight: 700; }}
+    .hero-jumps {{ display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }}
+    .hero-jumps a {{
+      padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.86);
+      border: 1px solid #ded3bd; color: #176f68; font-size: 13px; font-weight: 700; text-decoration: none;
+    }}
     .hero-kicker {{
       margin: 12px 0 2px;
       font-size: 12px;
@@ -1634,11 +1682,17 @@ def generate_html(
       .container {{ width: auto; max-width: calc(100vw - 20px); margin-top: 10px; }}
       .page-hero, .page-section {{ padding: 16px; border-radius: 16px; }}
       h1 {{ font-size: 24px; }}
+      .hero-picks {{ grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }}
+      .hero-jumps a {{ font-size: 12px; padding: 5px 10px; }}
       .fact-grid {{ grid-template-columns: 1fr; }}
       .photos-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
       .ranking-item a {{
         grid-template-columns: 50px 84px minmax(0, 1fr);
       }}
+    }}
+    @media (max-width: 360px) {{
+      .hero-picks {{ gap: 10px 6px; }}
+      .pick-name {{ font-size: 11px; letter-spacing: -.02em; }}
     }}
     {CARD_CSS}
   </style>
@@ -1646,38 +1700,25 @@ def generate_html(
 <body>
 <div class="container">
   <header class="page-hero">
-    <div class="hero-copy">
-      <nav aria-label="{breadcrumb_aria}" class="breadcrumb">
-        <ol>
-          <li><a href="{escape(map_href)}">{breadcrumb_home}</a></li>
-          <li aria-current="page">{escape(strings['og_title'])}</li>
-        </ol>
-      </nav>
-      <p class="hero-kicker">{escape(enhancement["kicker"])}</p>
-      <h1>{h1}</h1>
-      <p class="lead">{lead}</p>
-      <!-- 説明だけのヒーローにしないよう、探し方の入口をヒーローの中に置く -->
-      <nav class="hub-grid" aria-label="{escape(strings["hub_heading"])}">
-        <a class="hub-card" href="#pokemon-list" data-track="pokemon_index_hub_click" data-destination="list">{escape(strings["hub_name"])}</a>
-        <a class="hub-card" href="#pokemon-ranking" data-track="pokemon_index_hub_click" data-destination="ranking">{escape(strings["hub_ranking"])}</a>
-        <a class="hub-card" href="#pokemon-types" data-track="pokemon_index_hub_click" data-destination="types">{escape(strings["hub_taxonomy"])}</a>
-        <a class="hub-card" href="{escape(map_href)}" data-track="pokemon_index_hub_click" data-destination="map">{escape(strings["hub_map"])}</a>
-      </nav>
-      <p class="hero-summary-link"><a href="{escape(summary_href)}">{escape(strings["summary_link"])}</a></p>
-    </div>
-    <div class="hero-badge" aria-label="{escape(enhancement["hero_stat"])} {total_count}">
-      <span>{escape(enhancement["hero_stat"])}</span>
-      <strong>{total_count}</strong>
-      <small>{escape(enhancement["hero_stat_unit"])}</small>
-    </div>
-  </header>
-
-  <section class="page-section" aria-labelledby="featured-pokemon">
-    <h2 id="featured-pokemon">{escape(strings["featured_heading"])}</h2>
-    <div class="featured-grid">
+    <nav aria-label="{breadcrumb_aria}" class="breadcrumb">
+      <ol>
+        <li><a href="{escape(map_href)}">{breadcrumb_home}</a></li>
+        <li aria-current="page">{escape(strings['og_title'])}</li>
+      </ol>
+    </nav>
+    <h1>{h1}</h1>
+    <p class="hero-stats">{hero_stats}</p>
+    <!-- 1画面目は文字のボタンでなく、ポケモンの写真から選べるようにする。長い説明文や見出しの上の札・戻るリンクは置かない -->
+    <nav class="hero-picks" id="featured-pokemon" aria-label="{escape(strings["featured_heading"])}">
 {featured_html}
-    </div>
-  </section>
+    </nav>
+    <nav class="hero-jumps" aria-label="{escape(strings["hub_heading"])}">
+      <a href="#pokemon-ranking" data-track="pokemon_index_hub_click" data-destination="ranking">{escape(strings["hub_ranking"])}</a>
+      <a href="#pokemon-types" data-track="pokemon_index_hub_click" data-destination="types">{escape(strings["hub_taxonomy"])}</a>
+      <a href="#pokemon-list" data-track="pokemon_index_hub_click" data-destination="list">{escape(strings["hub_name"])}</a>
+      <a href="{escape(map_href)}" data-track="pokemon_index_hub_click" data-destination="map">{escape(strings["hub_map"])}</a>
+    </nav>
+  </header>
 
   <section class="page-section" aria-labelledby="pokemon-ranking">
     <h2 id="pokemon-ranking">{escape(strings["ranking_heading"])}</h2>

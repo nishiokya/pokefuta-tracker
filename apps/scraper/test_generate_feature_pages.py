@@ -465,6 +465,12 @@ class FeatureGroupCheckTests(unittest.TestCase):
         self.assertEqual(len(problems), 1)
         self.assertIn("蓋 999（那覇）", problems[0])
 
+    def test_pokemon_field_must_be_a_list_of_slugs(self) -> None:
+        ok = {**self._feature("a", [_record("487", "国頭")]), "pokemon": ["eevee", "exeggutor-alola"]}
+        bad = {**self._feature("b", [_record("488", "大宜味")]), "pokemon": "イーブイ"}
+        problems = FEATURES.check_feature_groups([ok, bad])
+        self.assertEqual(problems, ['b: pokemon はポケモンのページの slug の配列で書く（例 ["eevee"]）'])
+
     def test_wrong_prefecture_and_duplicates_are_reported(self) -> None:
         other = {**_record("100", "国頭"), "prefecture": "長野県"}
         problems = FEATURES.check_feature_groups([
