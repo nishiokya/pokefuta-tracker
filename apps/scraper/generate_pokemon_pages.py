@@ -1359,6 +1359,12 @@ def generate_html(
       manhole_count: {count},
       lang: '{lang}'
     }});
+    // data-track の付いたリンク（主役の特集へのリンク pokemon_feature_click）のクリックを送る
+    window.PokefutaAnalytics.bindClickTracking({{
+      event_category: 'pokemon_engagement',
+      surface: 'pokemon_lp',
+      pokemon_slug: {slug_js}
+    }});
   </script>
 
   <style>

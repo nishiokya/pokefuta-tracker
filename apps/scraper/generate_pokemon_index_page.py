@@ -1684,15 +1684,15 @@ def generate_html(
       h1 {{ font-size: 24px; }}
       .hero-picks {{ grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; }}
       .hero-jumps a {{ font-size: 12px; padding: 5px 10px; }}
-    }}
-    @media (max-width: 360px) {{
-      .hero-picks {{ gap: 10px 6px; }}
-      .pick-name {{ font-size: 11px; letter-spacing: -.02em; }}
       .fact-grid {{ grid-template-columns: 1fr; }}
       .photos-grid {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
       .ranking-item a {{
         grid-template-columns: 50px 84px minmax(0, 1fr);
       }}
+    }}
+    @media (max-width: 360px) {{
+      .hero-picks {{ gap: 10px 6px; }}
+      .pick-name {{ font-size: 11px; letter-spacing: -.02em; }}
     }}
     {CARD_CSS}
   </style>

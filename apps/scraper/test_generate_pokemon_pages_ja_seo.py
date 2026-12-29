@@ -186,6 +186,8 @@ class PokemonFeatureTests(unittest.TestCase):
         self.assertIn('href="/features/ibusuki-eevee/"', html)
         self.assertIn("<small>特集</small>日本で最初のポケふた、指宿のイーブイ9枚", html)
         self.assertNotIn('class="poke-feature"', _html(PSYDUCK, [YOKOHAMA]))
+        self.assertIn('data-track="pokemon_feature_click"', html)
+        self.assertIn("PokefutaAnalytics.bindClickTracking(", html)
 
 
 class CoFeaturedMapTests(unittest.TestCase):
