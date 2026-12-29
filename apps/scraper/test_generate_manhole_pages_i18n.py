@@ -65,6 +65,26 @@ class ManholePagesI18nTest(unittest.TestCase):
         self.assertIn('<h1 class="hero-title">Eevee Poké Lid in Ibusuki</h1>', html)
         self.assertIn("Type: Normal", html)
 
+    def test_lid_inside_a_pokemon_park_gets_badge_and_section(self) -> None:
+        """日本語版と同じく、ポケモン公園の中の蓋には札と欄が出る（公園名は日本語のまま）。見学時間がある公園は注意も。"""
+        en = self.read("91")
+        self.assertIn("🛝 Inside a Pokémon Park", en)
+        self.assertIn("<section id='pokemon-park'", en)
+        self.assertIn("<span lang='ja'>ラッキー公園 in なみえまち</span>", en)
+        self.assertIn("opened on December 12, 2021", en)
+        self.assertNotIn("id='viewing-hours'", en)
+        zh = self.read("300", "zh-TW")
+        self.assertIn("🛝 位於寶可夢公園內", zh)
+        self.assertIn("id='viewing-hours'", zh)
+        self.assertIn("2023年5月5日開園", zh)
+        # 開園時間・休園日は日本語のまま載せる（訳で落とさない）
+        self.assertIn("<span lang='ja'>9:00〜17:00", zh)
+        self.assertIn("休園日は毎月第2水曜日", self.read("300"))
+
+    def test_lid_outside_parks_has_no_park_section(self) -> None:
+        html = self.read("1")
+        self.assertNotIn("pokemon-park", html)
+
     def test_page_is_traditional_chinese(self) -> None:
         html = self.read("1", "zh-TW")
         self.assertIn('<html lang="zh-TW">', html)

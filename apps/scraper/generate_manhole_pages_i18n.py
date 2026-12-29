@@ -72,6 +72,20 @@ TEXT: dict[str, dict[str, str]] = {
         "preinstall_sub": "Installation is planned.",
         "badge_preinstall": "🚧 Coming soon",
         "badge_provisional": "Not yet on the official site",
+        "badge_park": "🛝 Inside a Pokémon Park",
+        "badge_park_hours": "⚠ Limited viewing hours",
+        "park_heading": "A Poké Lid inside a Pokémon Park",
+        "park_lead": (
+            "This Poké Lid is inside {name}, a Pokémon Park — a playground with {pokemon}-themed play equipment"
+            "{opened}. After seeing the lid, kids can enjoy the playground."
+        ),
+        "park_opened": ", opened on {date}",
+        "park_hours": "The park has opening hours, and the lid can only be seen while it is open. Check the official page before you go.",
+        "park_hours_link": "Official opening hours (Japanese)",
+        "park_hours_label": "Opening hours (in Japanese):",
+        "park_hours_checked": " (checked {date})",
+        "park_official": "Official announcement (Japanese)",
+        "park_feature": "All Pokémon Parks and their Poké Lids (Japanese, {n} parks)",
         "badge_new": "NEW · installed {year}",
         "badge_pref": "{n} in {pref}",
         "badge_city": "{n} in {place}",
@@ -139,6 +153,17 @@ TEXT: dict[str, dict[str, str]] = {
         "preinstall_sub": "預定設置。",
         "badge_preinstall": "🚧 即將設置",
         "badge_provisional": "官方網站尚未刊登",
+        "badge_park": "🛝 位於寶可夢公園內",
+        "badge_park_hours": "⚠ 參觀時間有限制",
+        "park_heading": "位於寶可夢公園內的寶可夢人孔蓋",
+        "park_lead": "這個寶可夢人孔蓋位於寶可夢公園「{name}」內，園內有{pokemon}等寶可夢的遊樂設施{opened}。看完人孔蓋後，孩子們還能在遊樂設施玩耍。",
+        "park_opened": "，於{date}開園",
+        "park_hours": "公園有開放時間，只有在開放時間內才能參觀人孔蓋。出發前請先確認官方資訊。",
+        "park_hours_link": "官方開放時間（日文）",
+        "park_hours_label": "開放時間（日文）：",
+        "park_hours_checked": "（{date} 確認）",
+        "park_official": "官方公告（日文）",
+        "park_feature": "全國寶可夢公園與寶可夢人孔蓋（日文，共{n}處）",
         "badge_new": "NEW・{year}年設置",
         "badge_pref": "{pref}共{n}個",
         "badge_city": "{place}共{n}個",
@@ -300,6 +325,55 @@ def _travel_time(page: DetailPage, minutes: float) -> str:
     return page.t("hours_minutes", h=hours, m=rest) if rest else page.t("hours", h=hours)
 
 
+def _park_date(page: "DetailPage", value: str) -> str:
+    """開園日（YYYY-MM-DD）をその言語の書き方に。読めなければ空。"""
+    try:
+        day = datetime.date.fromisoformat(value)
+    except (TypeError, ValueError):
+        return ""
+    return f"{day:%B} {day.day}, {day.year}" if page.lang == "en" else f"{day.year}年{day.month}月{day.day}日"
+
+
+def park_section_html(page: "DetailPage", park: dict | None, park_count: int) -> str:
+    """ポケモン公園の中にある蓋の欄（日本語版の _park_section_html の訳）。公園名は日本語のまま出す。"""
+    if not park:
+        return ""
+    name = park.get("name", "")
+    pokemon = page.pokemon_name(park.get("pokemon", "")) or park.get("pokemon", "")
+    date = _park_date(page, park.get("open_date", ""))
+    opened = page.t("park_opened", date=date) if date else ""
+    lead = page.t("park_lead", name="\x00", pokemon=pokemon, opened=opened)
+    lead_html = escape(lead).replace("\x00", f"<span lang='ja'>{escape(name)}</span>")
+    hours_html = ""
+    if park.get("viewing_hours"):
+        hours_url = park.get("viewing_hours_url", "")
+        link = (f" <a href='{escape(hours_url)}' target='_blank' rel='noopener noreferrer'>{escape(page.t('park_hours_link'))}</a>"
+                if ja.pokemon_parks.is_official_url(hours_url) else "")
+        # 開園時間と休園日は日本語のまま出す（季節ごとの時間や休園日を訳で落とさない）
+        note = park.get("viewing_hours_note", "")
+        verified = park.get("viewing_hours_verified_at", "")
+        hours_html = (
+            f"<p id='viewing-hours'><strong>{escape(page.t('badge_park_hours'))}</strong> — "
+            f"{escape(page.t('park_hours'))}</p>"
+            f"<p><strong>{escape(page.t('park_hours_label'))}</strong> "
+            f"<span lang='ja'>{escape(park['viewing_hours'])}</span>"
+            + (f"<br><span lang='ja'>{escape(note)}</span>" if note else "")
+            + "</p>"
+            + (f"<p>{link.strip()}{escape(page.t('park_hours_checked', date=verified)) if verified else ''}</p>"
+               if link or verified else "")
+        )
+    links = []
+    url = park.get("official_url", "")
+    if ja.pokemon_parks.is_official_url(url):
+        links.append(f"<a href='{escape(url)}' target='_blank' rel='noopener noreferrer'>{escape(page.t('park_official'))}</a>")
+    links.append(f"<a href='{ja.pokemon_parks.FEATURE_PATH}'>{escape(page.t('park_feature', n=park_count))}</a>")
+    return (
+        "<section id='pokemon-park' class='park-note section-card'>"
+        f"<h2>{escape(page.t('park_heading'))}</h2><p>{lead_html}</p>{hours_html}"
+        f"<p class='park-links'>{' · '.join(links)}</p></section>"
+    )
+
+
 def _related_section(page: DetailPage, *, section_id: str, css: str, heading: str, lead: str, items: str) -> str:
     id_attr = f" id='{section_id}'" if section_id else ""
     lead_html = f"<p>{escape(lead)}</p>" if lead else ""
@@ -318,7 +392,10 @@ def build_page(
     id_to_image_url: dict[str, str],
     ja_to_slug: dict[str, str],
     ogp_dir: Optional[Path] = None,
+    park: dict | None = None,
+    park_count: int = 0,
 ) -> str:
+    """park: この蓋があるポケモン公園（pokemon_parks.parks_by_manhole の1件）。あれば札と欄を出す。"""
     manhole_id = str(manhole.get("id", "")).strip()
     prefecture = manhole.get("prefecture", "")
     pref = page.pref(prefecture)
@@ -408,6 +485,10 @@ def build_page(
         badges.append(f"<span class='hero-badge hero-badge-pre'>{escape(page.t('badge_preinstall'))}</span>")
     if manhole.get("provisional"):
         badges.append(f"<span class='hero-badge hero-badge-provisional'>{escape(page.t('badge_provisional'))}</span>")
+    if park:
+        badges.append(f"<a class='hero-badge hero-badge-park hero-badge-anchor' href='#pokemon-park'>{escape(page.t('badge_park'))}</a>")
+        if park.get("viewing_hours"):
+            badges.append(f"<a class='hero-badge hero-badge-park hero-badge-anchor' href='#viewing-hours'>{escape(page.t('badge_park_hours'))}</a>")
     try:
         added_year = datetime.date.fromisoformat((manhole.get("added_at") or "")[:10]).year
         if added_year >= datetime.date.today().year:
@@ -722,6 +803,8 @@ def build_page(
 
     {location_html}
 
+    {park_section_html(page, park, park_count)}
+
     {nearby_html}
 
     {pokemon_html}
@@ -753,6 +836,7 @@ def generate_all(
     locale: Locale | None = None,
     ogp_dir: Optional[Path] = None,
     next_stops: dict | None = None,
+    parks: list[dict] | None = None,
 ) -> int:
     # 訳の無い自治体は日本語名のまま出す（県ページの訳と同じ。デプロイは止めない）
     missing = pref_i18n.missing_municipalities(manholes, municipality_names, lang)
@@ -763,6 +847,8 @@ def generate_all(
         )
     page = DetailPage(lang, municipality_names, locale)
     index = ja.RelatedIndex(manholes, next_stops)
+    parks = ja.pokemon_parks.load_parks() if parks is None else parks
+    park_index = ja.pokemon_parks.parks_by_manhole(parks)
     id_to_image_url = ja.local_image_urls(manholes, image_dir)
     total = 0
     for manhole in manholes:
@@ -772,6 +858,7 @@ def generate_all(
         photo = ja.page_photo(manhole_id, photos, image_dir, id_to_image_url)
         html = build_page(
             page, manhole, photo, pokemon_meta, index.related(manhole), id_to_image_url, ja_to_slug, ogp_dir,
+            park=park_index.get(manhole_id), park_count=len(park_index),
         )
         out = output_dir / manhole_id
         out.mkdir(parents=True, exist_ok=True)
