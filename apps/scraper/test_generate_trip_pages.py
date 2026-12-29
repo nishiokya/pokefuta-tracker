@@ -107,12 +107,18 @@ class AreaTest(unittest.TestCase):
         entry = DURATIONS["entries"][0]
         route, common = MODULE.area_route(records, entry)
         durations = {"next": {"206": [{"id": "210", "median_minutes": 30}],
-                              "210": [{"id": "209", "median_minutes": 8}]}}
+                              "210": [{"id": "209", "median_minutes": 8}],
+                              "209": [{"id": "207", "median_minutes": 12}],
+                              "207": [{"id": "208", "median_minutes": 20}]}}
         sentences = MODULE.howto_sentences(AREAS[0], records, route, common, entry, durations)
         self.assertIn("いちばん多く回られています", sentences[0])
         self.assertIn("全5か所を1日で回った人は、たいてい1時間20分〜2時間半", sentences[1])
         self.assertTrue(any("続けて歩いて回れます" in s for s in sentences))
         self.assertIn("約30分", sentences[-1])
+        # 区間の時間が1つでも欠けていると「いちばん時間がかかりやすい」は書かない
+        partial_legs = {"next": {"206": [{"id": "210", "median_minutes": 30}]}}
+        self.assertFalse(any("いちばん時間がかかりやすい" in s for s in
+                             MODULE.howto_sentences(AREAS[0], records, route, common, entry, partial_legs)))
         # 手で書いた移動手段（船など）があれば、距離からの推測は書かない
         boat = MODULE.howto_sentences({**AREAS[0], "mode_label": "徒歩＋船"}, records, route, common, None, {})
         self.assertIn("移動は徒歩＋船が目安です。", boat)

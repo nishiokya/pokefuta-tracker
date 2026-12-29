@@ -326,8 +326,10 @@ def howto_sentences(
             )
     minutes = leg_minutes(route, durations, area)
     timed = [(m, i) for i, m in enumerate(minutes) if m is not None]
-    # 区間の差が無い・どこも短いエリア（町田は全部5分）では書かない
-    if len(timed) >= 2 and max(timed)[0] >= HOWTO_SLOW_LEG_MIN and max(timed)[0] > min(timed)[0]:
+    # 全区間の時間がそろっているときだけ比べる（指宿のように集計の無い区間があると「いちばん」と言えない）。
+    # 区間の差が無い・どこも短いエリア（町田は全部5分）でも書かない
+    if (len(timed) >= 2 and len(timed) == len(minutes)
+            and max(timed)[0] >= HOWTO_SLOW_LEG_MIN and max(timed)[0] > min(timed)[0]):
         m, i = max(timed)
         out.append(
             f"いちばん時間がかかりやすいのは{_short_stop_name(area, route[i], route)}から{_short_stop_name(area, route[i + 1], route)}までで、"
