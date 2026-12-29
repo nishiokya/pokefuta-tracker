@@ -767,6 +767,56 @@ def ja_page_title(name: str, manholes: list[dict]) -> str:
     return f"{name}のポケふた{count}枚｜{where}の場所一覧・地図"
 
 
+def access_sentence(manholes: list[dict]) -> str:
+    """駅からの近さの1文（タグ station_front＝駅の中心から150m以内・near_station＝150〜500m。import_stations.py が付ける）。
+
+    1枚しか無い蓋は、公式ページや検索の AI の概要が場所を答えてしまう（2026-12-29）。
+    公式に無い「駅から歩けるか」を先に出す。駅に近い蓋が無ければ空。
+    """
+    front = sum(1 for m in manholes if "station_front" in (m.get("tags") or []))
+    near = sum(1 for m in manholes if "near_station" in (m.get("tags") or []))
+    if not front and not near:
+        return ""
+    if len(manholes) == 1:
+        return ("駅前（最寄り駅の中心から150m以内）にあります。" if front
+                else "最寄り駅から500m以内にあり、駅から歩いて行けます。")
+    parts = []
+    if front:
+        parts.append(f"{front}枚は駅前（150m以内）")
+    if near:
+        parts.append(f"{near}枚は駅から500m以内")
+    return f"{len(manholes)}枚のうち、" + "、".join(parts) + "にあります。"
+
+
+def pokemon_trips(manholes: list[dict], trip_by_manhole: dict[str, dict], limit: int = 3) -> list[dict]:
+    """そのポケモンの蓋が入っている /trip/ エリア（重複なし・枚数の多い順）。"""
+    seen: dict[str, dict] = {}
+    for m in manholes:
+        trip = trip_by_manhole.get(str(m.get("id", "")))
+        if trip and trip["path"] not in seen:
+            seen[trip["path"]] = trip
+    return sorted(seen.values(), key=lambda t: -t["count"])[:limit]
+
+
+def load_trip_links(manholes: list[dict]) -> dict[str, dict]:
+    """マンホールID → /trip/ エリア {"path", "name", "count", "time"}（時間の目安が無ければ time は空）。"""
+    try:
+        from apps.scraper.generate_trip_pages import trip_summaries, trips_by_manhole
+        from apps.scraper.visit_durations import load_durations, load_trip_areas
+    except ModuleNotFoundError as exc:
+        if exc.name != "apps":
+            raise
+        from generate_trip_pages import trip_summaries, trips_by_manhole
+        from visit_durations import load_durations, load_trip_areas
+    areas, durations = load_trip_areas(), load_durations()
+    # 一部の地点だけの時間（「約10〜25分（宇治川沿いの2か所）」）は全体の目安に見えるので出さない
+    times = {path: time for _, path, _, time in trip_summaries(manholes, areas, durations) if "（" not in time}
+    return {
+        mid: {"path": t["path"], "name": t["name"], "count": t["count"], "time": times.get(t["path"], "")}
+        for mid, t in trips_by_manhole(manholes, areas, durations).items()
+    }
+
+
 def pokemon_features(features: list[dict]) -> dict[str, list[dict]]:
     """ポケモンの slug → そのポケモンが主役の特集（特集の JSON の pokemon に書いたもの）。
 
@@ -1017,6 +1067,7 @@ def generate_html(
     plush_photos: list[dict] | None = None,
     manholes_by_id: dict[str, dict] | None = None,
     features: list[dict] | None = None,
+    trips: list[dict] | None = None,
 ) -> str:
     """Return complete HTML for a Pokemon LP page.
 
@@ -1095,6 +1146,16 @@ def generate_html(
         gen_html = f"<p class='poke-gen'>{escape(strings['generation'].format(gen=generation))}</p>"
 
     seo_desc_html = f"<p class='poke-seo-desc'>{escape(seo_desc)}</p>" if seo_desc else ""
+    access_text = access_sentence(manholes) if lang == "ja" else ""
+    access_html = f'<p class="poke-access">{escape(access_text)}</p>' if access_text else ""
+    trip_html = "".join(
+        f'<a class="poke-trip" href="{escape(t["path"])}" data-track="pokemon_trip_click" '
+        f'data-destination="{escape(t["path"])}"><small>ポケふた旅</small>'
+        f'{escape(t["name"])}のポケふた{t["count"]}枚の回り方'
+        + (f'（{escape(t["time"])}）' if t.get("time") else "")
+        + '</a>'
+        for t in (trips or []) if lang == "ja"
+    )
     feature_html = "".join(
         f'<a class="poke-feature" href="{escape(feature_path(f))}" data-track="pokemon_feature_click" '
         f'data-destination="{escape(f["slug"])}"><small>特集</small>{escape(f["title"])}</a>'
@@ -1429,6 +1490,12 @@ def generate_html(
         margin: 0;
       }}
     }}
+    .poke-access {{ margin: 10px 0 0; font-size: .92rem; font-weight: 700; color: #176f68; }}
+    .poke-access::before {{ content: "🚃 "; }}
+    .poke-trip {{ display: block; margin: 8px 0 0; padding: 10px 12px; border-radius: 12px;
+      background: #e8f5f2; color: inherit; font-weight: 800; text-decoration: none; }}
+    .poke-trip small {{ display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px;
+      background: #176f68; color: white; font-size: .72rem; vertical-align: 1px; }}
     .poke-feature {{ display: block; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px;
       background: #fff6dc; color: inherit; font-weight: 800; text-decoration: none; }}
     .poke-feature small {{ display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px;
@@ -1652,6 +1719,8 @@ def generate_html(
     {hero_plush}
     {seo_desc_html}
     {feature_html}
+    {access_html}
+    {trip_html}
     {ai_summary_html}
     <div class="back-links">
       <a href="{escape(pokemon_list_url)}">{escape(breadcrumb_pokemon)}</a>
@@ -1763,6 +1832,7 @@ def main() -> int:
     plush_photos = load_plush_photos(Path(args.tagged), metadata)
     manholes_by_id = {str(m.get("id", "")).strip(): m for m in manholes}
     features_by_pokemon = pokemon_features(load_features(manholes_by_id))
+    trip_by_manhole = load_trip_links(manholes)
     logger.info(f"Plush photos: {sum(len(v) for v in plush_photos.values())} on {len(plush_photos)} pokemon")
     hero_ids = {
         slug: pick_hero_manhole(poke_manholes, representatives.get(slug, ""), photos, image_dir)
@@ -1816,6 +1886,7 @@ def main() -> int:
                 plush_photos=plush_photos.get(slug, []),
                 manholes_by_id=manholes_by_id,
                 features=features_by_pokemon.get(slug, []) if lang == "ja" else [],
+                trips=pokemon_trips(poke_manholes, trip_by_manhole) if lang == "ja" else [],
             )
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             generated += 1

@@ -1,5 +1,6 @@
 import tempfile
 import sys
+import re
 import unittest
 from pathlib import Path
 
@@ -177,7 +178,13 @@ class SectionOrderAndCollapseTest(unittest.TestCase):
 
     def test_japanese_title_says_list_like_the_h1(self) -> None:
         """「ポケふた 一覧」「ポケふた ポケモン一覧」で出るので、タイトルも h1 と同じ「一覧」の形にする。"""
-        self.assertIn("<title>ポケモン別ポケふた一覧｜ポケふた図鑑</title>", self.html)
+        self.assertRegex(self.html, r"<title>ポケモン別ポケふた一覧｜[^<]*｜ポケふた図鑑</title>")
+
+    def test_japanese_page_answers_which_pokemon_appears_most(self) -> None:
+        """「ポケふた 一覧」の検索結果とヒーローで、いちばん多いポケモンを先に答える。"""
+        self.assertIn('<p class="hero-answer">いちばん多く登場するのは', self.html)
+        desc = re.search(r'<meta name="description" content="([^"]*)"', self.html).group(1)
+        self.assertIn("いちばん多く登場するのは", desc)
 
     def test_featured_and_ranking_come_before_the_seo_taxonomy_sections(self) -> None:
         html = self.html

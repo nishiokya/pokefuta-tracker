@@ -11,8 +11,10 @@ from apps.scraper.generate_pokemon_pages import (
     build_co_featured_map,
     generate_html,
     ja_page_heading,
+    access_sentence,
     ja_page_title,
     pokemon_features,
+    pokemon_trips,
 )
 
 
@@ -34,7 +36,7 @@ PSYDUCK = {"slug": "psyduck", "names": {"ja": "コダック", "en": "Psyduck"}}
 PIKACHU = {"slug": "pikachu", "names": {"ja": "ピカチュウ", "en": "Pikachu"}}
 
 
-def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=None, features=None) -> str:
+def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=None, features=None, trips=None) -> str:
     return generate_html(
         slug=pokemon["slug"],
         pokemon=pokemon,
@@ -48,6 +50,7 @@ def _html(pokemon: dict, manholes: list[dict], lang: str = "ja", co_featured=Non
         translate_pref=lambda pref: pref,
         co_featured=co_featured,
         features=features,
+        trips=trips,
     )
 
 
@@ -188,6 +191,35 @@ class PokemonFeatureTests(unittest.TestCase):
         self.assertNotIn('class="poke-feature"', _html(PSYDUCK, [YOKOHAMA]))
         self.assertIn('data-track="pokemon_feature_click"', html)
         self.assertIn("PokefutaAnalytics.bindClickTracking(", html)
+
+
+class AccessAndTripTests(unittest.TestCase):
+    """1枚の蓋は公式や AI の概要に場所を答えられてしまうので、駅からの近さと回り方を出す。"""
+
+    def test_access_sentence_counts_station_tags(self):
+        front = {**YOKOHAMA, "tags": ["station_front"]}
+        near = {**SAKURAGICHO, "tags": ["near_station"]}
+        self.assertEqual(access_sentence([front]), "駅前（最寄り駅の中心から150m以内）にあります。")
+        self.assertEqual(access_sentence([near]), "最寄り駅から500m以内にあり、駅から歩いて行けます。")
+        self.assertEqual(access_sentence([front, near, UJI]), "3枚のうち、1枚は駅前（150m以内）、1枚は駅から500m以内にあります。")
+        self.assertEqual(access_sentence([UJI]), "")
+
+    def test_trips_are_unique_and_largest_first(self):
+        small = {"path": "/trip/uji/", "name": "宇治", "count": 3, "time": ""}
+        big = {"path": "/trip/yokohama/", "name": "横浜", "count": 5, "time": "約2時間"}
+        trips = pokemon_trips([YOKOHAMA, SAKURAGICHO, UJI], {"314": big, "300": big, "400": small})
+        self.assertEqual([t["path"] for t in trips], ["/trip/yokohama/", "/trip/uji/"])
+
+    def test_page_shows_access_and_trip_only_in_japanese(self):
+        trip = {"path": "/trip/yokohama/", "name": "横浜", "count": 5, "time": "約2時間"}
+        lid = {**YOKOHAMA, "tags": ["station_front"]}
+        html = _html(PSYDUCK, [lid], trips=[trip])
+        self.assertIn('<p class="poke-access">駅前（最寄り駅の中心から150m以内）にあります。</p>', html)
+        self.assertIn('href="/trip/yokohama/" data-track="pokemon_trip_click"', html)
+        self.assertIn("横浜のポケふた5枚の回り方（約2時間）", html)
+        en = _html(PSYDUCK, [lid], lang="en", trips=[trip])
+        self.assertNotIn('class="poke-access"', en)
+        self.assertNotIn('class="poke-trip"', en)
 
 
 class CoFeaturedMapTests(unittest.TestCase):
