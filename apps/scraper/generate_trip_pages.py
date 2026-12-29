@@ -43,6 +43,8 @@ try:
         TRIP_BASE,
         _date_label,
         duration_range,
+        duration_span,
+        format_minutes,
         entry_range,
         duration_text,
         mode_hint,
@@ -84,6 +86,8 @@ except ModuleNotFoundError as exc:
         TRIP_BASE,
         _date_label,
         duration_range,
+        duration_span,
+        format_minutes,
         entry_range,
         duration_text,
         mode_hint,
@@ -253,21 +257,177 @@ def _title(area: dict, count: int) -> str:
     return f"{area['name']}のポケふた{count}枚を回る"
 
 
+def _short_stop_name(area: dict, record: dict, route: list[dict] | None = None) -> str:
+    """文の中の地点名。全地点が同じ語で始まる（「京都市 円山公園」「京都市 岡崎公園」）なら、その語を外す。"""
+    name = _stop_name(record)
+    head = name.split(" ", 1)
+    if len(head) < 2:
+        return name
+    names = [_stop_name(r) for r in (route or [record])]
+    if all(n.startswith(head[0] + " ") for n in names):
+        return head[1]
+    return name
+
+
+def _description_route_phrase(common: bool, entry: dict | None, minutes: list[int | None]) -> str:
+    """説明文の「何が載っているか」。撮影記録の順路が無いエリア（能登・小笠原）では「よく回られる」と書かない。"""
+    order = "よく回られる順番" if common and entry else "回る順番の目安"
+    return f"{order}と区間ごとの時間。" if any(m is not None for m in minutes) else f"{order}。"
+
+
+def _howto_title(area: dict, count: int) -> str:
+    """ページの見出し。検索の「◯◯ ポケふた 回り方」に合わせる（JSON-LD やカードの名前は _title のまま）。"""
+    return f"{area['name']}のポケふた{count}枚の回り方"
+
+
+# 「回り方のコツ」で「続けて歩ける」と書く区間の直線距離
+HOWTO_WALK_PAIR_KM = 1.5
+# 「いちばん時間がかかりやすい区間」を書く最短の時間（分）
+HOWTO_SLOW_LEG_MIN = 15
+
+
+def howto_sentences(
+    area: dict, records: list[dict], route: list[dict], common: bool,
+    entry: dict | None, durations: dict | None,
+) -> list[str]:
+    """「回り方のコツ」の文。順番・所要時間・距離・区間の時間から作る。
+
+    手で書いた文は trip_areas.json の caution（予約制の施設の中の1枚など、行く前に必ず知っておくこと）だけで、先頭に置く。
+    """
+    first, last = _short_stop_name(area, route[0], route), _short_stop_name(area, route[-1], route)
+    out = [area["caution"]] if area.get("caution") else []
+    out.append(
+        f"{first}から回り始めて{last}で終える順番が、いちばん多く回られています（逆回りも含む）。"
+        if common and entry else
+        f"{first}から{last}へ、直線距離の合計が短くなる順に回るのがおすすめです。"
+    )
+    if entry and entry.get("measured_label"):
+        out.append(
+            f"{entry['measured_label']}を回った人は、たいてい"
+            f"{duration_span(entry['p25_minutes'], entry['p75_minutes'])}ほどかかっています。"
+        )
+    elif entry:
+        out.append(
+            f"全{len(route)}か所を1日で回った人は、たいてい"
+            f"{duration_span(entry['p25_minutes'], entry['p75_minutes'])}ほどかかっています。"
+        )
+    if area.get("mode_label"):
+        out.append(f"移動は{area['mode_label']}が目安です。")
+    else:
+        out.append(mode_hint(records))
+    legs = [distance_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(route, route[1:])]
+    if not area.get("mode_label") and travel_mode(records) != "walk":
+        near = [i for i, km in enumerate(legs) if km <= HOWTO_WALK_PAIR_KM]
+        if near:
+            i = min(near, key=lambda j: legs[j])
+            out.append(
+                f"{_short_stop_name(area, route[i], route)}と{_short_stop_name(area, route[i + 1], route)}は"
+                f"{muni_page._leg_label(legs[i]).replace('次まで', '').replace('次は', '')}なので、続けて歩いて回れます。"
+            )
+    minutes = leg_minutes(route, durations, area)
+    timed = [(m, i) for i, m in enumerate(minutes) if m is not None]
+    # 全区間の時間がそろっているときだけ比べる（指宿のように集計の無い区間があると「いちばん」と言えない）。
+    # 区間の差が無い・どこも短いエリア（町田は全部5分）でも書かない
+    if (len(timed) >= 2 and len(timed) == len(minutes)
+            and max(timed)[0] >= HOWTO_SLOW_LEG_MIN and max(timed)[0] > min(timed)[0]):
+        m, i = max(timed)
+        out.append(
+            f"いちばん時間がかかりやすいのは{_short_stop_name(area, route[i], route)}から{_short_stop_name(area, route[i + 1], route)}までで、"
+            f"次の1枚を撮るまで約{format_minutes(m)}です。"
+        )
+    return out
+
+
+def _howto_html(
+    area: dict, records: list[dict], route: list[dict], common: bool,
+    entry: dict | None, durations: dict | None,
+) -> str:
+    items = "".join(
+        f"<li>{escape(s)}</li>"
+        for s in howto_sentences(area, records, route, common, entry, durations)
+    )
+    return (
+        '<section class="visit-guide trip-howto" aria-labelledby="howto-heading">'
+        f'<h2 id="howto-heading">{escape(area["name"])}のポケふたの回り方のコツ</h2>'
+        f'<ul class="howto-list">{items}</ul></section>'
+    )
+
+
+# ヒーローに並べる風景写真の枚数（縮小版は 300px 幅なので、大きく1枚より小さく数枚）
+HERO_SCENE_LIMIT = 4
+
+
+def hero_scenes_html(route: list[dict], landscapes: dict[str, str] | None, area: dict | None = None) -> str:
+    """回る順に、各地点の周辺の風景を1枚ずつ（写真のある地点だけ。2枚未満なら出さない）。"""
+    if not landscapes:
+        return ""
+    figures = []
+    for n, record in enumerate(route, 1):
+        url = landscapes.get(str(record["id"]))
+        if not url:
+            continue
+        name = _short_stop_name(area or {}, record, route)
+        figures.append(
+            f'<figure><img src="{_escape_attr(url)}" alt="{_escape_attr(_stop_name(record) + "周辺の風景")}" '
+            'loading="lazy" decoding="async" width="300" height="400">'
+            f'<figcaption><b>{n}</b>{escape(name)}</figcaption></figure>'
+        )
+        if len(figures) == HERO_SCENE_LIMIT:
+            break
+    if len(figures) < 2:
+        return ""
+    return f'<div class="hero-scenes" aria-label="ルートの風景">{"".join(figures)}</div>'
+
+
 def _stop_name(record: dict) -> str:
     return guide_stop_name(record)
 
 
+def leg_minutes(route: list[dict], durations: dict | None, area: dict | None = None) -> list[int | None]:
+    """区間ごとの時間（分）。visit_durations.json の next の「A を撮ってから次に B を撮るまで」の中央値。
+
+    向きのある集計なので、B→A の値は A→B に使わない（集計に無い区間は None）。
+    移動だけでなく寄り道や食事も入る。
+    trip_areas.json の duration（一部の地点の時間だけ出すエリア。宇治の館内の1枚など）があれば、
+    その地点どうしの区間だけ出す（予約待ちの時間を区間の目安に見せないため）。
+    """
+    next_stops = (durations or {}).get("next") or {}
+    partial = (area or {}).get("duration")
+    measured = {str(i) for i in partial["manhole_ids"]} if partial else None
+    out: list[int | None] = []
+    for a, b in zip(route, route[1:]):
+        if measured is not None and not {str(a["id"]), str(b["id"])} <= measured:
+            out.append(None)
+            continue
+        hits = [s["median_minutes"] for s in next_stops.get(str(a["id"]), []) if str(s.get("id")) == str(b["id"])]
+        out.append(hits[0] if hits else None)
+    return out
+
+
+def _leg_html(km: float, minutes: int | None) -> str:
+    distance = muni_page._leg_label(km)
+    if minutes is None:
+        return f'<span class="route-leg">{distance}</span>'
+    # 「次まで直線約3.8km」→「次まで約1時間10分（直線約3.8km）」
+    detail = "すぐ近く" if km < 0.1 else distance.replace("次まで", "")
+    return (
+        f'<span class="route-leg">次まで約{format_minutes(minutes)}'
+        f'<small>（{detail}）</small></span>'
+    )
+
+
 def _route_html(
     area: dict, route: list[dict], common: bool, entry: dict | None,
-    landscapes: dict[str, str] | None = None,
+    landscapes: dict[str, str] | None = None, durations: dict | None = None,
 ) -> str:
     legs = [distance_km(a["lat"], a["lng"], b["lat"], b["lng"]) for a, b in zip(route, route[1:])]
+    minutes = leg_minutes(route, durations, area)
     items = "".join(
         f'<li>{scenery_html([r], landscapes)}<a href="#manhole-{_escape_attr(str(r["id"]))}" data-track="trip_stop_click" '
         f'data-surface="route" data-destination="manhole_list" data-position="{i + 1}" '
         f'data-content-id="{_escape_attr(str(r["id"]))}">{escape(_stop_name(r))}</a>'
         f'<span>{escape(str(r.get("address") or ""))}</span>'
-        + (f'<span class="route-leg">{muni_page._leg_label(legs[i])}</span>' if i < len(legs) else "")
+        + (_leg_html(legs[i], minutes[i]) if i < len(legs) else "")
         + "</li>"
         for i, r in enumerate(route)
     )
@@ -276,6 +436,11 @@ def _route_html(
         if common and entry else "各地点を直線で結び、総距離が短くなる順に巡るコースです。"
     )
     lead += f" 各区間の合計は直線で約{sum(legs):.1f}kmです。"
+    if any(m is not None for m in minutes):
+        lead += (
+            " 区間の時間は、その1枚を撮ってから次の1枚を撮るまでの時間の中央値です。"
+            "移動のほか、寄り道や食事の時間も入ります。"
+        )
     links = ""
     if has_route_link(route):
         segments = muni_page._route_segments(route)
@@ -489,14 +654,17 @@ def build_area_page(
     pref_slug = pref.PREFECTURE_SLUGS[area["prefecture"]]
     path = trip_path(area)
     canonical = f"{BASE_URL}{path}"
-    title = f"{_title(area, count)}ルートと所要時間｜ポケふた旅"
+    title = f"{_howto_title(area, count)}｜順番と所要時間｜ポケふた旅"
     time_phrase = (
         f"所要時間は{entry_range(entry)}。"
         if entry else ""
     )
+    # 検索結果の説明。行く前に必ず知っておくこと（caution）があれば、それを先に出す
     description = (
-        f"{area['prefecture']}・{area['name']}のポケふた{count}枚を回る順番。"
-        f"{time_phrase}{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
+        f"{area['prefecture']}・{area['name']}のポケふた{count}枚の回り方。"
+        f"{area.get('caution') or _description_route_phrase(common, entry, leg_minutes(route, durations, area))}"
+        f"{time_phrase}移動の目安は{mode_label(area, records)}。"
+        f"{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
     )
     map_points = [
         {
@@ -563,7 +731,7 @@ def build_area_page(
     <header class="hero trip-area-hero">
       <div class="hero-main">
         <p class="hero-kicker">ポケふた旅 {escape(area['prefecture'])}</p>
-        <h1>{escape(_title(area, count))}</h1>
+        <h1>{escape(_howto_title(area, count))}</h1>
         {f"<p>{escape(area['intro'])}</p>" if area.get('intro') else ""}
         <div class="hero-actions">
           <a class="button primary" href="#route" data-track="trip_route_click"
@@ -571,15 +739,18 @@ def build_area_page(
           <a class="button tertiary" href="#prefecture-map" data-track="trip_map_click"
             data-surface="hero" data-destination="trip_map">地図で見る</a>
         </div>
+        {hero_scenes_html(route, landscapes, area)}
       </div>
       {_hero_photos_html(route)}
     </header>
+
+    {_howto_html(area, records, route, common, entry, durations)}
 
     {_time_html(area, records, entry, durations)}
 
     {_affiliate_card_html(area, pref_slug, route)}
 
-    {_route_html(area, route, common, entry, landscapes)}
+    {_route_html(area, route, common, entry, landscapes, durations)}
 
     {_access_html(area)}
 
@@ -617,6 +788,13 @@ def build_area_page(
 </body>
 </html>
 """
+
+
+def hero_answer(hero_areas: list[tuple[dict, list[dict]]]) -> str:
+    """「ポケふたの回りやすい県は？」への1文。ヒーローのカードと同じエリアを同じ順で挙げる（選び方は /trip/ の方針のまま）。"""
+    # 時間はすぐ下のカードに出るので、ここは名前と枚数だけ（宇治の「（宇治川沿いの2か所）」で括弧が重なるため）
+    parts = [f"{area['name']}（{area['prefecture']}・{len(records)}枚）" for area, records in hero_areas]
+    return f"1日で回りやすいのは、{'、'.join(parts)}など。"
 
 
 def _analytics_script(page_path: str, page_type: str, prefecture_slug: str = "") -> str:
@@ -665,10 +843,11 @@ def build_index_page(
     areas: list[tuple[dict, list[dict]]], durations: dict, compact: list[tuple[str, str, int, float, str]],
     landscapes: dict[str, str] | None = None,
 ) -> str:
-    title = "ポケふた旅｜1日で回れるルート｜ポケふた図鑑"
+    # 検索の「ポケふた 回り方」「ポケふたの回りやすい県」に合わせる（2026-12-29）
+    title = "ポケふたの回り方｜1日で回れるエリア別ルートと所要時間｜ポケふた図鑑"
     description = (
-        "1日で巡れるポケふた（ポケモンマンホール）のエリア別ルート。"
-        "地図と所要時間の目安を、旅の計画に。"
+        "ポケふた（ポケモンマンホール）の回り方を、1日で回れるエリア別に。"
+        "よく回られる順番と所要時間、移動手段の目安。"
     )
     canonical = f"{BASE_URL}{TRIP_BASE}"
 
@@ -718,6 +897,7 @@ def build_index_page(
     # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
     hero_areas = [(a, rs) for a, rs in measured if modes[a["slug"]] != "car"][:3]
     picks_html = (
+        f'<p class="hero-answer">{escape(hero_answer(hero_areas))}</p>'
         f'<div class="hero-picks">{"".join(pick(a, rs) for a, rs in hero_areas)}</div>' if hero_areas else ""
     )
     pending_html = (
@@ -815,8 +995,22 @@ TRIP_CSS = """
       width: 28px; line-height: 28px; }
     .route-stops li:not(:last-child)::after { content: "↓"; position: absolute; bottom: -17px;
       left: 16px; color: #6b3898; line-height: 18px; font-weight: bold; }
-    .route-stops .trip-scene { float: right; width: min(32%, 132px); aspect-ratio: 4/3;
-      object-fit: cover; margin-left: 8px; border-radius: 8px; }
+    .route-stops .trip-scene { float: right; width: min(40%, 180px); aspect-ratio: 3/4;
+      object-fit: cover; margin-left: 10px; border-radius: 10px; }
+    .route-stops li:has(.trip-scene) { min-height: 150px; }
+    .route-stops .route-leg small { font-weight: 600; color: #62564a; }
+    .howto-list { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.7; }
+    .hero-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; max-width: 520px; }
+    .hero-scenes figure { margin: 0; min-width: 0; }
+    .hero-scenes img { display: block; width: 100%; height: auto; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; }
+    .hero-scenes figcaption { margin-top: 4px; font-size: .74rem; color: #62564a; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; }
+    .hero-scenes figcaption b { display: inline-block; min-width: 16px; margin-right: 3px; border-radius: 8px;
+      background: #6b3898; color: white; text-align: center; font-size: .7rem; line-height: 16px; }
+    @media (max-width: 439px) {
+      .hero-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .hero-scenes figure:nth-child(4) { display: none; }
+    }
     /* ヒーローの右の蓋の写真は PC だけ（スマホは見出しと「回る順番を見る」を1画面目に残す） */
     @media (max-width: 700px) {
       .trip-area-hero .hero-side { display: none; }
