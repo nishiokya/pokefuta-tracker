@@ -55,7 +55,8 @@ try:
     from apps.scraper.generate_trip_pages import area_records, area_route
     from apps.scraper.manhole_tile_image import responsive_attrs, tile_image_url
     from apps.scraper.visit_durations import (
-        duration_range, entry_range, find_entry, load_durations, load_trip_areas, mode_label, trip_path,
+        duration_range, entry_range, find_entry, load_durations, load_trip_areas, mode_label, recommended_picks,
+        trip_path,
     )
     from apps.scraper.photo_caption import JST, format_photo_date, to_jst_date
     from apps.scraper.prefectures import PREFECTURE_ORDER, PREFECTURE_SLUGS, REGIONS
@@ -73,7 +74,8 @@ except ModuleNotFoundError as exc:
     from generate_trip_pages import area_records, area_route
     from manhole_tile_image import responsive_attrs, tile_image_url
     from visit_durations import (
-        duration_range, entry_range, find_entry, load_durations, load_trip_areas, mode_label, trip_path,
+        duration_range, entry_range, find_entry, load_durations, load_trip_areas, mode_label, recommended_picks,
+        trip_path,
     )
     from photo_caption import JST, format_photo_date, to_jst_date
     from prefectures import PREFECTURE_ORDER, PREFECTURE_SLUGS, REGIONS
@@ -382,22 +384,21 @@ def build_trips(
 ) -> tuple[list[dict], int]:
     """(カードに出すエリア, /trip/ のエリア数)。
 
-    カードは、かかる時間の目安があるエリアを枚数が多い順・同数なら時間が長い順に。/trip/ の一覧と同じ数え方。
+    カードは /trip/ のヒーローと同じおすすめ順（徒歩が先・同じ移動手段では回った人が多い順・車中心は除く）。
+    トップと /trip/ でおすすめが食い違わないよう、選び方は visit_durations.recommended_picks に1本化している。
     """
     if not areas_path or not durations_path:
         return [], 0
     durations = load_durations(durations_path, areas_path)
     by_id = {str(r.get("id", "")): r for r in records}
-    trips = []
-    total = 0
+    areas = []
     for area in load_trip_areas(areas_path):
         rs = area_records(area, by_id)
-        if rs is None:
-            continue
-        total += 1
+        if rs is not None:
+            areas.append((area, rs))
+    trips = []
+    for area, rs in recommended_picks(areas, durations, limit):
         entry = find_entry(rs, durations)
-        if not entry:
-            continue
         trips.append({
             "slug": area["slug"],
             "name": area["name"],
@@ -409,8 +410,7 @@ def build_trips(
             "mode": mode_label(area, rs),
             "thumbs": trip_thumbs_html(area_route(rs, entry)[0], image_dir),
         })
-    trips.sort(key=lambda t: (-t["count"], -t["minutes"], t["slug"]))
-    return trips[:limit], total
+    return trips, len(areas)
 
 
 def _newest_first(records: list[dict]) -> list[dict]:

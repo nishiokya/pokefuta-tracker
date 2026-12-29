@@ -53,6 +53,9 @@ try:
         spread_km,
         travel_mode,
         find_entry,
+        MODE_RANK,
+        recommended_order,
+        recommended_picks,
         load_durations,
         load_trip_areas,
         trip_path,
@@ -96,6 +99,9 @@ except ModuleNotFoundError as exc:
         spread_km,
         travel_mode,
         find_entry,
+        MODE_RANK,
+        recommended_order,
+        recommended_picks,
         load_durations,
         load_trip_areas,
         trip_path,
@@ -871,17 +877,10 @@ def build_index_page(
             f'{time}<small>移動手段：{escape(mode)}</small></a>'
         )
 
-    measured = [(a, rs) for a, rs in areas if find_entry(rs, durations)]
+    # 一覧は 徒歩 → バス・自転車 → 車 の順。同じ移動手段では回った人が多い順（トップのルートと同じ順）
+    measured = recommended_order(areas, durations)
     pending = [(a, rs) for a, rs in areas if not find_entry(rs, durations)]
-    # visit_durations.json は回った人が多い順に並んでいる（人数そのものは書かない）
-    rank = {",".join(e["manhole_ids"]): i for i, e in enumerate(durations.get("entries", []))}
-    # 一覧は 徒歩 → バス・自転車 → 車 の順。同じ移動手段では回った人が多い順
-    mode_rank = {"walk": 0, "bus": 1, "car": 2}
-    measured.sort(key=lambda t: (
-        mode_rank[modes[t[0]["slug"]]],
-        rank.get(",".join(find_entry(t[1], durations)["manhole_ids"]), len(rank)),
-    ))
-    pending.sort(key=lambda t: mode_rank[modes[t[0]["slug"]]])
+    pending.sort(key=lambda t: MODE_RANK[modes[t[0]["slug"]]])
     def pick(area: dict, records: list[dict]) -> str:
         entry = find_entry(records, durations)
         return (
@@ -895,8 +894,8 @@ def build_index_page(
             f'<small>{escape(mode_label(area, records))}</small></span></a>'
         )
 
-    # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
-    hero_areas = [(a, rs) for a, rs in measured if modes[a["slug"]] != "car"][:3]
+    # 車中心のエリアは下の一覧だけに残す。トップの「1日で回るルート」も同じ選び方
+    hero_areas = recommended_picks(areas, durations, 3)
     picks_html = (
         f'<p class="hero-answer">{escape(hero_answer(hero_areas))}</p>'
         f'<div class="hero-picks">{"".join(pick(a, rs) for a, rs in hero_areas)}</div>' if hero_areas else ""
