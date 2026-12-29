@@ -1317,7 +1317,8 @@ def generate_html(
       background: #efe6d6; border: 3px solid #fff; box-shadow: 0 4px 12px rgba(88, 73, 62, .18);
       transition: transform .15s;
     }}
-    .pick-photo img {{ display: block; width: 100%; height: 100%; object-fit: cover; }}
+    /* 中の画像の形（正方形・object-fit）は共通の [data-zukan-image] に任せる。ここで上書きすると
+       test_zukan_cards が止める（デプロイの前に走る） */
     .hero-pick:hover .pick-photo {{ transform: scale(1.06); }}
     .pick-name {{
       margin-top: 5px; max-width: 100%; font-size: 12px; font-weight: 800; line-height: 1.25;
