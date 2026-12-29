@@ -242,7 +242,7 @@ class AnalyticsContractTest(unittest.TestCase):
         """AGENTS.md: イベント発生箇所は surface で表し、source を引数に使わない。"""
         text = (ROOT / "web" / "index.html").read_text(encoding="utf-8")
         self.assertNotRegex(text, r"trackEvent\([^)]*\bsource:")
-        self.assertIn("surface:'top_search_ways'", text)
+        self.assertIn("surface:'top_hero_quick'", text)
 
 
 if __name__ == "__main__":
