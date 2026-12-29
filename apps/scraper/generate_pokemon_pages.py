@@ -780,12 +780,14 @@ def access_sentence(manholes: list[dict]) -> str:
     if len(manholes) == 1:
         return ("駅前（最寄り駅の中心から150m以内）にあります。" if front
                 else "最寄り駅から500m以内にあり、駅から歩いて行けます。")
-    parts = []
-    if front:
-        parts.append(f"{front}枚は駅前（150m以内）")
-    if near:
-        parts.append(f"{near}枚は駅から500m以内")
-    return f"{len(manholes)}枚のうち、" + "、".join(parts) + "にあります。"
+    # near_station は150m超〜500mだけの区分なので、「500m以内」は駅前と足した数で言う（Copilot の指摘）
+    total = len(manholes)
+    if not near:
+        return f"{total}枚のうち{front}枚は駅前（150m以内）にあります。"
+    within = front + near
+    if not front:
+        return f"{total}枚のうち{within}枚は駅から500m以内にあります。"
+    return f"{total}枚のうち{within}枚は駅から500m以内で、そのうち{front}枚は駅前（150m以内）です。"
 
 
 def pokemon_trips(manholes: list[dict], trip_by_manhole: dict[str, dict], limit: int = 3) -> list[dict]:

@@ -201,7 +201,10 @@ class AccessAndTripTests(unittest.TestCase):
         near = {**SAKURAGICHO, "tags": ["near_station"]}
         self.assertEqual(access_sentence([front]), "駅前（最寄り駅の中心から150m以内）にあります。")
         self.assertEqual(access_sentence([near]), "最寄り駅から500m以内にあり、駅から歩いて行けます。")
-        self.assertEqual(access_sentence([front, near, UJI]), "3枚のうち、1枚は駅前（150m以内）、1枚は駅から500m以内にあります。")
+        # 500m以内は駅前も含めた数（near_station は150m超だけの区分）
+        self.assertEqual(access_sentence([front, near, UJI]), "3枚のうち2枚は駅から500m以内で、そのうち1枚は駅前（150m以内）です。")
+        self.assertEqual(access_sentence([front, UJI]), "2枚のうち1枚は駅前（150m以内）にあります。")
+        self.assertEqual(access_sentence([near, UJI]), "2枚のうち1枚は駅から500m以内にあります。")
         self.assertEqual(access_sentence([UJI]), "")
 
     def test_trips_are_unique_and_largest_first(self):
