@@ -887,11 +887,12 @@ def build_index_page(
         return (
             f'<a class="hero-pick" href="{_escape_attr(trip_path(area))}" data-track="trip_card_click" '
             f'data-surface="trip_hero" data-destination="{_escape_attr(area["slug"])}">'
-            f'<span>{escape(area["prefecture"])}</span>'
-            f'<b>{escape(area["name"])} {len(records)}枚</b>'
+            # 県名とエリア名、所要時間と移動手段をそれぞれ1行にまとめる（スマホで縦に伸びていた）
+            f'<span class="pick-line"><span>{escape(area["prefecture"])}</span>'
+            f'<b>{escape(area["name"])} {len(records)}枚</b></span>'
             f'{card_thumbs_html(records, entry)}'
-            f'<strong>{escape(entry_range(entry))}</strong>'
-            f'<small>移動手段：{escape(mode_label(area, records))}</small></a>'
+            f'<span class="pick-line"><strong>{escape(entry_range(entry))}</strong>'
+            f'<small>{escape(mode_label(area, records))}</small></span></a>'
         )
 
     # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
@@ -984,6 +985,10 @@ TRIP_CSS = """
     .hero:not(.trip-area-hero) .hero-pick {
       border: 1px solid rgba(93,67,35,.12); border-radius: 14px; background: rgba(255,255,255,.75);
     }
+    .hero-pick .pick-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    /* 県名の小さい字（.hero-pick > span:first-child）は1行目の中の県名にだけ効かせる */
+    .hero-pick > .pick-line:first-child { color: inherit; font-size: inherit; font-weight: inherit; }
+    .hero-pick .pick-line > span { color: #75685c; font-size: .75rem; font-weight: 800; }
     .trip-card .trip-scene { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 9px; margin-bottom: 6px; }
     .trip-stop { display: flex; position: relative; margin: 6px 3px 0 0; }
     .trip-stop b, .route-stops li::before {
