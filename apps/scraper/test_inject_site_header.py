@@ -253,6 +253,16 @@ class InjectSiteHeaderTest(unittest.TestCase):
         ko = inject(BARE.replace("<html>", '<html lang="ko">'))
         self.assertIn("포켓몬 맨홀 정보는", ko)
 
+    def test_footer_has_only_the_legal_links(self):
+        """フッターは このサイトについて・プライバシー・お問い合わせ だけ（他の導線はメニューとヘッダーにある）。"""
+        result = inject(BARE)
+        footer = result[result.index('<nav class="site-footer"'):]
+        links = re.findall(r'<a class="site-footer__link" href="([^"]+)"', footer)
+        self.assertEqual(links, [
+            "https://pokefuta.com/about?from=data", "./privacy.html", "https://pokefuta.com/about?from=data#contact",
+        ])
+        self.assertIn('class="site-footer__note"', footer)
+
     def test_info_and_x_links(self):
         result = inject(BARE)
         self.assertIn('href="https://pokefuta.com/about?from=data"', result)
@@ -270,12 +280,12 @@ class InjectSiteHeaderTest(unittest.TestCase):
         # スイッチャーのメニューは X だけ（ブログはほとんど押されないので外した）
         self.assertNotIn('data-blog-link="site_switch"', header)
         self.assertIn('href="https://x.com/pokemonmanhole"', header)
-        # フッターにもブログと X
+        # フッターは法的な3つだけ（ブログは PC ヘッダー、X はメニュー）
         footer = result[result.index('<nav class="site-footer"'):]
-        self.assertIn('data-blog-link="footer"', footer)
-        self.assertIn('href="https://x.com/pokemonmanhole"', footer)
+        self.assertNotIn('data-blog-link="footer"', footer)
+        self.assertNotIn('href="https://x.com/pokemonmanhole"', footer)
         # 外部サイトなので新しいタブで開く
-        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 2)
+        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 1)
 
     def test_blog_link_says_japanese_on_translated_pages(self):
         result = inject('<html lang="en"><head></head><body></body></html>')
@@ -367,7 +377,7 @@ class GalleryLinkTest(unittest.TestCase):
         self.assertIn('<a class="site-header__link" href="../features/">特集</a>', result)
         self.assertIn('<a class="site-header__link" href="../gallery/">ギャラリー</a>', result)
         self.assertIn('<a class="site-switch__sub" href="../gallery/">写真ギャラリー</a>', result)
-        self.assertIn('<a class="site-footer__link" href="../gallery/">写真ギャラリー</a>', result)
+        self.assertNotIn('<a class="site-footer__link" href="../gallery/">', result)
         self.assertIn('<a class="site-header__link" href="../trip/">ポケふた旅</a>', result)
         self.assertEqual(result.count('class="site-header__link'), 8)
         # SP の下タブから外した特集と集計はメニュー（プルダウン）から行ける

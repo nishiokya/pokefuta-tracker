@@ -273,19 +273,17 @@ BOTTOM_TABS_TEMPLATE = """<nav class="site-tabs" aria-label="{tabs_aria}" data-n
 </nav>"""
 
 
-# SP ヘッダーから外した導線の受け皿。
-# 全画面地図ページ（map.html / gmanhole_map.html）は本文がビューポート固定で
-# フッターに到達できないため、同じ3つをスイッチャーのメニューにも常設している。
-# どちらか片方だけ消さないこと。
+# フッターは「このサイトについて・プライバシー・お問い合わせ」と非公式の注記だけ（2026-12-29）。
+# デザインふた・ギャラリー・X はスイッチャーのメニューに、デザインふた・ギャラリー・ブログは PC ヘッダーにあり、
+# ヘッダーのリンクは SP でも HTML に入っているので、フッターから外しても内部リンクは減らない。
+# 全画面地図ページ（map.html / gmanhole_map.html）はフッターに到達できないため、
+# このサイトについて・プライバシーはスイッチャーのメニューにも常設している。どちらか片方だけ消さないこと。
 # ⚠️ <footer> にしないこと。既存ページが <footer role="contentinfo"> を持っており、
 # ラベルの無い contentinfo が2つになる。中身はリンク一覧なので nav が正しい。
 FOOTER_TEMPLATE = """<nav class="site-footer" aria-label="{footer_aria}">
-  <a class="site-footer__link" href="{asset_base}character_manholes.html">{nav_character}</a>{gallery_footer}
   <a class="site-footer__link" href="{about_url}">{about}</a>
   <a class="site-footer__link" href="{privacy_url}">{privacy}</a>
   <a class="site-footer__link" href="{contact_url}">{contact}</a>
-  <a class="site-footer__link" href="{blog_url}" target="_blank" rel="noopener noreferrer" data-blog-link="footer">{blog_title}</a>
-  <a class="site-footer__link" href="{x_url}" target="_blank" rel="noopener noreferrer"><b>X</b> @pokemonmanhole</a>
   <p class="site-footer__note">&copy; 2025-{year} data.pokefuta.com · {unofficial} · {credit}</p>
 </nav>"""
 
@@ -337,7 +335,7 @@ TRIP_LABEL = "ポケふた旅"
 
 def _japanese_content_links(language: str, asset_base: str, active: str | None) -> dict[str, str]:
     if language != "ja":
-        return {"features_nav": "", "trip_nav": "", "content_subs": "", "gallery_nav": "", "gallery_sub": "", "gallery_footer": ""}
+        return {"features_nav": "", "trip_nav": "", "content_subs": "", "gallery_nav": "", "gallery_sub": ""}
     href = f"{asset_base}gallery/"
     current = " is-active" if active == "gallery" else ""
     features_current = " is-active" if active == "features" else ""
@@ -351,7 +349,6 @@ def _japanese_content_links(language: str, asset_base: str, active: str | None) 
         "features_nav": f'\n      <a class="site-header__link{features_current}" href="{asset_base}features/">特集</a>',
         "gallery_nav": f'\n      <a class="site-header__link{current}" href="{href}">{GALLERY_LABEL}</a>',
         "gallery_sub": f'\n        <a class="site-switch__sub" href="{href}">{GALLERY_LONG_LABEL}</a>',
-        "gallery_footer": f'\n  <a class="site-footer__link" href="{href}">{GALLERY_LONG_LABEL}</a>',
     }
 
 
