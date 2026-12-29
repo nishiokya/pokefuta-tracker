@@ -121,7 +121,7 @@ class ManholePageParkTest(unittest.TestCase):
         html = _generate(park=park)
         self.assertIn("href='#viewing-hours'>⚠ 見学時間に制限あり</a>", html)
         self.assertIn("id='viewing-hours'", html)
-        self.assertIn("開園時間外はポケふたを見学できません", html)
+        self.assertIn("公式の案内では、開園時間外は見学できません", html)
         self.assertIn("11〜2月 8:30〜17:00", html)
         self.assertIn("閉園時に駐車場も施錠", html)
         self.assertIn('href="https://example.jp/hours"', html)
@@ -131,6 +131,27 @@ class ManholePageParkTest(unittest.TestCase):
         html = _generate(park=PARK)
         self.assertNotIn("見学時間に制限あり", html)
         self.assertNotIn("id='viewing-hours'", html)
+
+    def test_official_visit_note_in_location_section(self) -> None:
+        note = pages._official_visit_note
+        self.assertEqual(
+            note({"installation_note": "※ご来場の際は、鈴鹿市伝統産業会館の営業日・時間をご確認ください。"}, None),
+            "ご来場の際は、鈴鹿市伝統産業会館の営業日・時間をご確認ください。",
+        )
+        self.assertIn("チケット", note({"installation_note": "※チケット（有料）が必要です。"}, None))
+        # 移設・工事のお知らせ、設置前の蓋、公園の欄に見学時間が出る蓋は出さない
+        self.assertEqual(note({"installation_note": "2024年12月2日より記載住所へ移設しました"}, None), "")
+        self.assertEqual(note({"installation_note": "開園時間に注意", "installed": False}, None), "")
+        self.assertEqual(note({"installation_note": "開園時間に注意"}, {"viewing_hours": "9:00〜19:00"}), "")
+        self.assertEqual(note({}, None), "")
+
+        html = pages.generate_html(
+            manhole=_manhole(installation_note="※営業日・時間を<ご確認>ください。"), photo=None, pokemon_meta={},
+            nearby=[], same_pref=[], pref_total=0, same_pokemon=[], id_to_image_url={},
+        )
+        self.assertIn("<dt>見学の注意</dt>", html)
+        self.assertIn("公式の案内：営業日・時間を&lt;ご確認&gt;ください。", html)
+        self.assertNotIn("見学の注意", _generate())
 
     def test_no_park_no_section(self) -> None:
         html = _generate()

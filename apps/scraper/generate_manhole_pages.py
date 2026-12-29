@@ -871,6 +871,20 @@ PLUSH_SECTION_CSS = PHOTO_MEDIA_CSS + """
 """
 
 
+_VISIT_NOTE_RE = re.compile(r"営業|開園|開館|時間|チケット")
+
+
+def _official_visit_note(manhole: dict, park: Optional[dict]) -> str:
+    """公式の案内（installation_note）のうち、見学できる時間やチケットの注意。移設や工事のお知らせは出さない。
+
+    公園の欄に見学時間が出る蓋は、同じ内容になるので出さない。
+    """
+    if manhole.get("installed") is False or (park or {}).get("viewing_hours"):
+        return ""
+    note = str(manhole.get("installation_note") or "").strip().strip("※").strip()
+    return note if _VISIT_NOTE_RE.search(note) else ""
+
+
 def _park_section_html(park: dict, park_count: int, manhole_id: str) -> str:
     """ポケモン公園の中にある蓋の欄。遊具で遊べることと、公式のお知らせ・特集へのリンク。"""
     name = park.get("name", "")
@@ -906,7 +920,7 @@ def _park_section_html(park: dict, park_count: int, manhole_id: str) -> str:
         )
         checked = f"（{escape(verified_at)} 確認）" if verified_at else ""
         viewing_hours_html = (
-            "<p id='viewing-hours'><strong>⚠ 見学時間に制限あり</strong> — 開園時間外はポケふたを見学できません。</p>"
+            "<p id='viewing-hours'><strong>⚠ 見学時間に制限あり</strong> — 公式の案内では、開園時間外は見学できません。</p>"
             f"<p><strong>開園時間：</strong>{escape(viewing_hours)}{('<br>' + escape(note)) if note else ''}</p>"
             f"<p>{source}{checked} 最新の利用時間をご確認ください。</p>"
         )
@@ -1400,6 +1414,12 @@ def generate_html(
         location_html += f"""
     <dt>アクセス</dt>
     <dd>{escape(access)}</dd>
+"""
+    visit_note = _official_visit_note(manhole, park)
+    if visit_note:
+        location_html += f"""
+    <dt>見学の注意</dt>
+    <dd>公式の案内：{escape(visit_note)}</dd>
 """
     # 設置前の蓋は「訪れた人のひとこと」を出さないので、チップ（#reviews へのリンク付き）も出さない
     tips = extract_tips(reviews) if reviews and not is_preinstall else []
