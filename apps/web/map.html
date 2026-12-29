@@ -126,6 +126,11 @@
       return prefecture ? `${window.location.pathname}?pref=${encodeURIComponent(prefecture)}` : window.location.pathname;
     };
 
+    // 蓋の詳細ページ（/manholes/<id>/）の絶対 URL。?manhole= の地図の canonical と JSON-LD の url に使う
+    window.buildManholeDetailUrl = function(manholeId) {
+      return `${window.location.origin}/manholes/${encodeURIComponent(manholeId)}/`;
+    };
+
     window.buildManholeCanonicalPath = function(manholeId) {
       return manholeId ? `${window.location.pathname}?manhole=${encodeURIComponent(manholeId)}` : window.location.pathname;
     };
@@ -191,9 +196,11 @@
       keywordParts.push('ポケモンマンホール', 'Pokemon Manhole', 'マンホール', '聖地巡礼', '地図');
       const keywords = keywordParts.join(',');
 
-      // トップではなく自分自身（map.html）を基準にする。
-      // すぐ上の applyDefaultMeta と map.template.html も同じ規則。
-      const canonicalUrl = `${window.location.origin}${window.location.pathname}?manhole=${encodeURIComponent(manhole.id)}`;
+      // ?manhole= の地図は、その蓋の詳細ページを canonical にする（トップにも、地図自身にもしない）。
+      // 地図自身にしていたら、蓋ごとの map.html?manhole= が約500 URL 索引され、詳細ページ・ポケモンの
+      // ページと同じ検索結果で競合していた（2026-12-29。Search Console で表示 約3,500回・クリック率1%前後）。
+      // 地図の静的な canonical（map.html 本体）とアドレスバーの URL は変えない。map.html / map.template.html で同じ規則。
+      const canonicalUrl = window.buildManholeDetailUrl(manhole.id);
 
       document.title = title;
       document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl);
@@ -273,7 +280,7 @@
           'addressLocality': manhole.city || '',
           'streetAddress': ''
         },
-        'url': `${window.location.origin}${window.location.pathname}?manhole=${encodeURIComponent(manhole.id)}`
+        'url': window.buildManholeDetailUrl(manhole.id)
       };
 
       // 画像 URL があれば追加
