@@ -241,6 +241,16 @@ class PhotoCreditArgTest(unittest.TestCase):
         with unittest.mock.patch.object(sys, "argv", ["export_kml.py"]):
             self.assertEqual("docs/pokefuta.ndjson", MODULE._parse_args().input)
 
+    def test_include_deleted_reads_all_records_by_default(self) -> None:
+        # docs 側には削除済みが入っていない
+        with unittest.mock.patch.object(sys, "argv", ["export_kml.py", "--include-deleted"]):
+            self.assertEqual("apps/scraper/pokefuta.ndjson", MODULE._parse_args().input)
+
+    def test_explicit_input_wins(self) -> None:
+        argv = ["export_kml.py", "--include-deleted", "--input", "x.ndjson"]
+        with unittest.mock.patch.object(sys, "argv", argv):
+            self.assertEqual("x.ndjson", MODULE._parse_args().input)
+
 
 class BuildKmlTest(unittest.TestCase):
     def _build(self, records, include_deleted=False):

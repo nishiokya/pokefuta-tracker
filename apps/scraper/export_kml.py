@@ -35,8 +35,8 @@ def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--input",
-        default="docs/pokefuta.ndjson",
-        help="Path to the source NDJSON file (docs/ has the coordinate overrides applied)",
+        help="Path to the source NDJSON file (default: docs/pokefuta.ndjson, which has the coordinate "
+             "overrides applied; with --include-deleted, apps/scraper/pokefuta.ndjson)",
     )
     parser.add_argument(
         "--output",
@@ -79,7 +79,11 @@ def _parse_args() -> argparse.Namespace:
         default=term("en"),
         help="<Document><name> value for the KML output",
     )
-    return parser.parse_args()
+    args = parser.parse_args()
+    if args.input is None:
+        # docs 側は active だけなので、削除済みも出すときは全件の元データを読む（座標は公式のまま）
+        args.input = "apps/scraper/pokefuta.ndjson" if args.include_deleted else "docs/pokefuta.ndjson"
+    return args
 
 
 def _safe_float(value: Any) -> Optional[float]:
