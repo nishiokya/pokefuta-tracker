@@ -994,7 +994,7 @@ TRIP_CSS = """
     .howto-list { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 6px; line-height: 1.7; }
     .hero-scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; max-width: 520px; }
     .hero-scenes figure { margin: 0; min-width: 0; }
-    .hero-scenes img { display: block; width: 100%; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; }
+    .hero-scenes img { display: block; width: 100%; height: auto; aspect-ratio: 3/4; object-fit: cover; border-radius: 10px; }
     .hero-scenes figcaption { margin-top: 4px; font-size: .74rem; color: #62564a; white-space: nowrap;
       overflow: hidden; text-overflow: ellipsis; }
     .hero-scenes figcaption b { display: inline-block; min-width: 16px; margin-right: 3px; border-radius: 8px;
