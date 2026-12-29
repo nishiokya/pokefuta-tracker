@@ -998,6 +998,24 @@ def generate_html(
     hero_stats = escape(enhancement["hero_stats"]).format(
         pokemon=f"<strong>{total_count}</strong>", lids=f"<strong>{lid_total}</strong>",
     )
+    hero_answer_html = ""
+    if lang == "ja" and len(cards) >= 3:
+        # 「ポケふた 一覧」で出る（表示は多いのにクリック率 1.5%。2026-12）。検索結果の説明文と
+        # ヒーローに、いちばん多いポケモンという答えを先に出す（関連する質問「いちばん多いポケモンは？」）
+        top = cards[:3]
+        answer = (
+            f"いちばん多く登場するのは{top[0]['name']}（{top[0]['count']}枚）、"
+            f"次いで{top[1]['name']}（{top[1]['count']}枚）・{top[2]['name']}（{top[2]['count']}枚）。"
+        )
+        hero_answer_html = f'<p class="hero-answer">{escape(answer)}</p>'
+        strings = {
+            **strings,
+            "title": f"ポケモン別ポケふた一覧｜{total_count}体の登場数ランキングと場所｜ポケふた図鑑",
+            "description": (
+                f"全国{lid_total}枚のポケふたに登場する{total_count}体のポケモンを一覧に。{answer}"
+                "好きなポケモンから設置場所と写真を探せます。"
+            ),
+        }
 
     type_groups: dict[str, list[dict]] = defaultdict(list)
     type_label_by_key: dict[str, str] = {}
@@ -1305,6 +1323,7 @@ def generate_html(
     .page-hero > * {{ position: relative; z-index: 1; }}
     .hero-stats {{ margin: 6px 0 0; font-size: 15px; font-weight: 700; color: #4b3d33; }}
     .hero-stats strong {{ font-size: 1.6em; color: #57408f; margin: 0 2px; }}
+    .hero-answer {{ margin: 4px 0 0; font-size: 13px; color: #5a4d42; }}
     .hero-picks {{
       display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 10px; margin: 14px 0 0;
     }}
@@ -1709,6 +1728,7 @@ def generate_html(
     </nav>
     <h1>{h1}</h1>
     <p class="hero-stats">{hero_stats}</p>
+    {hero_answer_html}
     <!-- 1画面目は文字のボタンでなく、ポケモンの写真から選べるようにする。長い説明文や見出しの上の札・戻るリンクは置かない -->
     <nav class="hero-picks" id="featured-pokemon" aria-label="{escape(strings["featured_heading"])}">
 {featured_html}
