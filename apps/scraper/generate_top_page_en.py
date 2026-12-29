@@ -113,7 +113,7 @@ class English(Locale):
 SHELL_REPLACEMENTS = [
     # (英語版の雛形にある文字列, 文言キー or 関数)。見つからなければ止める（雛形を直したら気付けるように）
     ('<html lang="en">', lambda loc: f'<html lang="{loc.t("html_lang")}">'),
-    ("Poké Lids Directory — Every Pokémon Manhole in Japan", lambda loc: escape(loc.t("page_title"))),
+    ("Poké Lids Map — Every Pokémon Manhole in Japan with Photos", lambda loc: escape(loc.t("page_title"))),
     ('content="Poké Lids,Pokefuta,Pokémon manhole,Japan,travel,map,prefecture"', lambda loc: f'content="{escape(loc.t("keywords"))}"'),
     ('content="en_US"', lambda loc: f'content="{loc.t("og_locale")}"'),
     ('<meta property="og:url" content="https://data.pokefuta.com/en/">', lambda loc: f'<meta property="og:url" content="{loc.page_url}">'),

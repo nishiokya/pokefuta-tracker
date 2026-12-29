@@ -13,7 +13,8 @@ TEXT: dict[str, dict[str, object]] = {
     "en": {
         "html_lang": "en",
         "og_locale": "en_US",
-        "page_title": "Poké Lids Directory — Every Pokémon Manhole in Japan",
+        # 「pokelids」で4位なのにクリック率2%、「pokelids map」は7%（2026-12）。地図であることを title の先頭に出す
+        "page_title": "Poké Lids Map — Every Pokémon Manhole in Japan with Photos",
         "keywords": "Poké Lids,Pokefuta,Pokémon manhole,Japan,travel,map,prefecture",
         "site_name": "Pokéfuta Directory",
         "lid": "Poké Lid",
@@ -96,14 +97,15 @@ TEXT: dict[str, dict[str, object]] = {
     "zh-TW": {
         "html_lang": "zh-TW",
         "og_locale": "zh_TW",
-        "page_title": "寶可夢人孔蓋圖鑑｜日本全國寶可夢人孔蓋（Pokéfuta）一覽・地圖",
+        # 「寶可夢人孔蓋位置」だけ順位10前後（ほかは2〜4位。2026-12）。「位置」を title と説明文に入れる
+        "page_title": "寶可夢人孔蓋圖鑑｜日本全國寶可夢人孔蓋（Pokéfuta）位置・地圖・一覽",
         "keywords": "寶可夢人孔蓋,Pokéfuta,Poké Lids,日本,地圖,旅遊,都道府縣",
         "site_name": "寶可夢人孔蓋圖鑑",
         "lid": "寶可夢人孔蓋",
         "sep": "、",
         "description": (
             "日本{prefs}個都道府縣共{total}個寶可夢人孔蓋（Pokéfuta）全收錄。"
-            "附粉絲拍攝的照片、地圖、都道府縣一覽與寶可夢索引，規劃旅程好幫手。"
+            "附設置位置、粉絲拍攝的照片、地圖、都道府縣一覽與寶可夢索引，規劃旅程好幫手。"
         ),
         "short_description": "日本{prefs}個都道府縣共{total}個寶可夢人孔蓋，附粉絲照片與地圖。",
         "ld_map": "寶可夢人孔蓋地圖",

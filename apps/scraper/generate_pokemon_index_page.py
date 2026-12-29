@@ -298,6 +298,26 @@ LP_INDEX_STRINGS: dict[str, dict] = {
     },
 }
 
+# 一覧の title・説明文・ヒーローの答えの1文（登場数の上位3体から作る）。title は h1 と同じ言い方で始める
+# （Google が h1 に書き換えにくくする）。無い言語は LP_INDEX_STRINGS の固定の title・説明文のまま
+INDEX_ANSWER_STRINGS: dict[str, dict[str, str]] = {
+    "ja": {
+        "title": "ポケモン別ポケふた一覧｜{pokemon}体の登場数ランキングと場所｜ポケふた図鑑",
+        "answer": "いちばん多く登場するのは{n1}（{c1}枚）、次いで{n2}（{c2}枚）・{n3}（{c3}枚）。",
+        "description": "全国{lids}枚のポケふたに登場する{pokemon}体のポケモンを一覧に。{answer}好きなポケモンから設置場所と写真を探せます。",
+    },
+    "en": {
+        "title": "Poké Lids by Pokémon | {pokemon} Pokémon Ranked by Number of Lids, with Locations",
+        "answer": "{n1} appears on the most Poké Lids ({c1}), followed by {n2} ({c2}) and {n3} ({c3}).",
+        "description": "{pokemon} Pokémon appear on {lids} Poké Lids across Japan. {answer} Pick a Pokémon to see where its manhole covers are, with photos.",
+    },
+    "zh-TW": {
+        "title": "按寶可夢查找寶可夢人孔蓋｜{pokemon}隻寶可夢的登場數排行與位置",
+        "answer": "登場最多的是{n1}（{c1}個），其次是{n2}（{c2}個）、{n3}（{c3}個）。",
+        "description": "日本全國{lids}個寶可夢人孔蓋上登場的{pokemon}隻寶可夢一覽。{answer}可依寶可夢查看設置位置與照片。",
+    },
+}
+
 INDEX_ENHANCEMENT_STRINGS: dict[str, dict] = {
     "ja": {
         "hero_stats": "全国{lids}枚のポケふたに、{pokemon}体のポケモン",
@@ -999,22 +1019,20 @@ def generate_html(
         pokemon=f"<strong>{total_count}</strong>", lids=f"<strong>{lid_total}</strong>",
     )
     hero_answer_html = ""
-    if lang == "ja" and len(cards) >= 3:
-        # 「ポケふた 一覧」で出る（表示は多いのにクリック率 1.5%。2026-12）。検索結果の説明文と
-        # ヒーローに、いちばん多いポケモンという答えを先に出す（関連する質問「いちばん多いポケモンは？」）
+    answer_text = INDEX_ANSWER_STRINGS.get(lang)
+    if answer_text and len(cards) >= 3:
+        # 「ポケふた 一覧」「pokemon manhole list」などで出る（表示は多いのにクリック率 1.5〜2.6%。2026-12）。
+        # 検索結果の説明文とヒーローに、いちばん多いポケモンという答えを先に出す
         top = cards[:3]
-        answer = (
-            f"いちばん多く登場するのは{top[0]['name']}（{top[0]['count']}枚）、"
-            f"次いで{top[1]['name']}（{top[1]['count']}枚）・{top[2]['name']}（{top[2]['count']}枚）。"
+        answer = answer_text["answer"].format(
+            n1=top[0]["name"], c1=top[0]["count"], n2=top[1]["name"], c2=top[1]["count"],
+            n3=top[2]["name"], c3=top[2]["count"],
         )
         hero_answer_html = f'<p class="hero-answer">{escape(answer)}</p>'
         strings = {
             **strings,
-            "title": f"ポケモン別ポケふた一覧｜{total_count}体の登場数ランキングと場所｜ポケふた図鑑",
-            "description": (
-                f"全国{lid_total}枚のポケふたに登場する{total_count}体のポケモンを一覧に。{answer}"
-                "好きなポケモンから設置場所と写真を探せます。"
-            ),
+            "title": answer_text["title"].format(pokemon=total_count),
+            "description": answer_text["description"].format(pokemon=total_count, lids=lid_total, answer=answer),
         }
 
     type_groups: dict[str, list[dict]] = defaultdict(list)
