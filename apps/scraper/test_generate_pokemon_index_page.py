@@ -217,6 +217,17 @@ class SectionOrderAndCollapseTest(unittest.TestCase):
         self.assertIn('data-destination="pikachu"', featured)  # 2枚
         self.assertNotIn('data-destination="meowth"', featured)  # 1枚
 
+    def test_hero_leads_with_photo_tiles_not_text_buttons(self) -> None:
+        """スマホの1画面目を写真で選べるようにする（2026-12-29）。説明文・札・まとめへ戻るは置かない。"""
+        hero = self.html[self.html.index('<header class="page-hero">'):self.html.index("</header>")]
+        self.assertIn('class="hero-picks" id="featured-pokemon"', hero)
+        self.assertIn('class="pick-photo"', hero)
+        self.assertIn('<p class="hero-stats">', hero)
+        self.assertNotIn("データガイド", hero)
+        self.assertNotIn("一覧ハブへ戻る", hero)
+        self.assertNotIn('class="lead"', hero)
+        self.assertNotIn('loading="lazy"', hero)
+
     def test_card_links_carry_ga4_click_tracking(self) -> None:
         html = self.html
         self.assertIn(
