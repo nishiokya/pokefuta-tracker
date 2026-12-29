@@ -1149,6 +1149,7 @@
     },
     "91": {
       "building": "道の駅なみえ",
+      "place_detail": "ラッキー公園 in なみえまちの中",
       "tags": [
         "roadside"
       ]
@@ -2056,6 +2057,10 @@
     "248": {
       "building": "会津総合運動公園"
     },
+    "249": {
+      "building": "開成山公園",
+      "place_detail": "ラッキー公園 in こおりやましの中"
+    },
     "250": {
       "tags": [
         "near_station"
@@ -2063,12 +2068,14 @@
     },
     "251": {
       "building": "道の駅会津柳津",
+      "place_detail": "ラッキー公園 in やないづまちの中",
       "tags": [
         "roadside"
       ]
     },
     "252": {
       "building": "道の駅からむし織の里しょうわ",
+      "place_detail": "ラッキー公園 in しょうわむらの中",
       "tags": [
         "roadside",
         "far_station"
@@ -2382,13 +2389,14 @@
     },
     "299": {
       "building": "道の駅いわて北三陸",
+      "place_detail": "イシツブテ公園 in くじの中",
       "tags": [
         "roadside"
       ]
     },
     "300": {
       "building": "鳥取砂丘こどもの国",
-      "place_detail": "入場ゲート・チケット売り場の前の広場"
+      "place_detail": "サンド公園の入場ゲート・チケット売り場の前の広場"
     },
     "301": {
       "tags": [
@@ -3075,7 +3083,8 @@
       ]
     },
     "397": {
-      "building": "展勝地公園"
+      "building": "展勝地公園",
+      "place_detail": "イシツブテ公園 in きたかみの中"
     },
     "398": {
       "building": "道の駅もりおか渋民",
@@ -3219,7 +3228,7 @@
       "address_norm": "三重県鳥羽市鳥羽1-2383-42",
       "prefecture": "三重県",
       "city": "鳥羽市",
-      "place_detail": "鳥羽マリンターミナル側から蓋までの間に門や柵はない",
+      "place_detail": "ミジュマル公園 in とばの中。鳥羽マリンターミナル側から蓋までの間に門や柵はない",
       "verified_at": "2025-12-27",
       "tags": [
         "seaside",
@@ -3229,7 +3238,8 @@
       "confidence": 3
     },
     "415": {
-      "place_detail": "公園の中。夜は駐車場が閉まり、駐車場から蓋まで少し歩く"
+      "building": "鈴鹿青少年の森",
+      "place_detail": "ミジュマル公園 in すずかの中。夜は駐車場が閉まり、駐車場から蓋まで少し歩く"
     },
     "417": {
       "building": "福井駅前",
@@ -3432,6 +3442,7 @@
     },
     "447": {
       "building": "加瀬沼公園",
+      "place_detail": "ラプラス公園 in かせぬまの中",
       "city": "利府町"
     },
     "448": {
@@ -3562,6 +3573,7 @@
     },
     "474": {
       "building": "海岸公園（藤塚地区）",
+      "place_detail": "ラプラス公園 in せんだいの中",
       "tags": [
         "seaside"
       ]
