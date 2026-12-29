@@ -67,6 +67,8 @@ ICONS = {
     "pokemon": '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
     "summary": '<path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
     "features": '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M8 6h8"/><path d="M8 10h6"/>',
+    # ポケふた旅（/trip/）は lucide の Route
+    "trip": '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
     "pref": '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
     # スタンプ帳は写真館の下タブと同じ CircleDot。両サイトで同じ意味に固定する
     "stamp": '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
@@ -231,7 +233,7 @@ HEADER_TEMPLATE = """<header class="site-header">
       <div class="site-switch__menu">
         <a class="site-switch__item" href="{app_url}"><b>{site_album}</b><small>{site_album_sub}</small></a>
         <a class="site-switch__item is-current" aria-current="true" href="{page_base}"><b>{site_dex}</b><small>{site_dex_sub}</small></a>
-        <hr class="site-switch__sep">
+        <hr class="site-switch__sep">{content_subs}
         <a class="site-switch__sub" href="{asset_base}character_manholes.html">{nav_character}</a>{gallery_sub}
         <a class="site-switch__sub" href="{about_url}">{about}</a>
         <a class="site-switch__sub" href="{privacy_url}">{privacy}</a>
@@ -243,7 +245,7 @@ HEADER_TEMPLATE = """<header class="site-header">
     <nav class="site-header__nav" aria-label="{nav_aria}">
       <a class="site-header__link{active_map}" href="{page_base}map.html">{nav_map}</a>
       <a class="site-header__link{active_pref}" href="{page_base}prefectures/">{nav_pref}</a>
-      <a class="site-header__link{active_pokemon}" href="{page_base}pokemon/">{nav_pokemon}</a>
+      <a class="site-header__link{active_pokemon}" href="{page_base}pokemon/">{nav_pokemon}</a>{trip_nav}
       <a class="site-header__link{active_summary}" href="{page_base}summary/">{nav_summary}</a>
       <a class="site-header__link{active_character}" href="{asset_base}character_manholes.html">{nav_character}</a>{features_nav}{gallery_nav}
     </nav>
@@ -314,6 +316,8 @@ def _active_tab(page_path: str | None) -> str | None:
         return "pokemon"
     if normalized.startswith("summary/") or normalized == "summary":
         return "summary"
+    if normalized.startswith("trip/") or normalized == "trip":
+        return "trip"
     if normalized.startswith("features/") or normalized == "features":
         return "features"
     if normalized.startswith(("character_manholes.html", "characters/")):
@@ -323,18 +327,27 @@ def _active_tab(page_path: str | None) -> str | None:
     return None
 
 
-# 特集と写真ギャラリーは日本語のサイトナビに出す。SP のギャラリーはメニューとフッターに置く。
+# 特集・ポケふた旅・写真ギャラリーは日本語のページだけなので、日本語のサイトナビに出す。
+# SP の下タブの4つ目はポケふた旅（検索から伸びている、2026-12）。特集と集計は SP ではメニュー（プルダウン）から行く。
+# SP のギャラリーはメニューとフッターに置く。
 GALLERY_LABEL = "ギャラリー"
 GALLERY_LONG_LABEL = "写真ギャラリー"
+TRIP_LABEL = "ポケふた旅"
 
 
 def _japanese_content_links(language: str, asset_base: str, active: str | None) -> dict[str, str]:
     if language != "ja":
-        return {"features_nav": "", "gallery_nav": "", "gallery_sub": "", "gallery_footer": ""}
+        return {"features_nav": "", "trip_nav": "", "content_subs": "", "gallery_nav": "", "gallery_sub": "", "gallery_footer": ""}
     href = f"{asset_base}gallery/"
     current = " is-active" if active == "gallery" else ""
     features_current = " is-active" if active == "features" else ""
+    trip_current = " is-active" if active == "trip" else ""
     return {
+        "trip_nav": f'\n      <a class="site-header__link{trip_current}" href="{asset_base}trip/">{TRIP_LABEL}</a>',
+        "content_subs": (
+            f'\n        <a class="site-switch__sub" href="{asset_base}features/">特集</a>'
+            f'\n        <a class="site-switch__sub" href="{asset_base}summary/">集計</a>'
+        ),
         "features_nav": f'\n      <a class="site-header__link{features_current}" href="{asset_base}features/">特集</a>',
         "gallery_nav": f'\n      <a class="site-header__link{current}" href="{href}">{GALLERY_LABEL}</a>',
         "gallery_sub": f'\n        <a class="site-switch__sub" href="{href}">{GALLERY_LONG_LABEL}</a>',
@@ -359,8 +372,8 @@ def inject(
     language = _language(html)
     labels = LABELS[language]
     active = _active_tab(page_path)
-    # 特集ページは日本語のみ。翻訳版の下タブは各言語の集計ページに送る。
-    fourth_item = "features" if language == "ja" else "summary"
+    # ポケふた旅は日本語のみ。翻訳版の下タブは各言語の集計ページに送る。
+    fourth_item = "trip" if language == "ja" else "summary"
 
     fields = dict(labels)
     fields.update(
@@ -382,15 +395,15 @@ def inject(
         icon_pref=_icon("pref"),
         icon_pokemon=_icon("pokemon"),
         fourth_item=fourth_item,
-        fourth_label="特集" if fourth_item == "features" else labels["nav_summary"],
+        fourth_label=TRIP_LABEL if fourth_item == "trip" else labels["nav_summary"],
         icon_fourth=_icon(fourth_item),
-        nav_variant="features_v1" if fourth_item == "features" else "baseline_v1",
+        nav_variant="trip_v1" if fourth_item == "trip" else "baseline_v1",
         icon_stamp=_icon("stamp"),
         active_map=" is-active" if active == "map" else "",
         active_pref=" is-active" if active == "pref" else "",
         active_pokemon=" is-active" if active == "pokemon" else "",
         active_summary=" is-active" if active == "summary" else "",
-        active_fourth=" is-active" if active in ("summary", fourth_item) else "",
+        active_fourth=" is-active" if active == fourth_item else "",
         active_character=" is-active" if active == "character" else "",
         **_japanese_content_links(language, asset_base, active),
     )
