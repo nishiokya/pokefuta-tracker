@@ -36,12 +36,14 @@ try:
     from apps.scraper.prefectures import PREFECTURE_SLUGS  # noqa: E402
     from apps.scraper import rakuten_affiliate as rakuten  # noqa: E402
     from apps.scraper.features import feature_path, load_features  # noqa: E402
+    from apps.scraper.pokemon_parks import load_parks  # noqa: E402
 except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     from prefectures import PREFECTURE_SLUGS  # noqa: E402
     import rakuten_affiliate as rakuten  # noqa: E402
     from features import feature_path, load_features  # noqa: E402
+    from pokemon_parks import load_parks  # noqa: E402
 
 # ぬいぐるみを楽天ブックスで探すリンク（広告）を出すポケモンと検索語。アクセスの多いページだけ（手動更新）
 PLUSH_LINKS_JSON = Path(__file__).resolve().parents[2] / "dataset" / "pokemon_plush_links.json"
@@ -767,6 +769,41 @@ def ja_page_title(name: str, manholes: list[dict]) -> str:
     return f"{name}のポケふた{count}枚｜{where}の場所一覧・地図"
 
 
+def pokemon_parks_for(pokemon_ja: str, manholes: list[dict], parks: list[dict]) -> list[dict]:
+    """そのポケモンのポケモン公園（推しポケモンが同じ公園と、このポケモンの蓋がある公園）。開園の順。"""
+    ids = {str(m.get("id", "")) for m in manholes}
+    out = [p for p in parks if p.get("pokemon") == pokemon_ja or p.get("manhole_id") in ids]
+    return sorted(out, key=lambda p: (p.get("open_date", ""), p.get("id", "")))
+
+
+def park_html(pokemon_ja: str, parks: list[dict], total: int) -> str:
+    """ポケモンのページ（日本語）のポケモン公園の欄。公園ごとに園内のポケふたの詳細ページへ。"""
+    if not parks:
+        return ""
+    prefs = list(dict.fromkeys(p.get("pref_name", "") for p in parks if p.get("pref_name")))
+    series = list(dict.fromkeys(p.get("park_series", "") for p in parks if p.get("park_series")))
+    own = [p for p in parks if p.get("pokemon") == pokemon_ja]
+    if own and len(series) == 1:
+        lead = f"{series[0]}は{'・'.join(prefs)}に{len(parks)}か所。どの公園にもポケふたがあります。"
+    else:
+        lead = f"ポケモン公園（ポケモンの遊具がある公園）の中にも、このポケモンのポケふたがあります。"
+    items = "".join(
+        f'<li><a href="/manholes/{quote(p["manhole_id"])}/" data-track="pokemon_park_click" '
+        f'data-destination="{escape(p.get("id", ""))}">{escape(p.get("name", ""))}'
+        + (f'<small>{escape(p.get("city", ""))}・{escape(p["note"].split("（")[0].split("。")[0])}</small>'
+           if p.get("note") else f'<small>{escape(p.get("city", ""))}</small>')
+        + "</a></li>"
+        for p in parks
+    )
+    return (
+        '<section class="poke-park"><h2>🛝 ポケモン公園</h2>'
+        f"<p>{escape(lead)}ポケふたを見たあとに、子どもと遊具で遊べます。</p>"
+        f"<ul>{items}</ul>"
+        f'<p><a href="/features/pokemon-parks/" data-track="pokemon_park_click" data-destination="feature">'
+        f"全国のポケモン公園とポケふた（{total}か所）→</a></p></section>"
+    )
+
+
 def access_sentence(manholes: list[dict]) -> str:
     """駅からの近さの1文（タグ station_front＝駅の中心から150m以内・near_station＝150〜500m。import_stations.py が付ける）。
 
@@ -1070,6 +1107,7 @@ def generate_html(
     manholes_by_id: dict[str, dict] | None = None,
     features: list[dict] | None = None,
     trips: list[dict] | None = None,
+    parks_html: str = "",
 ) -> str:
     """Return complete HTML for a Pokemon LP page.
 
@@ -1494,6 +1532,13 @@ def generate_html(
     }}
     .poke-access {{ margin: 10px 0 0; font-size: .92rem; font-weight: 700; color: #176f68; }}
     .poke-access::before {{ content: "🚃 "; }}
+    .poke-park {{ margin: 12px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff3f6; }}
+    .poke-park h2 {{ margin: 0 0 4px; font-size: 1rem; }}
+    .poke-park p {{ margin: 4px 0; font-size: .92rem; }}
+    .poke-park ul {{ list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }}
+    .poke-park li a {{ display: block; padding: 8px 10px; border-radius: 10px; background: #fff;
+      color: inherit; font-weight: 800; text-decoration: none; }}
+    .poke-park li small {{ display: block; font-weight: 400; color: #6b6158; font-size: .8rem; }}
     .poke-trip {{ display: block; margin: 8px 0 0; padding: 10px 12px; border-radius: 12px;
       background: #e8f5f2; color: inherit; font-weight: 800; text-decoration: none; }}
     .poke-trip small {{ display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px;
@@ -1723,6 +1768,7 @@ def generate_html(
     {feature_html}
     {access_html}
     {trip_html}
+    {parks_html}
     {ai_summary_html}
     <div class="back-links">
       <a href="{escape(pokemon_list_url)}">{escape(breadcrumb_pokemon)}</a>
@@ -1835,6 +1881,7 @@ def main() -> int:
     manholes_by_id = {str(m.get("id", "")).strip(): m for m in manholes}
     features_by_pokemon = pokemon_features(load_features(manholes_by_id))
     trip_by_manhole = load_trip_links(manholes)
+    parks = load_parks()
     logger.info(f"Plush photos: {sum(len(v) for v in plush_photos.values())} on {len(plush_photos)} pokemon")
     hero_ids = {
         slug: pick_hero_manhole(poke_manholes, representatives.get(slug, ""), photos, image_dir)
@@ -1889,6 +1936,11 @@ def main() -> int:
                 manholes_by_id=manholes_by_id,
                 features=features_by_pokemon.get(slug, []) if lang == "ja" else [],
                 trips=pokemon_trips(poke_manholes, trip_by_manhole) if lang == "ja" else [],
+                parks_html=park_html(
+                    (pokemon.get("names") or {}).get("ja", ""),
+                    pokemon_parks_for((pokemon.get("names") or {}).get("ja", ""), poke_manholes, parks),
+                    len(parks),
+                ) if lang == "ja" else "",
             )
             (out_dir / "index.html").write_text(html, encoding="utf-8")
             generated += 1

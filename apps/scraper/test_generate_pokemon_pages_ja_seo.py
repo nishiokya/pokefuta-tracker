@@ -15,6 +15,8 @@ from apps.scraper.generate_pokemon_pages import (
     ja_page_title,
     pokemon_features,
     pokemon_trips,
+    park_html,
+    pokemon_parks_for,
 )
 
 
@@ -235,3 +237,35 @@ class CoFeaturedMapTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PokemonParkSectionTest(unittest.TestCase):
+    """推しポケモンの公園は、ポケモンのページ（日本語）から園内のポケふたへ案内する。"""
+
+    PARKS = [
+        {"id": "LP02", "pref_name": "福島県", "city": "郡山市", "name": "ラッキー公園 in こおりやまし",
+         "pokemon": "ラッキー", "park_series": "ラッキー公園", "open_date": "2022-03-28",
+         "note": "開成山公園（代表点）", "manhole_id": "249"},
+        {"id": "LP01", "pref_name": "福島県", "city": "浪江町", "name": "ラッキー公園 in なみえまち",
+         "pokemon": "ラッキー", "park_series": "ラッキー公園", "open_date": "2021-12-12",
+         "note": "道の駅なみえ（代表点）", "manhole_id": "91"},
+        {"id": "YD01", "pref_name": "香川県", "city": "綾川町", "name": "ヤドン公園",
+         "pokemon": "ヤドン", "park_series": "ヤドン公園", "open_date": "2023-04-14", "manhole_id": "298"},
+    ]
+
+    def test_parks_of_the_pokemon_in_opening_order_with_links_to_the_lids(self) -> None:
+        parks = pokemon_parks_for("ラッキー", [], self.PARKS)
+        self.assertEqual(["LP01", "LP02"], [p["id"] for p in parks])
+        html = park_html("ラッキー", parks, 13)
+        self.assertIn("ラッキー公園は福島県に2か所", html)
+        self.assertIn('href="/manholes/91/"', html)
+        self.assertIn("浪江町・道の駅なみえ", html)
+        self.assertIn("全国のポケモン公園とポケふた（13か所）", html)
+
+    def test_lid_of_the_pokemon_inside_another_pokemons_park(self) -> None:
+        parks = pokemon_parks_for("ピカチュウ", [{"id": "298"}], self.PARKS)
+        self.assertEqual(["YD01"], [p["id"] for p in parks])
+        self.assertIn("ポケモン公園（ポケモンの遊具がある公園）の中にも", park_html("ピカチュウ", parks, 13))
+
+    def test_no_park_no_section(self) -> None:
+        self.assertEqual("", park_html("ピカチュウ", pokemon_parks_for("ピカチュウ", [{"id": "1"}], self.PARKS), 13))
