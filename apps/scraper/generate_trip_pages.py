@@ -977,6 +977,13 @@ TRIP_CSS = """
     /* 一覧の冒頭は見出し・答えの1文・カードだけにして、押す所まで早く届かせる（2026-12-29）。
        「ポケふた旅」はパンくずと下タブに出ているので見出しの上には重ねない。イラストと番号の説明も外した */
     .hero:not(.trip-area-hero)::after { display: none; }
+    /* 一覧のヒーローは 見出し→答えの1文→カード を詰めて並べ、カードは押せる塊に見せる（PC で隙間が目立っていた） */
+    .hero:not(.trip-area-hero) { gap: 10px; }
+    .hero:not(.trip-area-hero) h1 { margin-bottom: 0; }
+    .hero:not(.trip-area-hero) .hero-answer { margin: 6px 0 12px; }
+    .hero:not(.trip-area-hero) .hero-pick {
+      border: 1px solid rgba(93,67,35,.12); border-radius: 14px; background: rgba(255,255,255,.75);
+    }
     .trip-card .trip-scene { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 9px; margin-bottom: 6px; }
     .trip-stop { display: flex; position: relative; margin: 6px 3px 0 0; }
     .trip-stop b, .route-stops li::before {
