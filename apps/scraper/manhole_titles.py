@@ -10,6 +10,11 @@ from __future__ import annotations
 import math
 from typing import Optional
 
+try:  # apps/scraper を sys.path に入れて読む場合と、パッケージとして読む場合（テスト）の両方
+    from display_names import municipality_label
+except ImportError:  # pragma: no cover
+    from apps.scraper.display_names import municipality_label
+
 
 def _haversine(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
     r = 6371.0
@@ -150,6 +155,10 @@ def compute_titles(manhole: dict, ctx: dict, *, nc50: int, nc100: int) -> list[d
     mid = str(manhole.get("id", "")).strip()
     pref = manhole.get("prefecture", "")
     city = manhole.get("city", "")
+    # 称号の文言に出す自治体名。city は接尾辞が落ちた形（諸塚・指宿）で、ふつうはそのまま読めるが、
+    # 1文字（東村・森町・綾町・関市）だと「東で唯一のポケふた」のように意味が通らない。
+    # そのときだけ住所から接尾辞つきの名前に戻す
+    city_text = municipality_label(manhole) if len(city) == 1 else city
     tags: list = manhole.get("tags", []) or []
     added = manhole.get("added_at", "") or ""
 
@@ -161,7 +170,7 @@ def compute_titles(manhole: dict, ctx: dict, *, nc50: int, nc100: int) -> list[d
         hashtag = v.get("hashtag", "")
         hashtag_extra = v.get("hashtag_extra", "")
         # Replace standard placeholders
-        label = label.replace("{prefecture}", pref).replace("{city}", city)
+        label = label.replace("{prefecture}", pref).replace("{city}", city_text)
         hashtag = hashtag.replace("{prefecture}", pref).replace("{city}", city)
         hashtag_extra = hashtag_extra.replace("{prefecture}", pref).replace("{city}", city)
         # Replace extra placeholders from overrides
