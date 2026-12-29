@@ -967,7 +967,6 @@ def build_index_page(
            target="_blank" rel="nofollow sponsored noopener" style="word-wrap:break-word;">旅先の宿を楽天トラベルで探す</a>
       </span>
     </aside>
-    <footer><a href="/">全国マップへ戻る</a></footer>
   </main>
 {_analytics_script(TRIP_BASE, "trip_index")}</body>
 </html>

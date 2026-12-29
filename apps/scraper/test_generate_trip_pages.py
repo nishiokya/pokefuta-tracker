@@ -448,6 +448,8 @@ class HeroSelectionTest(unittest.TestCase):
         self.assertNotIn("hero-kicker", hero)
         self.assertNotIn("地図の番号", hero)
         self.assertNotIn("<img", hero.split('<p class="hero-answer">')[0])
+        # 下タブ・パンくず・ヘッダーで戻れるので、ページ末の「全国マップへ戻る」も置かない
+        self.assertNotIn("全国マップへ戻る", html)
 
     def test_no_eligible_areas_omits_hero_cards(self):
         for specs in [[], [("car", "car", True)], [("pending", "walk", False)]]:
