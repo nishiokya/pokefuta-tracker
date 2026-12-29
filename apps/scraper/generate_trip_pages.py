@@ -269,6 +269,12 @@ def _short_stop_name(area: dict, record: dict, route: list[dict] | None = None) 
     return name
 
 
+def _description_route_phrase(common: bool, entry: dict | None, minutes: list[int | None]) -> str:
+    """説明文の「何が載っているか」。撮影記録の順路が無いエリア（能登・小笠原）では「よく回られる」と書かない。"""
+    order = "よく回られる順番" if common and entry else "回る順番の目安"
+    return f"{order}と区間ごとの時間。" if any(m is not None for m in minutes) else f"{order}。"
+
+
 def _howto_title(area: dict, count: int) -> str:
     """ページの見出し。検索の「◯◯ ポケふた 回り方」に合わせる（JSON-LD やカードの名前は _title のまま）。"""
     return f"{area['name']}のポケふた{count}枚の回り方"
@@ -654,7 +660,7 @@ def build_area_page(
     # 検索結果の説明。行く前に必ず知っておくこと（caution）があれば、それを先に出す
     description = (
         f"{area['prefecture']}・{area['name']}のポケふた{count}枚の回り方。"
-        f"{area.get('caution') or 'よく回られる順番と区間ごとの時間。'}"
+        f"{area.get('caution') or _description_route_phrase(common, entry, leg_minutes(route, durations, area))}"
         f"{time_phrase}移動の目安は{mode_label(area, records)}。"
         f"{'Google マップの経路案内付き。' if has_route_link(route) else '各地点の位置は地図で確認できます。'}"
     )

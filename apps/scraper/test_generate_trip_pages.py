@@ -130,6 +130,17 @@ class AreaTest(unittest.TestCase):
         self.assertIn("移動の目安は", description)
         self.assertIn("<title>東大阪のポケふた5枚の回り方｜", html)
 
+    def test_description_claims_popular_order_only_with_recorded_routes(self):
+        self.assertEqual(MODULE._description_route_phrase(True, {"common_order": []}, [10]), "よく回られる順番と区間ごとの時間。")
+        # 撮影記録の順路が無い（能登・小笠原）なら距離から作った順番として書く
+        self.assertEqual(MODULE._description_route_phrase(False, {"p25_minutes": 1}, [10]), "回る順番の目安と区間ごとの時間。")
+        self.assertEqual(MODULE._description_route_phrase(True, None, [None]), "回る順番の目安。")
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        html = MODULE.build_area_page(AREAS[0], records, {"entries": []}, {}, [(AREAS[0], records)], {})
+        description = re.search(r'name="description" content="(.*?)"', html).group(1)
+        self.assertIn("回る順番の目安。", description)
+        self.assertNotIn("よく回られる", description)
+
     def test_index_answers_which_areas_are_easy_in_the_hero_order(self):
         records = [r for r in RECORDS if r["city"] == "東大阪"]
         ikaruga = [r for r in RECORDS if r["city"] == "斑鳩"]
