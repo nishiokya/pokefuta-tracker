@@ -190,6 +190,27 @@ def find_entry(records: list[dict], durations: dict) -> dict | None:
     return None
 
 
+MODE_RANK = {"walk": 0, "bus": 1, "car": 2}
+
+
+def recommended_order(areas: list[tuple[dict, list[dict]]], durations: dict) -> list[tuple[dict, list[dict]]]:
+    """所要時間の目安があるエリアを、徒歩 → バス・自転車 → 車、同じ移動手段では回った人が多い順に並べる。
+
+    /trip/ の一覧・ヒーローと、トップの「1日で回るルート」は同じこの順を使う（おすすめを揃える、2026-12-29）。
+    visit_durations.json の entries は回った人が多い順に並んでいる（人数そのものは書かない）。
+    """
+    rank = {",".join(e["manhole_ids"]): i for i, e in enumerate(durations.get("entries", []))}
+    measured = [(a, rs, find_entry(rs, durations)) for a, rs in areas]
+    measured = [(a, rs, e) for a, rs, e in measured if e]
+    measured.sort(key=lambda t: (MODE_RANK[travel_mode(t[1])], rank.get(",".join(t[2]["manhole_ids"]), len(rank))))
+    return [(a, rs) for a, rs, _ in measured]
+
+
+def recommended_picks(areas: list[tuple[dict, list[dict]]], durations: dict, limit: int) -> list[tuple[dict, list[dict]]]:
+    """おすすめの先頭 limit 件。車中心のエリアは一覧にだけ残し、おすすめには入れない。"""
+    return [(a, rs) for a, rs in recommended_order(areas, durations) if travel_mode(rs) != "car"][:limit]
+
+
 def mode_hint(records: list[dict]) -> str:
     km = _km_label(spread_km(records))
     mode = travel_mode(records)

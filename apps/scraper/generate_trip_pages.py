@@ -53,6 +53,9 @@ try:
         spread_km,
         travel_mode,
         find_entry,
+        MODE_RANK,
+        recommended_order,
+        recommended_picks,
         load_durations,
         load_trip_areas,
         trip_path,
@@ -96,6 +99,9 @@ except ModuleNotFoundError as exc:
         spread_km,
         travel_mode,
         find_entry,
+        MODE_RANK,
+        recommended_order,
+        recommended_picks,
         load_durations,
         load_trip_areas,
         trip_path,
@@ -871,31 +877,25 @@ def build_index_page(
             f'{time}<small>移動手段：{escape(mode)}</small></a>'
         )
 
-    measured = [(a, rs) for a, rs in areas if find_entry(rs, durations)]
+    # 一覧は 徒歩 → バス・自転車 → 車 の順。同じ移動手段では回った人が多い順（トップのルートと同じ順）
+    measured = recommended_order(areas, durations)
     pending = [(a, rs) for a, rs in areas if not find_entry(rs, durations)]
-    # visit_durations.json は回った人が多い順に並んでいる（人数そのものは書かない）
-    rank = {",".join(e["manhole_ids"]): i for i, e in enumerate(durations.get("entries", []))}
-    # 一覧は 徒歩 → バス・自転車 → 車 の順。同じ移動手段では回った人が多い順
-    mode_rank = {"walk": 0, "bus": 1, "car": 2}
-    measured.sort(key=lambda t: (
-        mode_rank[modes[t[0]["slug"]]],
-        rank.get(",".join(find_entry(t[1], durations)["manhole_ids"]), len(rank)),
-    ))
-    pending.sort(key=lambda t: mode_rank[modes[t[0]["slug"]]])
+    pending.sort(key=lambda t: MODE_RANK[modes[t[0]["slug"]]])
     def pick(area: dict, records: list[dict]) -> str:
         entry = find_entry(records, durations)
         return (
             f'<a class="hero-pick" href="{_escape_attr(trip_path(area))}" data-track="trip_card_click" '
             f'data-surface="trip_hero" data-destination="{_escape_attr(area["slug"])}">'
-            f'<span>{escape(area["prefecture"])}</span>'
-            f'<b>{escape(area["name"])} {len(records)}枚</b>'
+            # 県名とエリア名、所要時間と移動手段をそれぞれ1行にまとめる（スマホで縦に伸びていた）
+            f'<span class="pick-line"><span>{escape(area["prefecture"])}</span>'
+            f'<b>{escape(area["name"])} {len(records)}枚</b></span>'
             f'{card_thumbs_html(records, entry)}'
-            f'<strong>{escape(entry_range(entry))}</strong>'
-            f'<small>移動手段：{escape(mode_label(area, records))}</small></a>'
+            f'<span class="pick-line"><strong>{escape(entry_range(entry))}</strong>'
+            f'<small>{escape(mode_label(area, records))}</small></span></a>'
         )
 
-    # measured はもう徒歩が先。車中心のエリアは下の一覧だけに残す
-    hero_areas = [(a, rs) for a, rs in measured if modes[a["slug"]] != "car"][:3]
+    # 車中心のエリアは下の一覧だけに残す。トップの「1日で回るルート」も同じ選び方
+    hero_areas = recommended_picks(areas, durations, 3)
     picks_html = (
         f'<p class="hero-answer">{escape(hero_answer(hero_areas))}</p>'
         f'<div class="hero-picks">{"".join(pick(a, rs) for a, rs in hero_areas)}</div>' if hero_areas else ""
@@ -977,6 +977,17 @@ TRIP_CSS = """
     /* 一覧の冒頭は見出し・答えの1文・カードだけにして、押す所まで早く届かせる（2026-12-29）。
        「ポケふた旅」はパンくずと下タブに出ているので見出しの上には重ねない。イラストと番号の説明も外した */
     .hero:not(.trip-area-hero)::after { display: none; }
+    /* 一覧のヒーローは 見出し→答えの1文→カード を詰めて並べ、カードは押せる塊に見せる（PC で隙間が目立っていた） */
+    .hero:not(.trip-area-hero) { gap: 10px; }
+    .hero:not(.trip-area-hero) h1 { margin-bottom: 0; }
+    .hero:not(.trip-area-hero) .hero-answer { margin: 6px 0 12px; }
+    .hero:not(.trip-area-hero) .hero-pick {
+      border: 1px solid rgba(93,67,35,.12); border-radius: 14px; background: rgba(255,255,255,.75);
+    }
+    .hero-pick .pick-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+    /* 県名の小さい字（.hero-pick > span:first-child）は1行目の中の県名にだけ効かせる */
+    .hero-pick > .pick-line:first-child { color: inherit; font-size: inherit; font-weight: inherit; }
+    .hero-pick .pick-line > span { color: #75685c; font-size: .75rem; font-weight: 800; }
     .trip-card .trip-scene { width: 100%; aspect-ratio: 2; object-fit: cover; border-radius: 9px; margin-bottom: 6px; }
     .trip-stop { display: flex; position: relative; margin: 6px 3px 0 0; }
     .trip-stop b, .route-stops li::before {

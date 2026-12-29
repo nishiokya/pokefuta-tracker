@@ -387,16 +387,32 @@ class GeneratedHtmlTest(unittest.TestCase):
         data.trip_total = 0
         self.assertEqual("", module.render_tripsmore(data))
 
-    def test_trips_from_the_real_dataset_are_sorted_by_count_then_time(self) -> None:
+    def test_trips_match_the_trip_page_hero(self) -> None:
+        """トップの「1日で回るルート」は /trip/ のヒーローと同じおすすめ順（先頭3件が同じエリア）。"""
+        from apps.scraper import generate_trip_pages as trip
+
         trips, total = module.build_trips(
             module.load_records(module.DEFAULT_MANHOLES), module.DEFAULT_TRIP_AREAS,
             module.DEFAULT_DURATIONS, module.DEFAULT_IMAGE_DIR,
         )
         self.assertLessEqual(len(trips), module.TRIP_LIMIT)
         self.assertGreaterEqual(total, len(trips))
-        keys = [(-t["count"], -t["minutes"]) for t in trips]
-        self.assertEqual(sorted(keys), keys)
         self.assertTrue(all(t["time"] and t["path"].startswith("trip/") for t in trips))
+        html = trip.build_index_page(
+            *self._trip_index_args(trip)
+        )
+        hero = html[html.index('<header class="hero">'):html.index("</header>")]
+        hero_slugs = re.findall(r'data-surface="trip_hero" data-destination="([^"]+)"', hero)
+        self.assertTrue(hero_slugs)
+        self.assertEqual(hero_slugs, [t["slug"] for t in trips][:len(hero_slugs)])
+
+    def _trip_index_args(self, trip):
+        records = module.load_records(module.DEFAULT_MANHOLES)
+        by_id = {str(r.get("id", "")): r for r in records}
+        durations = trip.load_durations(module.DEFAULT_DURATIONS, module.DEFAULT_TRIP_AREAS)
+        areas = [(a, rs) for a in trip.load_trip_areas(module.DEFAULT_TRIP_AREAS)
+                 if (rs := module.area_records(a, by_id)) is not None]
+        return areas, durations, []
 
     def test_prefecture_list_separates_installed_and_empty_prefectures(self) -> None:
         block = _block(Fixture(self.tmp).html(), "pref")
