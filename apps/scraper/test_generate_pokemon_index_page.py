@@ -175,6 +175,13 @@ class SectionOrderAndCollapseTest(unittest.TestCase):
                 {},
                 Path(tmpdir),
             )
+            cls.html_by_lang = {
+                lang: generate_html(
+                    pokemon_index, lang, LANG_CONFIGS[lang], LP_INDEX_STRINGS[lang],
+                    lambda pref: pref, {}, Path(tmpdir),
+                )
+                for lang in ("en", "zh-TW", "ko")
+            }
 
     def test_japanese_title_says_list_like_the_h1(self) -> None:
         """「ポケふた 一覧」「ポケふた ポケモン一覧」で出るので、タイトルも h1 と同じ「一覧」の形にする。"""
@@ -234,6 +241,23 @@ class SectionOrderAndCollapseTest(unittest.TestCase):
         self.assertNotIn("一覧ハブへ戻る", hero)
         self.assertNotIn('class="lead"', hero)
         self.assertNotIn('loading="lazy"', hero)
+
+    def test_english_and_traditional_chinese_also_answer_in_title_and_description(self) -> None:
+        """英語・繁体字の /pokemon/ も、いちばん多いポケモンを説明文とヒーローで答え、title に体数を出す。"""
+        cases = {"en": ("Poké Lids by Pokémon | ", "appears on the most Poké Lids"),
+                 "zh-TW": ("按寶可夢查找寶可夢人孔蓋｜", "登場最多的是")}
+        for lang, (title_head, answer) in cases.items():
+            with self.subTest(lang=lang):
+                html = self.html_by_lang[lang]
+                title = re.search(r"<title>([^<]*)</title>", html).group(1)
+                self.assertTrue(title.startswith(title_head), title)
+                self.assertIn(f'<p class="hero-answer">', html)
+                desc = re.search(r'<meta name="description" content="([^"]*)"', html).group(1)
+                self.assertIn(answer, desc)
+
+    def test_korean_keeps_its_fixed_title(self) -> None:
+        """韓国語はポケモン名だけの検索で表示が増えているだけなので、今回は変えない。"""
+        self.assertNotIn('class="hero-answer"', self.html_by_lang["ko"])
 
     def test_card_links_carry_ga4_click_tracking(self) -> None:
         html = self.html
