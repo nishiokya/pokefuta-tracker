@@ -2270,6 +2270,7 @@
     },
     "290": {
       "building": "巌流島",
+      "place_detail": "唐戸・門司港から渡船。夜は渡れない",
       "tags": [
         "seaside",
         "remote_island"
@@ -2277,6 +2278,7 @@
     },
     "291": {
       "building": "巌流島",
+      "place_detail": "唐戸・門司港から渡船。夜は渡れない",
       "tags": [
         "seaside",
         "remote_island"
@@ -2385,7 +2387,8 @@
       ]
     },
     "300": {
-      "building": "鳥取砂丘こどもの国"
+      "building": "鳥取砂丘こどもの国",
+      "place_detail": "入場ゲート・チケット売り場の前の広場"
     },
     "301": {
       "tags": [
@@ -3223,6 +3226,9 @@
         "near_station"
       ],
       "confidence": 3
+    },
+    "415": {
+      "place_detail": "公園の中。夜は駐車場が閉まり、駐車場から蓋まで少し歩く"
     },
     "417": {
       "building": "福井駅前",
