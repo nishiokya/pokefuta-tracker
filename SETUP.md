@@ -103,7 +103,8 @@ git commit -m "feat: initialize pokefuta dataset"
 │  └─ CHANGELOG.md 更新
 ├─ apps/scraper/pokefuta.ndjson 更新（全レコード + deleted保持）
 ├─ docs/pokefuta.ndjson 更新（active のみ）
-├─ export_kml.py で docs/pokefuta.kml 生成
+├─ coord_overrides.py で docs/pokefuta.ndjson の座標を上書き
+├─ export_kml.py で docs/pokefuta.ndjson から docs/pokefuta.kml 生成
 ├─ 差分があれば PR 作成
 └─ PR をマージ
 
@@ -129,7 +130,7 @@ python apps/scraper/update_pokefuta.py \
 
 # KML スナップショット生成
 python apps/scraper/export_kml.py \
-  --input apps/scraper/pokefuta.ndjson \
+  --input docs/pokefuta.ndjson \
   --output docs/pokefuta.kml
 
 # Pokemon Park KML生成
