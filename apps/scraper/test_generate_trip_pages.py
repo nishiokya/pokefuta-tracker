@@ -86,6 +86,48 @@ class AreaTest(unittest.TestCase):
         self.assertIn('href="#manhole-206"', route.split('class="trip-scene"')[1].split("</li>")[0])
 
 
+    def test_leg_minutes_use_only_the_same_direction(self):
+        route = [r for r in RECORDS if r["city"] == "東大阪"][:3]  # 206 → 210 → 209
+        durations = {"next": {"206": [{"id": "210", "median_minutes": 74}],
+                              "209": [{"id": "210", "median_minutes": 5}]}}
+        # 210→209 は集計に無い（209→210 はあるが向きが逆なので使わない）
+        self.assertEqual(MODULE.leg_minutes(route, durations), [74, None])
+        self.assertEqual(MODULE.leg_minutes(route, {}), [None, None])
+        html = MODULE._route_html({}, route, False, None, None, durations)
+        self.assertIn("次まで約1時間10分<small>（直線約", html)
+        self.assertIn("中央値", html)
+        # 一部の地点の時間だけ出すエリア（宇治の館内の1枚など）は、その地点どうしの区間だけ
+        partial = {"duration": {"manhole_ids": ["206", "209"], "label": "x"}}
+        self.assertEqual(MODULE.leg_minutes(route, durations, partial), [None, None])
+        # 時間が1区間も無いときは、時間の注記を出さない
+        self.assertNotIn("中央値", MODULE._route_html({}, route, False, None, None, {}))
+
+    def test_howto_answers_order_time_mode_and_slowest_leg(self):
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        entry = DURATIONS["entries"][0]
+        route, common = MODULE.area_route(records, entry)
+        durations = {"next": {"206": [{"id": "210", "median_minutes": 30}],
+                              "210": [{"id": "209", "median_minutes": 8}]}}
+        sentences = MODULE.howto_sentences(AREAS[0], records, route, common, entry, durations)
+        self.assertIn("いちばん多く回られています", sentences[0])
+        self.assertIn("全5か所を1日で回った人は、たいてい1時間20分〜2時間半", sentences[1])
+        self.assertTrue(any("続けて歩いて回れます" in s for s in sentences))
+        self.assertIn("約30分", sentences[-1])
+        # 手で書いた移動手段（船など）があれば、距離からの推測は書かない
+        boat = MODULE.howto_sentences({**AREAS[0], "mode_label": "徒歩＋船"}, records, route, common, None, {})
+        self.assertIn("移動は徒歩＋船が目安です。", boat)
+        self.assertFalse(any("直線" in s for s in boat[1:]))
+
+    def test_hero_scenes_follow_the_route_and_need_two_photos(self):
+        records = [r for r in RECORDS if r["city"] == "東大阪"]
+        urls = {"206": "https://x/a", "209": "https://x/b", "208": "https://x/c"}
+        html = MODULE.hero_scenes_html(records, urls)
+        self.assertEqual(html.count("<figure>"), 3)
+        self.assertLess(html.index("x/a"), html.index("x/b"))
+        self.assertIn("<b>3</b>", html)  # 番号は回る順番のまま（写真の無い地点を詰めない）
+        self.assertEqual(MODULE.hero_scenes_html(records, {"206": "https://x/a"}), "")
+        self.assertEqual(MODULE.hero_scenes_html(records, None), "")
+
     def test_area_with_a_missing_or_preinstalled_stop_is_skipped(self) -> None:
         by_id = {r["id"]: r for r in RECORDS}
         self.assertIsNotNone(MODULE.area_records(AREAS[0], by_id))
