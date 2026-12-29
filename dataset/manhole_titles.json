@@ -1993,7 +1993,7 @@
       "address_norm": "三重県鳥羽市鳥羽1-2383-42",
       "prefecture": "三重県",
       "city": "鳥羽市",
-      "place_detail": "（ドルフィン公園）",
+      "place_detail": "鳥羽マリンターミナル側から蓋までの間に門や柵はない",
       "verified_at": "2025-12-27",
       "tags": [
         "seaside",
@@ -2600,6 +2600,7 @@
     },
     "330": {
       "building": "鈴鹿市伝統産業会館",
+      "place_detail": "開館は9:00〜16:30。月曜（祝日の場合は翌日）と12月28日〜1月4日は休館",
       "address_raw": "鈴鹿市寺家3-10-1",
       "address_norm": "三重県鈴鹿市寺家3-10-1",
       "prefecture": "三重県",
@@ -3218,7 +3219,7 @@
       "address_norm": "三重県鳥羽市鳥羽1-2383-42",
       "prefecture": "三重県",
       "city": "鳥羽市",
-      "place_detail": "（ドルフィン公園）",
+      "place_detail": "鳥羽マリンターミナル側から蓋までの間に門や柵はない",
       "verified_at": "2025-12-27",
       "tags": [
         "seaside",
