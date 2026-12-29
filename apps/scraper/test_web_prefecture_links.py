@@ -1,3 +1,4 @@
+import json
 import unittest
 from pathlib import Path
 
@@ -99,26 +100,55 @@ class WebPrefectureLinksTest(unittest.TestCase):
                     data["MAP_META_DESCRIPTION"], data["META_DESCRIPTION"]
                 )
 
-    def test_map_canonical_stays_on_the_map_page(self) -> None:
-        """地図の canonical はトップではなく map.html 自身を基準にすること。
+    def test_map_canonical_points_a_lid_to_its_detail_page(self) -> None:
+        """?manhole= の地図の canonical は、その蓋の詳細ページにする（トップにも地図自身にもしない）。
 
-        map.html だけ `${window.SITE_BASE_URL}?manhole=` を使っており、
-        ?manhole= を開いた瞬間に canonical と og:url がトップへ書き換わって
-        いた（静的 canonical を map.html に向けた意味が消える）。
-        手編集の map.html と、多言語のもとになる map.template.html の
+        以前は ?manhole= を開くと canonical がトップへ書き換わっていた（PR #452 で地図自身に直した）。
+        地図自身にしていたら、蓋ごとの map.html?manhole= が約500 URL 索引され、詳細ページ・ポケモンの
+        ページと競合した（2026-12-29）。手編集の map.html と、多言語のもとになる map.template.html の
         両方を見て、片方だけ直して食い違う事故を防ぐ。
         """
-        for filename in ("map.html", "map.template.html"):
+        expected = {
+            "map.html": "`${window.location.origin}/manholes/${encodeURIComponent(manholeId)}/`",
+            "map.template.html": "`${window.location.origin}%%MANHOLE_PAGE_PREFIX%%manholes/${encodeURIComponent(manholeId)}/`",
+        }
+        for filename, detail_url in expected.items():
             with self.subTest(filename=filename):
                 source = (ROOT / "apps/web" / filename).read_text(encoding="utf-8")
-                self.assertIn(
-                    "`${window.location.origin}${window.location.pathname}"
-                    "?manhole=${encodeURIComponent(manhole.id)}`",
-                    source,
-                )
-                self.assertNotIn(
-                    "`${window.SITE_BASE_URL}?manhole=", source
-                )
+                self.assertIn(detail_url, source)
+                self.assertIn("const canonicalUrl = window.buildManholeDetailUrl(manhole.id);", source)
+                self.assertIn("'url': window.buildManholeDetailUrl(manhole.id)", source)
+                self.assertNotIn("?manhole=${encodeURIComponent(manhole.id)}`", source)
+                self.assertNotIn("`${window.SITE_BASE_URL}?manhole=", source)
+
+    def test_translated_map_points_a_prefecture_to_its_prefecture_page(self) -> None:
+        """多言語の地図の ?pref= も県ページを canonical にする（日本語の map.html と同じ）。"""
+        source = (ROOT / "apps/web/map.template.html").read_text(encoding="utf-8")
+        self.assertIn("`${window.location.origin}%%PREF_PAGE_PREFIX%%prefectures/${prefSlug}/`", source)
+        self.assertNotIn("`${mapPageUrl}?pref=${encodeURIComponent(prefecture)}`", source)
+
+    def test_i18n_build_fills_detail_and_prefecture_prefixes_by_language(self) -> None:
+        """訳した詳細・県ページがある言語（en・zh-TW）は自分の言語、無い言語（ko・zh-CN）は日本語版へ。"""
+        import importlib.util
+        import tempfile
+        spec = importlib.util.spec_from_file_location("build_i18n", ROOT / "tools/build_i18n.py")
+        build_i18n = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(build_i18n)
+        expected = {"en": "/en/", "zh-TW": "/zh-TW/", "ko": "/", "zh-CN": "/"}
+        for lang, prefix in expected.items():
+            with self.subTest(lang=lang), tempfile.TemporaryDirectory() as tmp:
+                strings = json.loads((ROOT / f"apps/web/i18n/strings.{lang}.json").read_text(encoding="utf-8"))
+                original = build_i18n.DIST
+                build_i18n.DIST = Path(tmp)
+                try:
+                    build_i18n.build_template(ROOT / "apps/web/map.template.html", "map.html", lang, strings, {})
+                finally:
+                    build_i18n.DIST = original
+                html = (Path(tmp) / lang / "map.html").read_text(encoding="utf-8")
+                self.assertIn(f"${{window.location.origin}}{prefix}manholes/", html)
+                self.assertIn(f"${{window.location.origin}}{prefix}prefectures/", html)
+                self.assertNotIn("%%MANHOLE_PAGE_PREFIX%%", html)
+                self.assertNotIn("%%PREF_PAGE_PREFIX%%", html)
 
     def test_map_photo_authors_link_to_public_stamp_books(self) -> None:
         for filename in ("map.html", "map.template.html"):

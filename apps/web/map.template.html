@@ -104,8 +104,12 @@
         ? `${I.prefKeywordsPrefix}${prefecture}${I.prefKeywordsSuffix}`
         : I.defaultKeywords;
       const mapPageUrl = window.location.origin + window.location.pathname;
-      const canonicalUrl = prefecture
-        ? `${mapPageUrl}?pref=${encodeURIComponent(prefecture)}`
+      // 県が分かっているときは県ページを canonical にする（日本語版の map.html と同じ考え方）。
+      // 地図自身（?pref=）にしていたら、en/map.html?pref=福島県 などが索引されていた（2026-12-29）。
+      // 訳した県ページがある言語はその言語、無い言語は日本語版（PREF_PAGE_PREFIX の印を build_i18n.py が入れる）
+      const prefSlug = prefecture ? window.PREFECTURE_SLUG_MAP[prefecture] : null;
+      const canonicalUrl = prefSlug
+        ? `${window.location.origin}%%PREF_PAGE_PREFIX%%prefectures/${prefSlug}/`
         : mapPageUrl;
       return { title, description, keywords, canonicalUrl };
     };
@@ -125,6 +129,12 @@
 
     window.buildCanonicalPath = function(prefecture) {
       return prefecture ? `${window.location.pathname}?pref=${encodeURIComponent(prefecture)}` : window.location.pathname;
+    };
+
+    // 蓋の詳細ページの絶対 URL。訳した詳細ページがある言語（en・zh-TW）はその言語、無い言語は日本語版
+    // （MANHOLE_PAGE_PREFIX の印は tools/build_i18n.py が prefectures.MANHOLE_PAGE_LANGS から入れる）
+    window.buildManholeDetailUrl = function(manholeId) {
+      return `${window.location.origin}%%MANHOLE_PAGE_PREFIX%%manholes/${encodeURIComponent(manholeId)}/`;
     };
 
     window.buildManholeCanonicalPath = function(manholeId) {
@@ -193,7 +203,11 @@
       keywordParts.push(...I.manholeKeywordsEnd);
       const keywords = keywordParts.join(',');
 
-      const canonicalUrl = `${window.location.origin}${window.location.pathname}?manhole=${encodeURIComponent(manhole.id)}`;
+      // ?manhole= の地図は、その蓋の詳細ページを canonical にする（トップにも、地図自身にもしない）。
+      // 地図自身にしていたら、蓋ごとの map.html?manhole= が約500 URL 索引され、詳細ページ・ポケモンの
+      // ページと同じ検索結果で競合していた（2026-12-29。Search Console で表示 約3,500回・クリック率1%前後）。
+      // 地図の静的な canonical（map.html 本体）とアドレスバーの URL は変えない。map.html / map.template.html で同じ規則。
+      const canonicalUrl = window.buildManholeDetailUrl(manhole.id);
 
       document.title = title;
       document.querySelector('link[rel="canonical"]')?.setAttribute('href', canonicalUrl);
@@ -276,7 +290,7 @@
           'addressLocality': manhole.city || '',
           'streetAddress': ''
         },
-        'url': `${window.location.origin}${window.location.pathname}?manhole=${encodeURIComponent(manhole.id)}`
+        'url': window.buildManholeDetailUrl(manhole.id)
       };
 
       // 画像 URL があれば追加
