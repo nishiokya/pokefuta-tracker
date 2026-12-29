@@ -199,6 +199,11 @@ body.has-site-header [id] {
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 12px 30px rgba(60, 45, 25, .18);
+  /* 背の低い画面（横向きのスマホなど）でも末尾の X まで届くよう、ヘッダーと下タブの間に収めて中でスクロールさせる。
+     地図ページは本文がスクロールせずフッターも出ないので、メニューが唯一の入口になる */
+  max-height: calc(100dvh - var(--chrome-height) - var(--chrome-bottomnav-height) - env(safe-area-inset-bottom) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .site-switch__item {
