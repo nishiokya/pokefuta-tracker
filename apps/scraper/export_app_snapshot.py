@@ -32,6 +32,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from display_names import attach_place_labels, compose_display_name  # noqa: E402
 from manhole_reviews import extract_tips, load_reviews, missing_tip_prompt  # noqa: E402
+import pokemon_parks  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUT_DIR = ROOT / "docs" / "api"
@@ -246,6 +247,47 @@ def attach_review_tips(entries: list[dict], reviews_path: Path = REVIEWS_JSON) -
     return len(entries)
 
 
+PARK_FEATURE_URL = "https://data.pokefuta.com" + pokemon_parks.FEATURE_PATH
+
+
+def attach_pokemon_parks(entries: list[dict], parks: list[dict] | None = None) -> int:
+    """ポケモン公園の中の蓋に、公園の情報（図鑑の詳細ページの「ポケモン公園の中」の欄と同じもの）を写す。
+
+      pokemon_park … { id, name, pokemon, prefecture, city, place, open_date, official_url,
+                       viewing_hours, viewing_hours_note, viewing_hours_url, viewing_hours_verified_at,
+                       feature_url }
+                     place は公園がある場所（「道の駅なみえ」）。見学時間の4つは無い公園は空文字
+
+    写真館（pokefuta.com）が蓋ページの札と欄に使う。元は手で更新する dataset/pokemon_park.tsv
+    （開園済みで manhole_id がある公園だけ）。公園の外の蓋には何も足さない。写した蓋の数を返す。
+    """
+    by_id = pokemon_parks.parks_by_manhole(pokemon_parks.load_parks() if parks is None else parks)
+    attached = 0
+    for entry in entries:
+        park = by_id.get(str(entry.get("id", "")))
+        if not park:
+            continue
+        official = park.get("official_url", "")
+        hours_url = park.get("viewing_hours_url", "")
+        entry["pokemon_park"] = {
+            "id": park.get("id", ""),
+            "name": park.get("name", ""),
+            "pokemon": park.get("pokemon", ""),
+            "prefecture": park.get("pref_name", ""),
+            "city": park.get("city", ""),
+            "place": pokemon_parks.host_place(park),
+            "open_date": park.get("open_date", ""),
+            "official_url": official if pokemon_parks.is_official_url(official) else "",
+            "viewing_hours": park.get("viewing_hours", ""),
+            "viewing_hours_note": park.get("viewing_hours_note", ""),
+            "viewing_hours_url": hours_url if pokemon_parks.is_official_url(hours_url) else "",
+            "viewing_hours_verified_at": park.get("viewing_hours_verified_at", ""),
+            "feature_url": PARK_FEATURE_URL,
+        }
+        attached += 1
+    return attached
+
+
 # 手動マスタから重ねる、表示名の組み立てに効くフィールドだけ。
 # address は address_norm -> address_raw の順で採用する（update_pokefuta.py の
 # apply_title_metadata と同じ優先順位）。
@@ -361,6 +403,8 @@ def build_manholes() -> dict:
     print(f"cover: {covered} manholes")
     tipped = attach_review_tips(entries)
     print(f"review_tips: {tipped} manholes")
+    parked = attach_pokemon_parks(entries)
+    print(f"pokemon_park: {parked} manholes")
 
     if skipped:
         print(f"WARN: skipped {skipped} manholes without parsable location")
