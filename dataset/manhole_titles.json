@@ -396,6 +396,16 @@
         "478"
       ],
       "note": "鐙瀬ビジターセンターは福江島。ハッシュタグの通りの良さで id358 と同じ五島列島にそろえる"
+    },
+    {
+      "island": "巌流島",
+      "prefecture": "山口県",
+      "city": "下関",
+      "ids": [
+        "290",
+        "291"
+      ],
+      "note": "船島（関門海峡の無人島）。橋がなく唐戸・門司港からの渡船だけで、夜は渡れない（2026-12）"
     }
   ],
   "city_links": [
@@ -1139,6 +1149,7 @@
     },
     "91": {
       "building": "道の駅なみえ",
+      "place_detail": "ラッキー公園 in なみえまちの中",
       "tags": [
         "roadside"
       ]
@@ -1983,7 +1994,7 @@
       "address_norm": "三重県鳥羽市鳥羽1-2383-42",
       "prefecture": "三重県",
       "city": "鳥羽市",
-      "place_detail": "（ドルフィン公園）",
+      "place_detail": "鳥羽マリンターミナル側から蓋までの間に門や柵はない",
       "verified_at": "2025-12-27",
       "tags": [
         "seaside",
@@ -2046,6 +2057,10 @@
     "248": {
       "building": "会津総合運動公園"
     },
+    "249": {
+      "building": "開成山公園",
+      "place_detail": "ラッキー公園 in こおりやましの中"
+    },
     "250": {
       "tags": [
         "near_station"
@@ -2053,12 +2068,14 @@
     },
     "251": {
       "building": "道の駅会津柳津",
+      "place_detail": "ラッキー公園 in やないづまちの中",
       "tags": [
         "roadside"
       ]
     },
     "252": {
       "building": "道の駅からむし織の里しょうわ",
+      "place_detail": "ラッキー公園 in しょうわむらの中",
       "tags": [
         "roadside",
         "far_station"
@@ -2259,13 +2276,19 @@
       ]
     },
     "290": {
+      "building": "巌流島",
+      "place_detail": "唐戸・門司港から渡船。夜は渡れない",
       "tags": [
-        "seaside"
+        "seaside",
+        "remote_island"
       ]
     },
     "291": {
+      "building": "巌流島",
+      "place_detail": "唐戸・門司港から渡船。夜は渡れない",
       "tags": [
-        "seaside"
+        "seaside",
+        "remote_island"
       ]
     },
     "292": {
@@ -2366,12 +2389,14 @@
     },
     "299": {
       "building": "道の駅いわて北三陸",
+      "place_detail": "イシツブテ公園 in くじの中",
       "tags": [
         "roadside"
       ]
     },
     "300": {
-      "building": "鳥取砂丘こどもの国"
+      "building": "鳥取砂丘こどもの国",
+      "place_detail": "サンド公園の入場ゲート・チケット売り場の前の広場"
     },
     "301": {
       "tags": [
@@ -2583,6 +2608,7 @@
     },
     "330": {
       "building": "鈴鹿市伝統産業会館",
+      "place_detail": "開館は9:00〜16:30。月曜（祝日の場合は翌日）と12月28日〜1月4日は休館",
       "address_raw": "鈴鹿市寺家3-10-1",
       "address_norm": "三重県鈴鹿市寺家3-10-1",
       "prefecture": "三重県",
@@ -3057,7 +3083,8 @@
       ]
     },
     "397": {
-      "building": "展勝地公園"
+      "building": "展勝地公園",
+      "place_detail": "イシツブテ公園 in きたかみの中"
     },
     "398": {
       "building": "道の駅もりおか渋民",
@@ -3201,7 +3228,7 @@
       "address_norm": "三重県鳥羽市鳥羽1-2383-42",
       "prefecture": "三重県",
       "city": "鳥羽市",
-      "place_detail": "（ドルフィン公園）",
+      "place_detail": "ミジュマル公園 in とばの中。鳥羽マリンターミナル側から蓋までの間に門や柵はない",
       "verified_at": "2025-12-27",
       "tags": [
         "seaside",
@@ -3209,6 +3236,10 @@
         "near_station"
       ],
       "confidence": 3
+    },
+    "415": {
+      "building": "鈴鹿青少年の森",
+      "place_detail": "ミジュマル公園 in すずかの中。夜は駐車場が閉まり、駐車場から蓋まで少し歩く"
     },
     "417": {
       "building": "福井駅前",
@@ -3411,6 +3442,7 @@
     },
     "447": {
       "building": "加瀬沼公園",
+      "place_detail": "ラプラス公園 in かせぬまの中",
       "city": "利府町"
     },
     "448": {
@@ -3541,6 +3573,7 @@
     },
     "474": {
       "building": "海岸公園（藤塚地区）",
+      "place_detail": "ラプラス公園 in せんだいの中",
       "tags": [
         "seaside"
       ]
