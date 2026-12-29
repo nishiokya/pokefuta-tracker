@@ -153,6 +153,14 @@ class SiteHeaderTokenTest(unittest.TestCase):
         self.assertIn("var(--chrome-height)", block.group(1))
         self.assertIn("var(--chrome-bottomnav-height)", block.group(1))
 
+    def test_switch_menu_fits_between_the_bars_and_scrolls(self):
+        """背の低い画面でもメニュー末尾（X）まで届くこと。地図ページはメニューが唯一の入口。"""
+        block = re.search(r"\.site-switch__menu\s*\{(.*?)\}", self.css, re.DOTALL)
+        self.assertIsNotNone(block)
+        self.assertIn("max-height:", block.group(1))
+        self.assertIn("var(--chrome-bottomnav-height)", block.group(1))
+        self.assertIn("overflow-y: auto", block.group(1))
+
 
 if __name__ == "__main__":
     unittest.main()

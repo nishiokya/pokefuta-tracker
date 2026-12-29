@@ -199,6 +199,11 @@ body.has-site-header [id] {
   border-radius: 12px;
   background: #fff;
   box-shadow: 0 12px 30px rgba(60, 45, 25, .18);
+  /* 背の低い画面（横向きのスマホなど）でも末尾の X まで届くよう、ヘッダーと下タブの間に収めて中でスクロールさせる。
+     地図ページは本文がスクロールせずフッターも出ないので、メニューが唯一の入口になる */
+  max-height: calc(100dvh - var(--chrome-height) - var(--chrome-bottomnav-height) - env(safe-area-inset-bottom) - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .site-switch__item {
@@ -524,14 +529,18 @@ body.has-site-header [id] {
     border-bottom-color: var(--chrome-pc-border);
   }
 
+  /* 1024〜1280px は余白を幅に合わせて詰める。日本語のナビは8項目あり、32px・14px のままだと
+     1024px でスイッチ（ロゴ・サイト名）が押しつぶされて最初のリンクに重なる */
   .site-header__inner {
     width: 100%;
-    padding: 4px 32px;
-    gap: 14px;
+    padding: 4px clamp(16px, calc(16px + (100vw - 1024px) * .0625), 32px);
+    gap: clamp(8px, calc(8px + (100vw - 1024px) * .0234), 14px);
   }
 
   .site-switch__trigger { color: var(--chrome-ink-pc); }
   .site-header__brand-name { font-size: 18px; }
+
+  .site-header__link { padding-inline: clamp(9px, calc(9px + (100vw - 1024px) * .0156), 13px); }
 
   .site-header__nav {
     display: flex;

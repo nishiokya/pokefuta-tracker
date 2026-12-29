@@ -138,16 +138,16 @@ class InjectSiteHeaderTest(unittest.TestCase):
         """左側が探す系（都道府県も含む）、右端がサイトをまたぐ導線、という並びを写真館と揃える。"""
         result = inject(BARE)
         tabs = re.findall(r'<a class="site-tab[^"]*"[^>]*>.*?<span>([^<]+)</span>', result, re.DOTALL)
-        self.assertEqual(tabs, ["地図", "都道府県", "ポケモン", "特集", "スタンプ帳"])
+        self.assertEqual(tabs, ["地図", "都道府県", "ポケモン", "ポケふた旅", "スタンプ帳"])
         self.assertIn('data-login-link data-stamp-page="https://pokefuta.com/visits?from=data"', result)
 
     def test_bottom_tabs_expose_stable_analytics_metadata(self):
         result = inject(BARE)
-        self.assertIn('class="site-tabs" aria-label="サイト内タブ" data-nav-variant="features_v1"', result)
+        self.assertIn('class="site-tabs" aria-label="サイト内タブ" data-nav-variant="trip_v1"', result)
         items = re.findall(r'data-nav-item="([^"]+)" data-nav-position="([^"]+)"', result)
         self.assertEqual(
             items,
-            [("map", "1"), ("prefectures", "2"), ("pokemon", "3"), ("features", "4"), ("stamp", "5")],
+            [("map", "1"), ("prefectures", "2"), ("pokemon", "3"), ("trip", "4"), ("stamp", "5")],
         )
         self.assertIn('<script src="./assets/site-header-analytics.js" defer></script>', result)
         # Android の「経路案内」に蓋の名前を出す（data-geo-label のリンクを geo: に差し替える）
@@ -181,18 +181,23 @@ class InjectSiteHeaderTest(unittest.TestCase):
         """図鑑にはアクティブ表現が一切無かったので、現在地を出せることを固定する。"""
         result = inject(BARE, page_path="summary/index.html")
         self.assertIn('<a class="site-header__link is-active" href="./summary/">', result)
-        self.assertIn('<a class="site-tab is-active" href="./features/" data-nav-item="features"', result)
-        # 他のタブまで active にしない
-        self.assertEqual(result.count("is-active"), 2)
+        # 日本語の下タブに集計は無い（メニューから行く）ので、下タブはどれも active にしない
+        self.assertEqual(result.count("is-active"), 1)
 
     def test_marks_features_tab_active_on_nested_feature_pages(self):
         result = inject(BARE, asset_base="../../", page_base="../../", page_path="features/gunma/index.html")
         self.assertIn('<a class="site-header__link is-active" href="../../features/">特集</a>', result)
         self.assertNotIn('<a class="site-header__link is-active" href="../../summary/">', result)
+        self.assertNotIn('class="site-tab is-active"', result)
+
+    def test_marks_trip_tab_active_on_trip_pages(self):
+        result = inject(BARE, asset_base="../../", page_base="../../", page_path="trip/machida/index.html")
+        self.assertIn('<a class="site-header__link is-active" href="../../trip/">ポケふた旅</a>', result)
         self.assertIn(
-            '<a class="site-tab is-active" href="../../features/" data-nav-item="features" data-nav-position="4">',
+            '<a class="site-tab is-active" href="../../trip/" data-nav-item="trip" data-nav-position="4">',
             result,
         )
+        self.assertEqual(result.count("is-active"), 2)
 
     def test_no_active_marker_for_unknown_page(self):
         result = inject(BARE, page_path="manholes/482/index.html")
@@ -262,15 +267,15 @@ class InjectSiteHeaderTest(unittest.TestCase):
         self.assertIn('class="site-header__icon site-header__icon--blog" href="https://mookie.hatenablog.com/"', header)
         self.assertNotIn("site-header__icon--x", header)
         self.assertIn('data-blog-link="header"', header)
-        # スイッチャーのメニューにはブログと X の両方が残る
-        self.assertIn('data-blog-link="site_switch"', header)
+        # スイッチャーのメニューは X だけ（ブログはほとんど押されないので外した）
+        self.assertNotIn('data-blog-link="site_switch"', header)
         self.assertIn('href="https://x.com/pokemonmanhole"', header)
         # フッターにもブログと X
         footer = result[result.index('<nav class="site-footer"'):]
         self.assertIn('data-blog-link="footer"', footer)
         self.assertIn('href="https://x.com/pokemonmanhole"', footer)
         # 外部サイトなので新しいタブで開く
-        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 3)
+        self.assertEqual(result.count('href="https://mookie.hatenablog.com/" target="_blank" rel="noopener noreferrer"'), 2)
 
     def test_blog_link_says_japanese_on_translated_pages(self):
         result = inject('<html lang="en"><head></head><body></body></html>')
@@ -363,7 +368,12 @@ class GalleryLinkTest(unittest.TestCase):
         self.assertIn('<a class="site-header__link" href="../gallery/">ギャラリー</a>', result)
         self.assertIn('<a class="site-switch__sub" href="../gallery/">写真ギャラリー</a>', result)
         self.assertIn('<a class="site-footer__link" href="../gallery/">写真ギャラリー</a>', result)
-        self.assertEqual(result.count('class="site-header__link'), 7)
+        self.assertIn('<a class="site-header__link" href="../trip/">ポケふた旅</a>', result)
+        self.assertEqual(result.count('class="site-header__link'), 8)
+        # SP の下タブから外した特集と集計はメニュー（プルダウン）から行ける
+        menu = result[result.index("site-switch__menu"):result.index("</details>")]
+        self.assertIn('<a class="site-switch__sub" href="../features/">特集</a>', menu)
+        self.assertIn('<a class="site-switch__sub" href="../summary/">集計</a>', menu)
         # SP の下タブは5つのまま
         self.assertEqual(len(re.findall(r'<a class="site-tab[ "]', result)), 5)
 
@@ -375,4 +385,5 @@ class GalleryLinkTest(unittest.TestCase):
         result = header.inject(self.PAGE_EN, asset_base="../", page_base="./", page_path="index.html")
         self.assertNotIn("gallery/", result)
         self.assertNotIn("features/", result)
+        self.assertNotIn("trip/", result)
 
