@@ -516,33 +516,6 @@
     }
   },
   {
-    "id": "photo-490-c696448e",
-    "type": "latest_photo",
-    "title": "最新写真：沖縄県/北大東村",
-    "url": "https://data.pokefuta.com/manholes/490/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "490",
-      "title": "沖縄県/北大東村",
-      "pref": "沖縄県",
-      "city": "北大東",
-      "pokemon": "ガーディ",
-      "pokemon_list": [
-        "ガーディ",
-        "ソルガレオ"
-      ],
-      "created_at": "2026-12-16T07:26:01.034252+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/38820b4b-77cc-405f-ab92-779ef8fd46ac.jpg",
-      "display_name": null,
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-29-5dae849b",
     "type": "latest_photo",
     "title": "最新写真：香川県/丸亀市",
@@ -813,10 +786,10 @@
     }
   },
   {
-    "id": "photo-477-e3ddb9f7",
+    "id": "photo-463-683e1688",
     "type": "latest_photo",
-    "title": "最新写真：長崎県/対馬市",
-    "url": "https://data.pokefuta.com/manholes/477/",
+    "title": "最新写真：岩手県/奥州市",
+    "url": "https://data.pokefuta.com/manholes/463/",
     "hashtags": [
       "#ポケふた",
       "#ポケモンマンホール"
@@ -824,19 +797,47 @@
     "imageType": "latest_photo",
     "source": "photos",
     "raw_data": {
-      "manhole_id": "477",
-      "title": "長崎県/対馬市",
-      "pref": "長崎県",
-      "city": "対馬",
-      "pokemon": "キノガッサ",
+      "manhole_id": "463",
+      "title": "岩手県/奥州市",
+      "pref": "岩手県",
+      "city": "奥州",
+      "pokemon": "イシツブテ",
       "pokemon_list": [
-        "キノガッサ",
-        "デンリュウ",
-        "レパルダス"
+        "イシツブテ",
+        "カジッチュ",
+        "ガブリアス"
       ],
-      "created_at": "2026-12-23T10:11:02.843171+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/d9f05865-6323-4396-bc42-d16841ccd9d9.jpg",
-      "display_name": "どんくん",
+      "created_at": "2026-12-27T05:07:47.629116+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8c6675c8-d81c-42e4-bfd1-4a9d2fb31cb4.jpg",
+      "display_name": "あわさん",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-478-18f94fd5",
+    "type": "latest_photo",
+    "title": "最新写真：長崎県/五島市",
+    "url": "https://data.pokefuta.com/manholes/478/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "478",
+      "title": "長崎県/五島市",
+      "pref": "長崎県",
+      "city": "五島",
+      "pokemon": "デンリュウ",
+      "pokemon_list": [
+        "デンリュウ",
+        "メリープ",
+        "モココ"
+      ],
+      "created_at": "2026-12-27T09:04:42.489918+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8c6f52b2-333b-4b6b-a797-60ab0bf4c860.jpg",
+      "display_name": "Kenpow2108",
       "photo_rank": "first_ever"
     }
   },
