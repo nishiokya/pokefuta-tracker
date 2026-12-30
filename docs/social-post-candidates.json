@@ -841,23 +841,6 @@
     }
   },
   {
-    "id": "pref47-nophoto",
-    "type": "no_photo",
-    "title": "沖縄県：写真なしポケふた1枚",
-    "url": "https://data.pokefuta.com/summary/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "summary_no_photo",
-    "source": "summary",
-    "raw_data": {
-      "pref": "沖縄県",
-      "no_photo_count": 1,
-      "total_count": 21
-    }
-  },
-  {
     "id": "trivia-total-count",
     "type": "travel_trivia",
     "title": "全国のポケふたは496枚",
