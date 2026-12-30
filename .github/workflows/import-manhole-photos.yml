@@ -59,10 +59,11 @@ jobs:
       #   manhole_reviews.py（生成側の口コミの規則。書き出しの形と一緒に確かめる） -> test_manhole_reviews.py
       #   import_latest_manhole_photos.py -> apps/tools/test_import_latest_manhole_photos.py
       #   export_app_snapshot.py          -> test_export_app_snapshot.py
+      #   pokemon_parks.py (内部ライブラリ。公園を写す) -> test_pokemon_parks.py
       #   display_names.py (内部ライブラリ) -> test_display_names.py
       - name: Run tests
         run: |
-          python3 -m unittest apps.scraper.test_export_latest_manhole_photos apps.scraper.test_manhole_reviews
+          python3 -m unittest apps.scraper.test_export_latest_manhole_photos apps.scraper.test_manhole_reviews apps.scraper.test_pokemon_parks
           python3 -m unittest apps/tools/test_import_latest_manhole_photos.py
           python3 -m unittest discover -s apps/scraper -v \
             -p 'test_export_app_snapshot.py'

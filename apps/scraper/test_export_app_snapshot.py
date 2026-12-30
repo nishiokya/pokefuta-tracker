@@ -427,3 +427,30 @@ class PickPublicAvatarsTest(unittest.TestCase):
         self.assertEqual(result, {"p-ok": "ph-1"})
         # 公開 JSON に auth UID を出さない
         self.assertNotIn("a-1", json.dumps(result))
+
+
+class AttachPokemonParksTest(unittest.TestCase):
+    """ポケモン公園の中の蓋だけに、写真館が札と欄に使う公園の情報を写す。"""
+
+    def test_only_lids_inside_parks_get_the_park(self) -> None:
+        attach_pokemon_parks = MODULE.attach_pokemon_parks
+        entries = [{"id": 91}, {"id": 1}]
+        parks = [{"id": "LP01", "name": "ラッキー公園 in なみえまち", "pokemon": "ラッキー", "pref_name": "福島県",
+                  "city": "浪江町", "note": "道の駅なみえ（代表点）", "open_date": "2021-12-12",
+                  "official_url": "https://www.pokemon.jp/info/event/detail/20258.html", "manhole_id": "91",
+                  "viewing_hours_url": "http://example.com/"}]
+        self.assertEqual(1, attach_pokemon_parks(entries, parks))
+        park = entries[0]["pokemon_park"]
+        self.assertEqual("ラッキー公園 in なみえまち", park["name"])
+        self.assertEqual("道の駅なみえ", park["place"])
+        self.assertEqual("福島県", park["prefecture"])
+        self.assertEqual("", park["viewing_hours"])
+        self.assertEqual("", park["viewing_hours_url"])  # https 以外は出さない
+        self.assertEqual("https://data.pokefuta.com/features/pokemon-parks/", park["feature_url"])
+        self.assertNotIn("pokemon_park", entries[1])
+
+    def test_real_parks_file_attaches_every_open_park(self) -> None:
+        attach_pokemon_parks = MODULE.attach_pokemon_parks
+        parks = MODULE.pokemon_parks.load_parks()
+        entries = [{"id": int(p["manhole_id"])} for p in parks]
+        self.assertEqual(len(parks), attach_pokemon_parks(entries))
