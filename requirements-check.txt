@@ -7,4 +7,4 @@
 #
 # ブラウザ本体は wheel に含まれないので、ワークフロー側で
 # `python3 -m playwright install --with-deps chromium` を別途走らせる。
-playwright>=1.48.0
+playwright>=1.66.1
