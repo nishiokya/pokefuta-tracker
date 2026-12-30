@@ -75,7 +75,7 @@ AdSense はPVと検索流入の多い `data.pokefuta.com` を最初の導入先�
 ### 必ず守ること
 
 - **`timeout-minutes` を必ず書く。** 既定値は6時間で、ハングすると runner をその間占有する
-- **Python は `actions/setup-python@v6` + `python-version: '3.11'` で固定する。** ランナー既定の python に依存しない
+- **Python は `actions/setup-python@v7` + `python-version: '3.11'` で固定する。** ランナー既定の python に依存しない
 - **依存は `requirements.txt` に集約する。** ワークフロー内で `pip install <パッケージ名>` を直接書かない（バージョン非固定で上流の破壊的変更をそのまま踏むため）
 - **定期実行するワークフローには `concurrency` を付ける。** 手動実行と定時実行の衝突を防ぐ
 - **外部リポジトリを `actions/checkout` するときは `ref:` をタグかコミットSHAに固定する。** 以前 `nishiokya/pokefuta` を HEAD で引いてスクリプトを実行しており、相手側の変更で日次ジョブが黙って壊れる状態だった（現在は tracker 側へ移管して解消済み）

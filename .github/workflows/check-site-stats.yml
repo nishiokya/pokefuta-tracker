@@ -26,12 +26,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       # ランナー既定の python に依存しない（規約）。監査対象は標準ライブラリ
       # のみで動くため pip install は不要。
       - name: Set up Python
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
