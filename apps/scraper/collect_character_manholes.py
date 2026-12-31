@@ -182,6 +182,12 @@ WORKS: List[Dict[str, Any]] = [
         "source_type": "ndjson",
         "path": "dataset/keroro_manholes.ndjson",
     },
+    {
+        # つくば市の『弱虫ペダル』の蓋7枚（つくば市のページと設置場所図で確認。長崎市の27枚は上のマイマップ）。
+        # 座標は、写真館に投稿がある6枚は写真の位置情報、市役所ロビーの1枚は住所を国土地理院の住所検索で座標化。
+        "source_type": "ndjson",
+        "path": "dataset/tsukuba_yowapeda_manholes.ndjson",
+    },
 ]
 
 
@@ -258,8 +264,11 @@ def split_name(name: str, mode: str) -> Dict[str, str]:
         character = m.group(1).strip() if m else title
         return {"title": title, "character": character, "landmark": "", "city_hint": ""}
     if mode == "place_paren":
-        # "設置場所（キャラ）" 形式: 括弧の前が設置場所、中身がキャラ
-        m = re.search(r"[（(]([^）)]+)[）)]", title)
+        # "設置場所（キャラ）" 形式: 括弧の前が設置場所、中身がキャラ。
+        # "平和公園（長崎市営陸上競技場内）（荒北靖友）" のように場所にも括弧があるので、最後の括弧を採る
+        m = None
+        for m in re.finditer(r"[（(]([^）)]+)[）)]", title):
+            pass
         if m:
             character = m.group(1).strip()
             landmark = title[: m.start()].strip()

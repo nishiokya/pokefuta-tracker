@@ -358,6 +358,9 @@ def generate_html(page: WorkPage, records: list[dict], events: dict,
     area = work_area(selected)
     title = (f"{page.search_name}のマンホール一覧・地図｜{area}の設置場所マップ" if area
              else f"{page.search_name}のマンホール一覧・地図｜設置場所マップ")
+    if page.slug == "yowamushi-pedal":
+        # 2県にまたがるので work_area は地名を返さない。どちらも市が1つだけなので、題名に両方の市を入れる
+        title = "弱虫ペダルのマンホール一覧・地図｜長崎市・つくば市の設置場所マップ"
     if page.slug == "idolmaster":
         title = "ふたマス一覧・設置場所マップ｜アイマスのマンホール写真と地図"
     if page.slug == "gundam":
