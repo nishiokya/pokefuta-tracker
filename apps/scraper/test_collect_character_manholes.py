@@ -101,6 +101,13 @@ class CharacterManholeCollectorTests(unittest.TestCase):
         self.assertTrue(all(record.get("marker_label") for record in records))
         self.assertTrue(all(record.get("marker_color") for record in records))
 
+    def test_place_paren_uses_last_parentheses_as_character(self):
+        parts = collector.split_name("平和公園（長崎市営陸上競技場内）（荒北靖友）", "place_paren")
+        self.assertEqual(parts["character"], "荒北靖友")
+        self.assertEqual(parts["landmark"], "平和公園（長崎市営陸上競技場内）")
+        parts = collector.split_name("出島周辺（今泉俊輔）", "place_paren")
+        self.assertEqual((parts["character"], parts["landmark"]), ("今泉俊輔", "出島周辺"))
+
     def test_first_seen_survives_regeneration(self):
         """再生成で first_seen が書き換わると全レコードが差分になる。"""
         existing = {"zls-1": {"id": "zls-1", "address": "佐賀県佐賀市唐人二丁目",
