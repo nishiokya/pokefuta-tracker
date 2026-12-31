@@ -182,6 +182,12 @@ WORKS: List[Dict[str, Any]] = [
         "source_type": "ndjson",
         "path": "dataset/keroro_manholes.ndjson",
     },
+    {
+        # つくば市の『弱虫ペダル』の蓋7枚（つくば市のページと設置場所図で確認。長崎市の27枚は上のマイマップ）。
+        # 座標は、写真館に投稿がある6枚は写真の位置情報、市役所ロビーの1枚は住所を国土地理院の住所検索で座標化。
+        "source_type": "ndjson",
+        "path": "dataset/tsukuba_yowapeda_manholes.ndjson",
+    },
 ]
 
 
