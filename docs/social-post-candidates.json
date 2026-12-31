@@ -516,58 +516,6 @@
     }
   },
   {
-    "id": "photo-29-5dae849b",
-    "type": "latest_photo",
-    "title": "最新写真：香川県/丸亀市",
-    "url": "https://data.pokefuta.com/manholes/29/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "29",
-      "title": "香川県/丸亀市",
-      "pref": "香川県",
-      "city": "丸亀",
-      "pokemon": "ヤドン",
-      "pokemon_list": [
-        "ヤドン"
-      ],
-      "created_at": "2026-12-19T01:58:05.284268+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/de1e974b-106f-4048-96b1-166461d896b7.jpg",
-      "display_name": "N S",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
-    "id": "photo-42-4417dd32",
-    "type": "latest_photo",
-    "title": "最新写真：香川県/多度津町",
-    "url": "https://data.pokefuta.com/manholes/42/",
-    "hashtags": [
-      "#ポケふた",
-      "#ポケモンマンホール"
-    ],
-    "imageType": "latest_photo",
-    "source": "photos",
-    "raw_data": {
-      "manhole_id": "42",
-      "title": "香川県/多度津町",
-      "pref": "香川県",
-      "city": "多度津",
-      "pokemon": "ヤドン",
-      "pokemon_list": [
-        "ヤドン"
-      ],
-      "created_at": "2026-12-19T01:58:24.336149+00:00",
-      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/ed213369-1901-4718-8787-56a0b10bf112.jpg",
-      "display_name": "N S",
-      "photo_rank": "first_ever"
-    }
-  },
-  {
     "id": "photo-41-b8fdbe7b",
     "type": "latest_photo",
     "title": "最新写真：香川県/琴平町",
@@ -838,6 +786,61 @@
       "created_at": "2026-12-27T09:04:42.489918+00:00",
       "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/8c6f52b2-333b-4b6b-a797-60ab0bf4c860.jpg",
       "display_name": "Kenpow2108",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-489-d9ff2c43",
+    "type": "latest_photo",
+    "title": "最新写真：沖縄県/東村",
+    "url": "https://data.pokefuta.com/manholes/489/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "489",
+      "title": "沖縄県/東村",
+      "pref": "沖縄県",
+      "city": "東",
+      "pokemon": "ガーディ",
+      "pokemon_list": [
+        "ガーディ",
+        "グレッグル",
+        "ニョロトノ"
+      ],
+      "created_at": "2026-12-28T07:52:36.089899+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/5e734cc4-f6d1-4d40-b5a2-a91beecf3cd2.jpg",
+      "display_name": "こいと",
+      "photo_rank": "first_ever"
+    }
+  },
+  {
+    "id": "photo-68-0682daf4",
+    "type": "latest_photo",
+    "title": "最新写真：北海道/豊富町",
+    "url": "https://data.pokefuta.com/manholes/68/",
+    "hashtags": [
+      "#ポケふた",
+      "#ポケモンマンホール"
+    ],
+    "imageType": "latest_photo",
+    "source": "photos",
+    "raw_data": {
+      "manhole_id": "68",
+      "title": "北海道/豊富町",
+      "pref": "北海道",
+      "city": "豊富",
+      "pokemon": "アローラロコン",
+      "pokemon_list": [
+        "アローラロコン",
+        "ミルタンク"
+      ],
+      "created_at": "2026-12-28T13:24:13.642824+00:00",
+      "image_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/c78ff6b4-5507-4cb1-9c3d-4a9123791fc0.jpg",
+      "display_name": "yoko.t.rippy",
       "photo_rank": "first_ever"
     }
   },
