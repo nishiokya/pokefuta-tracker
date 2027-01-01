@@ -313,7 +313,7 @@
           <span class="badge-label">選択中:</span> <span class="badge-value"></span>
           <button type="button" class="badge-clear" aria-label="選択解除" onclick="clearPrefectureSelection()">✖</button>
         </div>
-        <h4 id="heading-pref-count" class="pref-list-title">都道府県から探す <small>チェック中の作品の枚数・多い順</small></h4>
+        <h4 id="heading-pref-count" class="pref-list-title" tabindex="-1">都道府県から探す <small>チェック中の作品の枚数・多い順</small></h4>
         <ul id="prefecture-list" class="pref-list" aria-labelledby="heading-pref-count"></ul>
       </div>
       <p id="map-summary" class="map-summary" role="status" aria-live="polite">読み込み中…</p>
@@ -384,7 +384,7 @@
     const map = L.map('map', { closePopupOnClick: !isTouchMapPointer }).setView([36.0, 138.0], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
     const POPUP_SIDE_PADDING = 16;
-    const POPUP_TOP_PADDING = 12;
+    const POPUP_TOP_PADDING = 12; // 公開ページの地図は共通ヘッダー（inject_site_header.py）の下から始まる
     const POPUP_BOTTOM_SHEET_PADDING = 108; // 閉じたシート（96px）にかからない高さ
     const franchisePopupOptions = {
       closeOnClick: !isTouchMapPointer,
@@ -1314,7 +1314,9 @@
         scrollSheetTo(button); // 前回下まで送っていても、失敗の表示が見えるようにする
       };
       document.getElementById('locate-error-pref').addEventListener('click', () => {
-        scrollSheetTo(document.getElementById('heading-pref-count'));
+        const heading = document.getElementById('heading-pref-count');
+        heading.focus({ preventScroll: true });
+        scrollSheetTo(heading);
       });
       button.addEventListener('click', () => {
         if (!navigator.geolocation) {
@@ -1478,7 +1480,8 @@
       ['pointerdown', 'wheel', 'keydown'].forEach(type =>
         window.addEventListener(type, () => { touched = true; }, { once: true, passive: true }));
       datasetsReady.then(() => {
-        if (!touched && document.getElementById('load-error').hidden) openTarget();
+        // 一部の作品だけ読み込めなかったときも一覧は増えるので、地図を出せたかどうかで決める
+        if (!touched && allMarkers.length) openTarget();
       });
     })();
   </script>
