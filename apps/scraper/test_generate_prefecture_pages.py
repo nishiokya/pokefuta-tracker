@@ -1480,6 +1480,15 @@ class RecordDateTest(unittest.TestCase):
 
 
 class PrefectureExperimentTest(unittest.TestCase):
+    def test_preview_is_separate_from_random_assignment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            MODULE.generate_all([{"id": "1", "prefecture": "東京都", "city": "町田市"}],
+                                {}, {}, Path(tmp), experiment="off")
+            html = (Path(tmp) / "tokyo/index.html").read_text()
+            self.assertIn("pokefuta:trip-preview:v1", html)
+            self.assertNotIn('<iframe', html)
+            self.assertNotIn('window.PrefTest', html)
+
     def test_detail_expiry(self) -> None:
         end = MODULE.DETAIL_EXPERIMENT_END
         with mock.patch.object(MODULE, "PREFECTURE_EXPERIMENT", "detail"):

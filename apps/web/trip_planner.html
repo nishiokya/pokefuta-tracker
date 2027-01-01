@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><base target="_top">
 <title>何時間で巡る？｜ポケふた図鑑</title>
 <style>
 *{box-sizing:border-box}
@@ -33,9 +34,22 @@ a{color:#106961;text-decoration:none;font-weight:700;font-size:14px}a:hover{text
 .strip img{width:min(15%,58px);height:auto;aspect-ratio:1}
 footer{font-size:13px;color:#496465;margin-top:24px}
 @media(max-width:730px){main{padding:14px 12px 40px}section,article{padding:18px}#cards{grid-template-columns:1fr}nav,.row{gap:6px}button{font-size:14px;padding:6px 2px}label{min-width:0}header{margin:2px 5px 13px}aside{margin:10px 4px}select{padding:8px 4px}}
+[hidden]{display:none!important}
+#settings{background:white;padding:18px;border-radius:18px;margin-bottom:16px}
+#settings button{color:white;padding:10px 18px}
+.embedded main{padding:0 0 16px;max-width:none}
+.embedded header{margin-bottom:8px}
+.embedded #settings{display:none}
 </style>
 <main>
-<header>◎　ポケふた図鑑 <span>旅のプランナー　試作版</span></header>
+<div id="settings">
+<strong>このブラウザの旅行プレビュー</strong>
+<p role="alert" id="state">設定にはJavaScriptが必要です。</p>
+<button id="toggle" disabled>オンにする</button>
+<p><a href="/prefectures/tokyo/">東京都のページで確認 →</a></p>
+</div>
+<div id="planner" hidden>
+<header>◎　ポケふた図鑑 <span><a href="/trip/preview/">プレビュー設定</a></span></header>
 <section>
 <h1>現地で何時間、巡れる？</h1>
 <nav aria-label="現地で使える時間">
@@ -53,8 +67,37 @@ footer{font-size:13px;color:#496465;margin-top:24px}
 <div id="empty" hidden>この条件に合うコースはありません。<span></span></div>
 <div id="cards"><!--cards--></div>
 <footer>写真館で同じ日に全地点を撮影した記録から集計。寄り道や食事も含みます。移動手段は地点間の距離などから推定した目安で、時間は全手段を合わせた集計です。交通状況・開園時間・実際の経路は出発前にご確認ください。</footer>
-</main>
+</div></main>
 <script>
+const key = 'pokefuta:trip-preview:v1';
+const embedded = window !== window.top;
+const planner = document.querySelector('#planner');
+const toggle = document.querySelector('#toggle');
+const state = document.querySelector('#state');
+function sync() {
+  try {
+    const enabled = localStorage.getItem(key) === 'on';
+    planner.hidden = !enabled;
+    toggle.disabled = false;
+    toggle.textContent = enabled ? 'オフにする' : 'オンにする';
+    state.textContent = enabled ? 'オンです。県ページにも表示します。' : 'オフです。オンにすると、このブラウザの県ページだけに表示します。';
+  } catch {
+    planner.hidden = toggle.disabled = true;
+    state.textContent = 'ブラウザの保存設定を確認してください。';
+  }
+}
+toggle.onclick = () => {
+  try {
+    if (planner.hidden) localStorage.setItem(key, 'on');
+    else localStorage.removeItem(key);
+    sync();
+  } catch {
+    state.textContent = '設定を保存できませんでした。';
+  }
+};
+window.addEventListener('pageshow', sync);
+window.addEventListener('storage', sync);
+sync();
 const cards = [...document.querySelectorAll('article')];
 const buttons = [...document.querySelectorAll('nav button')];
 const pref = document.querySelector('#pref'), mode = document.querySelector('#mode');
@@ -95,5 +138,21 @@ function filter(limit = minutes) {
 }
 for (const button of buttons) button.onclick = () => filter(Number(button.dataset.min));
 document.querySelector('#reset').onclick = () => { pref.value = mode.value = ''; filter(60); };
+if (embedded) {
+  document.body.classList.add('embedded');
+  const region = decodeURIComponent(location.hash.slice(1));
+  const local = cards.filter(c => c.dataset.pref === region);
+  if (local.length) {
+    pref.value = region;
+    minutes = Number(buttons.find(b => local.some(c => Number(c.dataset.time) <= Number(b.dataset.min)))?.dataset.min || 480);
+  } else {
+    document.querySelector('h1').textContent = '全国のコースから探す';
+    document.querySelector('section p').prepend(region + 'は集計対象のコースがないため、全国を表示しています。');
+  }
+  const main = document.querySelector('main');
+  new ResizeObserver(() => {
+    if (window.frameElement) window.frameElement.style.height = Math.ceil(main.getBoundingClientRect().height) + 'px';
+  }).observe(main);
+}
 filter();
 </script></html>
