@@ -246,7 +246,7 @@
         <span aria-current="page">地図</span>
       </nav>
       <div id="load-error" class="load-error" role="alert" hidden>
-        <p>地図のデータを読み込めませんでした。通信状況を確かめて、もう一度お試しください。</p>
+        <p id="load-error-text"></p>
         <button type="button" id="load-retry" class="sheet-utility-btn">もう一度読み込む</button>
       </div>
       <div class="sheet-utility-section">
@@ -537,30 +537,36 @@
           throw new Error('Could not load pokefuta data from any path');
         }
         
-        const [gRes, dRes] = await Promise.all([
+        const [gRes, dRes, cRes] = await Promise.all([
           fetch('./gmanhole.ndjson'),
-          fetch('./design_manholes.ndjson')
+          fetch('./design_manholes.ndjson').catch(() => null),
+          fetch('./character_manholes.ndjson').catch(() => null)
         ]);
         
         if (!gRes.ok) throw new Error(`Could not load gundam data: ${gRes.status}`);
         gundamData = await parseNdjson(gRes);
         pokemonData = await parseNdjson(pRes);
-        if (dRes.ok) communityData = await parseNdjson(dRes);
-        // キャラクターマンホール(任意レイヤー)。取得失敗してもマップは動作させる。
-        try {
-          const cRes = await fetch('./character_manholes.ndjson');
-          if (cRes.ok) characterData = await parseNdjson(cRes);
-        } catch (e) { console.warn('character manholes not loaded', e); }
+        const initialPref = getInitialPrefectureFromURL();
+        const workParam = getInitialWorkFromURL();
+        // 開いた URL が見せるはずの作品のデータが無いまま続けると、指定した作品が「全作品」に
+        // すり替わったり、枚数の欠けた全作品を出したりする。そのときは失敗として再読み込みを促す。
+        // ガンダムだけを見せるときは地図を出し、足りない作品があることだけ知らせる。
+        const needsCharacters = workParam !== 'gundam' && Boolean(workParam || initialPref);
+        if (cRes?.ok) characterData = await parseNdjson(cRes);
+        else if (needsCharacters) throw new Error('Could not load character manholes');
+        if (dRes?.ok) communityData = await parseNdjson(dRes);
+        else if (needsCharacters && workParam !== 'idolmaster' && !characterData.some(d => d.work === workParam)) {
+          throw new Error('Could not load community manholes');
+        }
         communityByCanonicalRef.clear();
         communityData.filter(d => d.status === 'active' && d.canonical_ref).forEach(d => {
           const linked = communityByCanonicalRef.get(d.canonical_ref) || [];
           linked.push(d);
           communityByCanonicalRef.set(d.canonical_ref, linked);
         });
-        const initialPref = getInitialPrefectureFromURL();
         buildCharacterWorkFilters();
         // ピンを置く前に絞り込みを決め、全作品が一瞬出るのを防ぐ
-        applyInitialWorkFilter(getInitialWorkFromURL(), initialPref);
+        applyInitialWorkFilter(workParam, initialPref);
         buildMarkers();
         // ヘッダーバッジは実際に描画できるポケふた以外の総数。
         const appbarEl = document.getElementById('appbar-count');
@@ -571,13 +577,20 @@
           setPrefectureSelection(initialPref);
           setTimeout(() => zoomToPrefecture(initialPref), 100);
         }
+        if (!cRes?.ok || !dRes?.ok) {
+          showLoadNotice('一部の作品のデータを読み込めませんでした。ほかの作品を見るには、もう一度読み込んでください。');
+        }
       } catch(e){
         console.error('Failed to load datasets', e);
         showLoadError();
       }
     }
-    function showLoadError() {
+    function showLoadNotice(message) {
+      document.getElementById('load-error-text').textContent = message;
       document.getElementById('load-error').hidden = false;
+    }
+    function showLoadError() {
+      showLoadNotice('地図のデータを読み込めませんでした。通信状況を確かめて、もう一度お試しください。');
       document.getElementById('map-summary').textContent = '読み込めませんでした';
       document.getElementById('peek-status').textContent = '読み込めませんでした';
       expandBottomSheet();
@@ -1351,7 +1364,9 @@
       expandBottomSheet();
       const heading = document.getElementById('work-filter-heading');
       heading.focus({ preventScroll: true });
-      scrollSheetTo(heading);
+      // 一部の作品を読み込めていないときは、その知らせから見せる
+      const loadError = document.getElementById('load-error');
+      scrollSheetTo(loadError.hidden ? heading : loadError);
     });
     document.getElementById('load-retry').addEventListener('click', retryLoad);
     cleanupLegacyLocalStorage();
