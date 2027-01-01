@@ -60,6 +60,15 @@ AdSense はPVと検索流入の多い `data.pokefuta.com` を最初の導入先�
 
 `.github/workflows/` を新規作成・変更するときは以下に従うこと。過去に**規約が無いまま各ワークフローが別々に育ち、timeout 未設定・依存の二重管理・クロスリポジトリ依存といった事故要因が溜まった**ため明文化した。
 
+### Supabase と R2 をまたぐ定期処理の置き場所（2027-01-01 に固定）
+
+- **`import-manhole-photos.yml`（Daily Supabase Data Sync）に載せる。** 新しい cron・鍵・ワークフローを増やさない
+- **写真館（Amplify）は画面と利用者の操作だけ。** 定期処理のための API や合言葉を足さない
+- 公開写真の縮小版は `public-images` ジョブ（`apps/scraper/sync_public_images.py`）が `img.pokefuta.com` の `u/` へ置く・消す。台帳と「消す」印のトリガーは写真館の DB にある
+- **このリポジトリから本番 DB へ書いてよいのは、台帳用の関数 `public_image_*` だけ。** ほかの表・関数へは書かない
+- 公開バケットの `manhole/image/` は `pages-deploy.yml`、`u/` は上のジョブが持つ。互いの場所を触らない
+- 定時実行は予定より数時間遅れることがある。1日1回で足りない処理は、作る前に相談する
+
 ### どの家系で作るかを最初に決める
 
 | 家系 | 挙動 | 使いどころ | 例 |

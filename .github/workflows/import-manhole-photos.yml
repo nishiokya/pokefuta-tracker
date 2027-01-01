@@ -6,6 +6,10 @@ name: Daily Supabase Data Sync
 #   3. 図鑑の写真ギャラリー（/gallery/）の特集（docs/api/tagged-photos.json。1 と同じ読み込みから作る）
 #   4. 蓋ごとの訪れた人のひとこと（公開訪問の visit.comment）。**リポジトリにはコミットしない**（非公開に戻したひとことが
 #      公開の Git 履歴に残り続けるため）。artifact「manhole-reviews」（2日で消える）にして pages-deploy.yml が引く
+#   5. 公開写真の縮小版を img.pokefuta.com（R2 の u/）へ置く・消す（public-images ジョブ。コミットもデプロイもしない）
+#
+# Supabase と R2 をまたぐ定期処理はこのワークフローに載せる。写真館（Amplify）に定期処理の API を作らない・
+# 定期実行を増やさない（2027-01-01 に決めた構成。AGENTS.md「バッチワークフロー規約」）。
 #
 # 旧 bake-app-data.yml を統合したもの。同じ photo / visit テーブルを2ワークフローが
 # 別々に引いていたのを1ジョブに集約した。pages-deploy の generate_top_feed.py が
@@ -25,6 +29,18 @@ on:
         description: 'ギャラリー画像も全部取り直す（切り抜きの決め方を変えたとき）'
         type: boolean
         default: false
+      only_public_images:
+        description: 'img.pokefuta.com の公開画像の処理だけ動かす（写真の取り込みとデプロイはしない）'
+        type: boolean
+        default: false
+      public_images:
+        description: '公開画像に新しく置く種類（none は掃除と点検だけ）'
+        type: choice
+        options: ['none', 'design', 'photo']
+        default: none
+      public_image_ids:
+        description: '置く対象の ID（カンマ区切り。空なら全部）'
+        default: ''
 
 permissions:
   contents: write
@@ -36,7 +52,45 @@ concurrency:
   cancel-in-progress: false # 実行中のジョブは中断せず、後続を待たせる
 
 jobs:
+  # 非公開になった写真を消す処理なので、下の sync（取り込み・PR・デプロイ）の失敗に巻き込まれないよう別のジョブにする。
+  # 定時実行では、まだ何も新しく置かない（掃除と点検だけ）。並行稼働を始めるときに KINDS の既定を変える。
+  public-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run tests
+        run: python3 -m unittest apps.scraper.test_sync_public_images
+
+      - name: Sync public images (img.pokefuta.com/u/)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          # pokefuta-public-images だけを読み書きできる鍵（pages-deploy.yml と同じもの）
+          R2_WRITE_PUBLIC_ACCESS_KEY_ID: ${{ secrets.R2_WRITE_PUBLIC_ACCESS_KEY_ID }}
+          R2_WRITE_PUBLIC_SECRET_ACCESS_KEY: ${{ secrets.R2_WRITE_PUBLIC_SECRET_ACCESS_KEY }}
+          KINDS: ${{ inputs.public_images || 'none' }}
+          IDS: ${{ inputs.public_image_ids }}
+        run: python3 apps/scraper/sync_public_images.py --kinds "$KINDS" --ids "$IDS"
+
   sync:
+    if: ${{ !inputs.only_public_images }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
