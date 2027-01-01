@@ -401,7 +401,7 @@ class SeoStructureTest(_PageTestCase):
         self.assertIn('href="#works"', hub)
         self.assertIn('href="#prefectures"', hub)
         self.assertIn('<input id="place-q"', hub)
-        self.assertIn(f'href="./gmanhole_map.html"', hub)
+        self.assertIn('href="./gmanhole_map.html?work=all"', hub)  # 地図の初期表示はガンダムだけ
         self.assertIn('aria-label="作品・キャラクター・市町村・設置場所を検索"', hub)
         self.assertIn('href="#photos"', hub)
         # 表示は「作品・都道府県・写真・地図」→ 検索。CSS の order で入れ替えず HTML の順で並べ、

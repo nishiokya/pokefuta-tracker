@@ -29,13 +29,7 @@
     {"@type":"ListItem","position":1,"name":"ホーム","item":"https://data.pokefuta.com/"},
     {"@type":"ListItem","position":2,"name":"キャラクターマンホール","item":"https://data.pokefuta.com/character_manholes.html"},
     {"@type":"ListItem","position":3,"name":"地図","item":"https://data.pokefuta.com/gmanhole_map.html"}]},
-   {"@type":"ItemList","name":"掲載しているキャラクターマンホールの作品","itemListElement":[
-    {"@type":"ListItem","position":1,"name":"機動戦士ガンダム（ガンダムマンホール）"},
-    {"@type":"ListItem","position":2,"name":"ゾンビランドサガ"},
-    {"@type":"ListItem","position":3,"name":"ロマンシング サガ"},
-    {"@type":"ListItem","position":4,"name":"弱虫ペダル"},
-    {"@type":"ListItem","position":5,"name":"ちびまる子ちゃん"},
-    {"@type":"ListItem","position":6,"name":"ポケットモンスター（ポケふた）"}]}]}
+   {"@type":"ItemList","name":"掲載しているキャラクターマンホールの作品","itemListElement":"<!-- WORK_ITEMS -->"}]}
   </script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   <link rel="stylesheet" href="./assets/theme.css" />
@@ -62,6 +56,25 @@
     .work-filter-only { display:flex; align-items:center; gap:4px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-size:.75rem; cursor:pointer; }
     .work-filter-only:hover, .work-filter-only:focus-visible { text-decoration:underline; }
     .work-filter-swatch { width:12px; height:12px; border-radius:50%; flex:0 0 auto; }
+    .work-filter-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .work-filter-all { min-height:36px; padding:0 12px; border:1px solid var(--top-border); border-radius:999px; background:#fff; color:var(--top-purple); font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
+    .load-error { margin:0 0 10px; padding:12px; border:1px solid #d9a08c; border-radius:14px; background:#fff3ee; color:#7a2e17; font-size:.82rem; }
+    .load-error[hidden] { display:none; }
+    .load-error p { margin:0 0 8px; }
+    .load-error .sheet-utility-btn { width:100%; }
+    .controls-content > .sheet-utility-section, .controls-content > .nearby-results { margin-bottom:10px; }
+    /* スマホで閉じたシートにも、何を何枚出しているかと主な操作を1行出す（PC ではヘッダーごと出ない） */
+    .pokefuta-map-page .controls-header { flex:0 0 auto; height:auto; max-height:none; }
+    .sheet-peek { display:flex; align-items:center; gap:8px; height:52px; padding-bottom:8px; box-sizing:border-box; }
+    .sheet-peek__status { display:flex; gap:5px; flex:1; min-width:0; white-space:nowrap; font-size:.85rem; font-weight:800; }
+    .sheet-peek__status span { overflow:hidden; text-overflow:ellipsis; }
+    .sheet-peek__status b { flex:0 0 auto; }
+    .sheet-peek__btn { flex:0 0 auto; min-height:44px; padding:0 12px; border:1px solid var(--top-border); border-radius:10px; background:#fffaf0; color:var(--top-purple-dark); font:inherit; font-size:.78rem; font-weight:800; cursor:pointer; }
+    .sheet-peek__btn:disabled { opacity:.72; cursor:progress; }
+    .sheet-expanded .sheet-peek { display:none; }
+    @media (max-width: 759.98px) {
+      body.pokefuta-map-page:not(.sheet-expanded) #controls { transform:translateY(calc(100% - 96px - env(safe-area-inset-bottom))); }
+    }
     .work-filter-help { margin:0; color:var(--top-text-muted); font-size:.68rem; line-height:1.4; }
     .stat-inline { font-size:0.7rem; color:#444; margin:2px 0; }
     .franchise-filter-group input { margin:0; }
@@ -162,7 +175,8 @@
     }
     if (workParam) {
       // pref と work が両方指定されることは想定していないが、指定されたら work を優先する
-      pagePath = `/gmanhole_map_work/${encodeURIComponent(workParam)}`;
+      // all は作品ページではないので、パスは /gmanhole_map（県指定ならその県）のままにする
+      if (workParam !== 'all') pagePath = `/gmanhole_map_work/${encodeURIComponent(workParam)}`;
       gmanholeGA4Params.work = workParam;
     }
 
@@ -219,6 +233,11 @@
       <button type="button" id="controls-toggle" class="controls-toggle-btn" aria-label="全体パネルを開く" title="全体パネルを開く/閉じる" aria-expanded="false" aria-controls="controls-content">
         <span class="sheet-grip" aria-hidden="true"></span>
       </button>
+      <div class="sheet-peek">
+        <span id="peek-status" class="sheet-peek__status">読み込み中…</span>
+        <button type="button" id="peek-works" class="sheet-peek__btn">作品を変える</button>
+        <button type="button" id="peek-locate" class="sheet-peek__btn">現在地</button>
+      </div>
     </div>
     <div id="controls-content" class="controls-content" role="region" aria-label="全体パネルの内容">
       <nav class="map-breadcrumb" aria-label="パンくずリスト">
@@ -226,8 +245,31 @@
         <span aria-hidden="true">›</span>
         <span aria-current="page">地図</span>
       </nav>
+      <div id="load-error" class="load-error" role="alert" hidden>
+        <p>地図のデータを読み込めませんでした。通信状況を確かめて、もう一度お試しください。</p>
+        <button type="button" id="load-retry" class="sheet-utility-btn">もう一度読み込む</button>
+      </div>
       <div class="sheet-utility-section">
-        <p class="sheet-section-label">表示する作品</p>
+        <p class="sheet-section-label">便利機能</p>
+        <div class="sheet-utility-btns">
+          <button type="button" id="locate-button" class="sheet-utility-btn">
+            <img src="./assets/icon-current-location.svg" alt="" aria-hidden="true">
+            <span id="locate-button-label">現在地から近いマンホールを探す</span>
+          </button>
+        </div>
+        <p class="sheet-locate-desc">表示中の作品の中から、現在地に近い順に5か所を表示します。位置情報は検索のためだけに使用します。</p>
+      </div>
+      <section id="nearby-results" class="nearby-results" aria-live="polite" hidden>
+        <div class="section-title-row">
+          <h4>近くのマンホール</h4>
+        </div>
+        <div id="nearby-list" class="nearby-list"></div>
+      </section>
+      <div class="sheet-utility-section">
+        <div class="work-filter-head">
+          <p id="work-filter-heading" class="sheet-section-label" tabindex="-1">表示する作品</p>
+          <button type="button" id="show-all-works" class="work-filter-all">すべての作品を表示</button>
+        </div>
         <div class="gmanhole-display-row">
           <div id="work-filter-list" class="work-filter-list" role="group" aria-label="表示する作品">
             <div class="work-filter-item">
@@ -238,7 +280,7 @@
             </div>
             <span id="character-work-filters" style="display:contents"></span>
             <div class="work-filter-item">
-              <input type="checkbox" id="chk-community" checked aria-label="みんなの投稿表示" />
+              <input type="checkbox" id="chk-community" aria-label="みんなの投稿表示" />
               <button type="button" class="work-filter-only" data-filter-kind="community" title="みんなの投稿だけ表示">
                 <span class="work-filter-swatch legend-community"></span>みんなの投稿
               </button>
@@ -253,33 +295,6 @@
         </div>
         <p class="work-filter-help">チェックで複数表示、作品名をクリックするとその作品だけ表示します。</p>
       </div>
-      <div class="sheet-utility-section">
-        <p class="sheet-section-label">便利機能</p>
-        <div class="sheet-utility-btns">
-          <button type="button" id="locate-button" class="sheet-utility-btn">
-            <img src="./assets/icon-current-location.svg" alt="" aria-hidden="true">
-            <span id="locate-button-label">現在地から近いマンホールを探す</span>
-          </button>
-        </div>
-        <p class="sheet-locate-desc">現在地を使って、近くのキャラクターマンホールを距離順に表示します。位置情報は検索のためだけに使用します。</p>
-      </div>
-      <div class="sheet-utility-section">
-        <p class="sheet-section-label">デザインマンホールを見つけたら</p>
-        <a class="design-manhole-promo-card" href="design_manhole.html" onclick="trackEvent('click_design_manhole_lp',{surface:'gmanhole_map_cta',from:'gmanhole_map_sheet'})">
-          <span class="design-manhole-promo-icon" aria-hidden="true">📸</span>
-          <span class="design-manhole-promo-copy">
-            <strong>この地図にない1枚も、投稿でマップに。</strong>
-            <small>ご当地デザインのマンホール写真をみんなのコレクションへ</small>
-          </span>
-          <span class="design-manhole-promo-arrow" aria-hidden="true">→</span>
-        </a>
-      </div>
-      <section id="nearby-results" class="nearby-results" aria-live="polite" hidden>
-        <div class="section-title-row">
-          <h4>近くのマンホール</h4>
-        </div>
-        <div id="nearby-list" class="nearby-list"></div>
-      </section>
       <div id="prefecture-tab" class="tab-content active">
         <div id="selected-prefecture-badge" class="selected-prefecture-badge" hidden>
           <span class="badge-label">選択中:</span> <span class="badge-value"></span>
@@ -301,10 +316,7 @@
     <h2>対象作品</h2>
     <ul>
       <li>機動戦士ガンダム（ガンダムマンホール）— <!-- GUNDAM_SUMMARY --></li>
-      <li>ゾンビランドサガ — 32基（佐賀県）</li>
-      <li>ロマンシング サガ — 32基（佐賀県）</li>
-      <li>弱虫ペダル — 34基（長崎市・つくば市）</li>
-      <li>ちびまる子ちゃん — 9基（静岡市）</li>
+      <!-- WORK_LIST -->
       <li>ポケットモンスター（ポケふた）— チェックを入れると全国の設置分を重ねて表示</li>
     </ul>
     <!-- GUNDAM_LIST -->
@@ -314,6 +326,17 @@
       <a href="./design_manhole.html">デザインマンホール投稿</a>からみんなの地図に追加できます。
     </p>
       </section>
+      <div class="sheet-utility-section">
+        <p class="sheet-section-label">デザインマンホールを見つけたら</p>
+        <a class="design-manhole-promo-card" href="design_manhole.html" onclick="trackEvent('click_design_manhole_lp',{surface:'gmanhole_map_cta',from:'gmanhole_map_sheet'})">
+          <span class="design-manhole-promo-icon" aria-hidden="true">📸</span>
+          <span class="design-manhole-promo-copy">
+            <strong>この地図にない1枚も、投稿でマップに。</strong>
+            <small>ご当地デザインのマンホール写真をみんなのコレクションへ</small>
+          </span>
+          <span class="design-manhole-promo-arrow" aria-hidden="true">→</span>
+        </a>
+      </div>
       <footer class="data-links" role="contentinfo" style="margin:16px 0 8px; text-align:center; font-size:0.85rem; color:var(--top-text-muted);">
     <p style="margin:0 0 4px;">
       <a href="https://x.com/pokemonmanhole" target="_blank" rel="noopener noreferrer" style="color:#888; font-size:0.82rem; text-decoration:none;">𝕏 @pokemonmanhole — 公式更新情報</a>
@@ -454,31 +477,34 @@
       return params.get('work') || '';
     }
 
-    function applyInitialWorkFilter(workParam) {
-      if (!workParam) return;
-      const isGundam = workParam === 'gundam';
-      const idolmasterCheckboxes = workParam === 'idolmaster'
-        ? [...characterWorkCheckboxes.entries()].filter(([work]) => work.includes('アイドルマスター')).map(([, checkbox]) => checkbox)
-        : [];
-      const workCheckbox = characterWorkCheckboxes.get(workParam);
-      if (!isGundam && !workCheckbox && !idolmasterCheckboxes.length) {
-        // 未知の work パラメータはフィルタせず、全件表示のままにする
-        console.warn(`Unknown work param, showing all: ${workParam}`);
+    function checkOnly(ids) {
+      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
+        input.checked = ids.includes(input.id);
+      });
+    }
+    // ポケふたは別の地図（map.html）が本体なので、「すべての作品」には含めず今のチェックを残す
+    function checkAllWorks() {
+      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
+        if (input.id !== 'chk-pokemon') input.checked = true;
+      });
+    }
+    // 何も指定がなければガンダムだけ（このページは「ガンダムマンホール一覧・地図」の検索を受ける）。
+    // ?work=all と、作品を問わない県の地図へのリンク（?pref= だけ）は全作品を出す。
+    function applyInitialWorkFilter(workParam, prefecture) {
+      if (workParam === 'gundam' || (!workParam && !prefecture)) {
+        checkOnly(['chk-gundam']);
         return;
       }
-      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
-        input.checked = false;
-      });
-      if (isGundam) {
-        document.getElementById('chk-gundam').checked = true;
-      } else if (idolmasterCheckboxes.length) {
-        idolmasterCheckboxes.forEach(checkbox => { checkbox.checked = true; });
-      } else {
-        workCheckbox.checked = true;
+      const matched = workParam === 'idolmaster'
+        ? [...characterWorkCheckboxes.entries()].filter(([work]) => work.includes('アイドルマスター')).map(([, checkbox]) => checkbox)
+        : [characterWorkCheckboxes.get(workParam)].filter(Boolean);
+      if (matched.length) {
+        checkOnly(matched.map(checkbox => checkbox.id));
+        return;
       }
-      recomputeVisibility();
+      if (workParam && workParam !== 'all') console.warn(`Unknown work param, showing all: ${workParam}`);
+      checkAllWorks();
     }
-
     function normalizePrefecture(prefecture) {
       return prefecture || '不明';
     }
@@ -516,6 +542,7 @@
           fetch('./design_manholes.ndjson')
         ]);
         
+        if (!gRes.ok) throw new Error(`Could not load gundam data: ${gRes.status}`);
         gundamData = await parseNdjson(gRes);
         pokemonData = await parseNdjson(pRes);
         if (dRes.ok) communityData = await parseNdjson(dRes);
@@ -530,21 +557,37 @@
           linked.push(d);
           communityByCanonicalRef.set(d.canonical_ref, linked);
         });
+        const initialPref = getInitialPrefectureFromURL();
         buildCharacterWorkFilters();
+        // ピンを置く前に絞り込みを決め、全作品が一瞬出るのを防ぐ
+        applyInitialWorkFilter(getInitialWorkFromURL(), initialPref);
         buildMarkers();
-        buildPrefectureCounts();
         // ヘッダーバッジは実際に描画できるポケふた以外の総数。
         const appbarEl = document.getElementById('appbar-count');
         if (appbarEl) {
           appbarEl.textContent = String(allMarkers.filter(marker => marker._data.franchise !== 'pokefuta').length);
         }
-        const initialPref = getInitialPrefectureFromURL();
         if (initialPref) {
           setPrefectureSelection(initialPref);
           setTimeout(() => zoomToPrefecture(initialPref), 100);
         }
-        applyInitialWorkFilter(getInitialWorkFromURL());
-      } catch(e){ console.error('Failed to load datasets', e); }
+      } catch(e){
+        console.error('Failed to load datasets', e);
+        showLoadError();
+      }
+    }
+    function showLoadError() {
+      document.getElementById('load-error').hidden = false;
+      document.getElementById('map-summary').textContent = '読み込めませんでした';
+      document.getElementById('peek-status').textContent = '読み込めませんでした';
+      expandBottomSheet();
+      document.getElementById('controls-content').scrollTop = 0;
+    }
+    function retryLoad() {
+      document.getElementById('load-error').hidden = true;
+      document.getElementById('map-summary').textContent = '読み込み中…';
+      document.getElementById('peek-status').textContent = '読み込み中…';
+      loadDatasets();
     }
 
     async function parseNdjson(response){
@@ -747,7 +790,7 @@
         const popup = buildGundamPopup(d);
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('gundam') }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'gundam' };
-        marker.addTo(map); allMarkers.push(marker);
+        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
       });
       pokemonData.forEach(d => {
         if (d.lat == null || d.lng == null) return;
@@ -755,21 +798,21 @@
         // ポケふたは常に最下層（ガンダム/キャラを上に描画）
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('pokefuta'), zIndexOffset: -1000 }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'pokefuta' };
-        marker.addTo(map); allMarkers.push(marker);
+        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
       });
       characterData.forEach(d => {
         if (d.lat == null || d.lng == null) return;
         const popup = buildCharacterPopup(d);
         const marker = L.marker([d.lat, d.lng], { icon: characterIcon(d) }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'character' };
-        marker.addTo(map); allMarkers.push(marker);
+        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
       });
       communityData.filter(d => d.status === 'active' && !d.canonical_ref).forEach(d => {
         if (d.lat == null || d.lng == null) return;
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('community') })
           .bindPopup(buildCommunityPopup(d), franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'community' };
-        marker.addTo(map); allMarkers.push(marker);
+        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
       });
       recomputeVisibility();
       refreshPhotoMarkers();
@@ -781,7 +824,7 @@
       const works = [...new Map(characterData.filter(d => d.work).map(d => [d.work, d])).values()];
       el.innerHTML = works.map((record, index) =>
         `<div class="work-filter-item">
-          <input type="checkbox" id="chk-work-${index}" class="character-work-checkbox" data-work="${esc(record.work)}" checked aria-label="${esc(record.work)}表示" />
+          <input type="checkbox" id="chk-work-${index}" class="character-work-checkbox" data-work="${esc(record.work)}" aria-label="${esc(record.work)}表示" />
           <button type="button" class="work-filter-only" data-filter-kind="character" data-work="${esc(record.work)}" title="${esc(record.work)}だけ表示">
             <span class="work-filter-swatch" style="background:${markerColor(record)}"></span>${esc(record.work)}
           </button>
@@ -1007,6 +1050,28 @@
         .filter(([, n]) => n).map(([label, n]) => `${label}${n}`);
       el.innerHTML = `地図に <b>${visible ?? allMarkers.length}枚</b> を表示中（全${allMarkers.length}枚）`
         + (parts.length ? `<br>${parts.join('・')}` : '');
+      updatePeekStatus(visible);
+    }
+    function updatePeekStatus(visible) {
+      const el = document.getElementById('peek-status');
+      const inputs = [...document.querySelectorAll('#work-filter-list input[type="checkbox"]')];
+      const checked = inputs.filter(input => input.checked);
+      const works = inputs.filter(input => input.id !== 'chk-pokemon');
+      let label = `${checked.length}作品`;
+      if (!checked.length) label = '作品が未選択';
+      else if (checked.length === 1) label = checked[0].closest('.work-filter-item').querySelector('.work-filter-only').textContent.trim();
+      else if (works.every(input => input.checked)) label = 'すべての作品';
+      if (selectedPrefecture) {
+        label = label === 'すべての作品' ? selectedPrefecture : `${selectedPrefecture}・${label}`;
+      }
+      // 作品名が長くても枚数は切らない（省略するのは名前だけ）
+      el.innerHTML = `<span>${esc(label)}</span> <b>${visible}枚</b>`;
+    }
+    // シートの中だけを動かす（scrollIntoView は背後のページまで動かすことがある）
+    function scrollSheetTo(el) {
+      const content = document.getElementById('controls-content');
+      if (!el || !content) return;
+      content.scrollTop += el.getBoundingClientRect().top - content.getBoundingClientRect().top - 8;
     }
 
     function initControlsToggle() {
@@ -1148,9 +1213,14 @@
       const label = document.getElementById('locate-button-label');
       if (!button) return;
       const defaultLabel = label?.textContent || '近くのマンホール';
+      const peekButton = document.getElementById('peek-locate');
+      const peekLabel = peekButton.textContent;
+      peekButton.addEventListener('click', () => button.click());
       const setButtonState = (text, options = {}) => {
         const { busy = false, resetAfter = 0 } = options;
         button.disabled = busy;
+        peekButton.disabled = busy;
+        peekButton.textContent = busy ? text : peekLabel;
         button.setAttribute('aria-busy', String(busy));
         if (label) label.textContent = text;
         if (resetAfter) {
@@ -1201,6 +1271,7 @@
           const group = L.featureGroup([userLocationMarker, ...nearestMarkers]);
           map.fitBounds(group.getBounds(), { padding: [48, 48], maxZoom: 13 });
           expandBottomSheet();
+          scrollSheetTo(document.getElementById(nearestMarkers.length ? 'nearby-results' : 'work-filter-heading'));
         }, (error) => {
           setButtonState('取得できませんでした', { resetAfter: 1800 });
           if (window.trackEvent) {
@@ -1266,6 +1337,23 @@
       recomputeVisibility();
     });
 
+    document.getElementById('show-all-works').addEventListener('click', () => {
+      if (window.trackEvent) {
+        window.trackEvent('show_all_works', {surface:'gmanhole_map_filter', 'event_category': 'user_engagement'});
+      }
+      checkAllWorks();
+      recomputeVisibility();
+    });
+    document.getElementById('peek-works').addEventListener('click', () => {
+      if (window.trackEvent) {
+        window.trackEvent('open_work_filter', {surface:'gmanhole_map_peek', 'event_category': 'user_engagement'});
+      }
+      expandBottomSheet();
+      const heading = document.getElementById('work-filter-heading');
+      heading.focus({ preventScroll: true });
+      scrollSheetTo(heading);
+    });
+    document.getElementById('load-retry').addEventListener('click', retryLoad);
     cleanupLegacyLocalStorage();
     initControlsToggle();
     initLocationSearch();

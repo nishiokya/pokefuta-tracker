@@ -150,6 +150,8 @@ git diff apps/scraper/pokefuta.ndjson --name-only
 
 キャラクターマンホールの入口は `character_manholes.html`（`apps/scraper/generate_character_manhole_page.py` がビルド時にドキュメント本文を焼き込んで生成するランディングページ）で、ヘッダーの「デザインふた」もここに着地する。全画面地図の `gmanhole_map.html` はその配下のサブページとして現URLのまま残しており、LPの作品カード・都道府県リストから `?work=` / `?pref=` 付きで遷移する。
 
+`gmanhole_map.html` の初期表示はガンダムだけ（「ガンダムマンホール 一覧・地図」の検索を受けるため）。全作品を見せるリンクには `?work=all` を付ける。`?work=<作品名>` はその作品だけ、`?pref=<県>` だけなら全作品をその県で出す。
+
 公開ページ: **[キャラクターマンホール](https://data.pokefuta.com/character_manholes.html)** / **[ガンダム & ポケふた統合マップ](https://data.pokefuta.com/gmanhole_map.html)**
 
 ⚠️ **注**: `gmanhole_map.html` と `character_manholes.html` は本番環境（GitHub Pages）でのみ動作します。ローカル開発時に動作確認するには、`npm install -g serve` で `dist/` ディレクトリから起動してください。
