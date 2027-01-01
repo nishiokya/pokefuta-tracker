@@ -65,7 +65,7 @@
     .controls-content > .sheet-utility-section, .controls-content > .nearby-results { margin-bottom:10px; }
     /* スマホで閉じたシートにも、何を何枚出しているかと主な操作を1行出す（PC ではヘッダーごと出ない） */
     .pokefuta-map-page .controls-header { flex:0 0 auto; height:auto; max-height:none; }
-    .sheet-peek { display:flex; align-items:center; gap:8px; height:52px; padding-bottom:8px; box-sizing:border-box; }
+    .sheet-peek { display:flex; align-items:center; gap:6px; height:52px; padding-bottom:8px; box-sizing:border-box; }
     .sheet-peek__status { display:flex; gap:5px; flex:1; min-width:0; white-space:nowrap; font-size:.85rem; font-weight:800; }
     .sheet-peek__status span { overflow:hidden; text-overflow:ellipsis; }
     .sheet-peek__status b { flex:0 0 auto; }
@@ -74,6 +74,11 @@
     .sheet-expanded .sheet-peek { display:none; }
     @media (max-width: 759.98px) {
       body.pokefuta-map-page:not(.sheet-expanded) #controls { transform:translateY(calc(100% - 96px - env(safe-area-inset-bottom))); }
+    }
+    /* 背の低いスマホでは写真を低くし、吹き出しの「経路案内」が閉じたシートに隠れないようにする */
+    @media (max-width: 759.98px) and (max-height: 740px) {
+      body.pokefuta-map-page .travel-popup-photo { height:150px; aspect-ratio:auto; }
+      body.pokefuta-map-page .travel-popup-photo img { width:100%; height:150px; object-fit:cover; }
     }
     .work-filter-help { margin:0; color:var(--top-text-muted); font-size:.68rem; line-height:1.4; }
     .stat-inline { font-size:0.7rem; color:#444; margin:2px 0; }
@@ -105,6 +110,7 @@
     .page-seo .gundam-pref ul { gap:0; margin:0 0 10px; }
     .page-seo .gundam-pref li { display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:8px 2px; border:0; border-top:1px solid var(--top-border-light); border-radius:0; background:none; }
     .gundam-pref li span { flex:1 1 100%; color:var(--top-text-muted); font-size:12px; overflow-wrap:anywhere; }
+    .gundam-map-btn { min-height:40px; margin-left:auto; padding:0 12px; border:1px solid var(--top-border); border-radius:999px; background:#fff; color:var(--top-purple); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
     .page-seo .gundam-pref li:target { background:#FFF3C4; border-radius:6px; scroll-margin-top:80px; }
     /* Desktop floating panel: keep clear of the fixed app bar; no hero card on this page */
     @media (min-width: 760px) {
@@ -235,7 +241,8 @@
       </button>
       <div class="sheet-peek">
         <span id="peek-status" class="sheet-peek__status">読み込み中…</span>
-        <button type="button" id="peek-works" class="sheet-peek__btn">作品を変える</button>
+        <button type="button" id="peek-list" class="sheet-peek__btn" aria-label="ガンダムの都道府県別一覧を見る">一覧</button>
+        <button type="button" id="peek-works" class="sheet-peek__btn" aria-label="表示する作品を変える">作品</button>
         <button type="button" id="peek-locate" class="sheet-peek__btn">現在地</button>
       </div>
     </div>
@@ -256,12 +263,18 @@
             <img src="./assets/icon-current-location.svg" alt="" aria-hidden="true">
             <span id="locate-button-label">現在地から近いマンホールを探す</span>
           </button>
+          <button type="button" id="open-gundam-list" class="sheet-utility-btn">ガンダムの都道府県別一覧を見る</button>
+        </div>
+        <div id="locate-error" class="load-error" role="alert" hidden>
+          <p id="locate-error-text"></p>
+          <button type="button" id="locate-error-pref" class="sheet-utility-btn">都道府県から探す</button>
         </div>
         <p class="sheet-locate-desc">表示中の作品の中から、現在地に近い順に5か所を表示します。位置情報は検索のためだけに使用します。</p>
       </div>
       <section id="nearby-results" class="nearby-results" aria-live="polite" hidden>
         <div class="section-title-row">
           <h4>近くのマンホール</h4>
+          <span>距離は直線です</span>
         </div>
         <div id="nearby-list" class="nearby-list"></div>
       </section>
@@ -300,7 +313,7 @@
           <span class="badge-label">選択中:</span> <span class="badge-value"></span>
           <button type="button" class="badge-clear" aria-label="選択解除" onclick="clearPrefectureSelection()">✖</button>
         </div>
-        <h4 id="heading-pref-count" class="pref-list-title">都道府県から探す <small>チェック中の作品の枚数・多い順</small></h4>
+        <h4 id="heading-pref-count" class="pref-list-title" tabindex="-1">都道府県から探す <small>チェック中の作品の枚数・多い順</small></h4>
         <ul id="prefecture-list" class="pref-list" aria-labelledby="heading-pref-count"></ul>
       </div>
       <p id="map-summary" class="map-summary" role="status" aria-live="polite">読み込み中…</p>
@@ -371,8 +384,8 @@
     const map = L.map('map', { closePopupOnClick: !isTouchMapPointer }).setView([36.0, 138.0], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
     const POPUP_SIDE_PADDING = 16;
-    const POPUP_TOP_PADDING = 176;
-    const POPUP_BOTTOM_SHEET_PADDING = 250;
+    const POPUP_TOP_PADDING = 12; // 公開ページの地図は共通ヘッダー（inject_site_header.py）の下から始まる
+    const POPUP_BOTTOM_SHEET_PADDING = 108; // 閉じたシート（96px）にかからない高さ
     const franchisePopupOptions = {
       closeOnClick: !isTouchMapPointer,
       autoPan: true,
@@ -580,7 +593,14 @@
         if (!characters || !community) {
           showLoadNotice('一部の作品のデータを読み込めませんでした。ほかの作品を見るには、もう一度読み込んでください。');
         }
+        if (pendingGundamId) {
+          const id = pendingGundamId;
+          pendingGundamId = '';
+          // 県指定の初期ズーム（100ms 後）に上書きされないよう、その後に動かす
+          setTimeout(() => showGundamOnMap(id), initialPref ? 150 : 0);
+        }
       } catch(e){
+        pendingGundamId = '';
         console.error('Failed to load datasets', e);
         showLoadError();
       }
@@ -1186,6 +1206,15 @@
       return `ポケふた / ${d.title || 'ポケふた'}`;
     }
 
+    // ポケふたの地図（map.html）の近くの結果と同じ導線
+    function nearbyMapsLink(d) {
+      const name = nearbyMetaText(d).replace(' / ', ' ');
+      const label = isApproximateLocation(d) ? '付近まで経路案内' : '経路案内';
+      const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${d.lat},${d.lng}`)}`;
+      return `<a class="prefecture-spot-maps" href="${url}" target="_blank" rel="noopener noreferrer"
+        data-geo-label="${esc(name)}" aria-label="${esc(`${label}: ${name}`)}"
+        onclick="if(window.trackEvent){window.trackEvent('nearby_click_google_maps',{surface:'gmanhole_map_nearby',manhole_id:'${esc(escapeJs(d.id))}'});}">${label}</a>`;
+    }
     function renderNearbyResults(lat, lng) {
       const section = document.getElementById('nearby-results');
       const list = document.getElementById('nearby-list');
@@ -1206,6 +1235,7 @@
           ? `<span class="prefecture-spot-thumb" aria-hidden="true"><img src="${esc(img)}" alt="" loading="lazy" decoding="async" onerror="this.closest('.prefecture-spot-thumb').classList.add('is-missing'); this.remove();"></span>`
           : '<span class="prefecture-spot-thumb is-missing" aria-hidden="true"></span>';
         return `
+          <div class="prefecture-spot-row">
           <button type="button" class="prefecture-spot-item" data-marker-index="${allMarkers.indexOf(m)}">
             ${thumb}
             <span class="prefecture-spot-copy">
@@ -1213,7 +1243,9 @@
               <small>${esc(nearbyMetaText(d))}</small>
             </span>
             <span class="prefecture-spot-distance">${distance.toFixed(1)}km</span>
-          </button>`;
+          </button>
+          ${nearbyMapsLink(d)}
+          </div>`;
       }).join('');
       section.hidden = false;
     }
@@ -1226,10 +1258,56 @@
         const marker = allMarkers[Number(btn.dataset.markerIndex)];
         // フィルタで非表示のマーカーを地図に復活させない（リストはフィルタ変更で再計算される）
         if (!marker || !map.hasLayer(marker)) return;
-        map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
-        marker.openPopup();
-        collapseBottomSheet();
+        focusMarker(marker);
       });
+    }
+    function focusMarker(marker) {
+      map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
+      marker.openPopup();
+      collapseBottomSheet();
+      // 閉じたシートの中にフォーカスを残さず、開いた吹き出しへ移す（次の Tab で中のリンクへ進む）。
+      // 中身はピンが写真に変わるときに作り直されてフォーカスが外れるので、枠のほうに当てる
+      const popupEl = marker.getPopup().getElement();
+      if (popupEl) {
+        popupEl.tabIndex = -1;
+        popupEl.focus({ preventScroll: true });
+      }
+    }
+    // ガンダム一覧の「地図で見る」。作品や県の絞り込みで隠れているピンも、押した1基は必ず見せる
+    function bindGundamList() {
+      document.getElementById('gundam-list')?.addEventListener('click', e => {
+        const btn = e.target.closest('.gundam-map-btn');
+        if (!btn) return;
+        if (window.trackEvent) {
+          window.trackEvent('click_list_show_on_map', {surface:'gmanhole_map_gundam_list', manhole_id: btn.dataset.gundamId});
+        }
+        showGundamOnMap(btn.dataset.gundamId);
+      });
+    }
+    let pendingGundamId = ''; // 読み込みが終わる前に「地図で見る」を押された1基
+    function showGundamOnMap(id) {
+      const marker = allMarkers.find(m => m._data.franchise === 'gundam' && String(m._data.id) === id);
+      if (marker) {
+        document.getElementById('chk-gundam').checked = true;
+        setPrefectureSelection(selectedPrefecture === marker._data.prefecture ? selectedPrefecture : '');
+        focusMarker(marker);
+        return;
+      }
+      const loadError = document.getElementById('load-error');
+      if (!loadError.hidden) {
+        scrollSheetTo(loadError);
+      } else if (!allMarkers.length) {
+        pendingGundamId = id;
+        collapseBottomSheet(); // 閉じたシートに「読み込み中…」が出ている
+      }
+    }
+    function openGundamList() {
+      expandBottomSheet();
+      const heading = document.getElementById('gundam-list-heading');
+      if (!heading) return;
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+      scrollSheetTo(heading);
     }
 
     function initLocationSearch() {
@@ -1240,28 +1318,34 @@
       const peekButton = document.getElementById('peek-locate');
       const peekLabel = peekButton.textContent;
       peekButton.addEventListener('click', () => button.click());
-      const setButtonState = (text, options = {}) => {
-        const { busy = false, resetAfter = 0 } = options;
+      const errorBox = document.getElementById('locate-error');
+      const setButtonState = (text, busy = false) => {
         button.disabled = busy;
         peekButton.disabled = busy;
         peekButton.textContent = busy ? text : peekLabel;
         button.setAttribute('aria-busy', String(busy));
         if (label) label.textContent = text;
-        if (resetAfter) {
-          window.setTimeout(() => {
-            if (label) label.textContent = defaultLabel;
-            button.removeAttribute('aria-busy');
-          }, resetAfter);
-        }
       };
+      // 理由と次の操作は、次に探すまで出したままにする
+      const showLocateError = message => {
+        setButtonState('現在地をもう一度探す');
+        document.getElementById('locate-error-text').textContent = message;
+        errorBox.hidden = false;
+        expandBottomSheet();
+        scrollSheetTo(button); // 前回下まで送っていても、失敗の表示が見えるようにする
+      };
+      document.getElementById('locate-error-pref').addEventListener('click', () => {
+        const heading = document.getElementById('heading-pref-count');
+        heading.focus({ preventScroll: true });
+        scrollSheetTo(heading);
+      });
       button.addEventListener('click', () => {
         if (!navigator.geolocation) {
-          setButtonState('現在地を使えません', { resetAfter: 1800 });
-          expandBottomSheet();
-          scrollSheetTo(button);
+          showLocateError('このブラウザでは現在地を使えません。都道府県から探してください。');
           return;
         }
-        setButtonState('確認中...', { busy: true });
+        errorBox.hidden = true;
+        setButtonState('確認中...', true);
         if (window.trackEvent) {
           window.trackEvent('click_locate_nearby', {surface:'gmanhole_map_toolbar',
             'event_category': 'user_engagement',
@@ -1298,15 +1382,17 @@
           expandBottomSheet();
           scrollSheetTo(document.getElementById(nearestMarkers.length ? 'nearby-results' : 'work-filter-heading'));
         }, (error) => {
-          setButtonState('取得できませんでした', { resetAfter: 1800 });
           if (window.trackEvent) {
             window.trackEvent('geolocation_error', {surface:'gmanhole_map_geolocation',
               'event_category': 'user_engagement',
               'event_label': `error_${error.code}`
             });
           }
-          expandBottomSheet();
-          scrollSheetTo(button); // 前回下まで送っていても、失敗の表示が見えるようにする
+          showLocateError(error.code === 1
+            ? '位置情報の利用が許可されていません。ブラウザか端末の設定でこのサイトに許可してから、もう一度お試しください。'
+            : error.code === 3
+              ? '時間内に現在地を確認できませんでした。もう一度お試しください。'
+              : '現在地を確認できませんでした。電波の届く場所で、もう一度お試しください。');
         }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
       });
     }
@@ -1386,7 +1472,14 @@
     initControlsToggle();
     initLocationSearch();
     bindNearbyList();
-    loadDatasets();
+    bindGundamList();
+    [['peek-list', 'gmanhole_map_peek'], ['open-gundam-list', 'gmanhole_map_toolbar']].forEach(([id, surface]) => {
+      document.getElementById(id).addEventListener('click', () => {
+        if (window.trackEvent) window.trackEvent('open_gundam_list', {surface});
+        openGundamList();
+      });
+    });
+    const datasetsReady = loadDatasets();
   </script>
   <script>
     // #gundam-<id>（写真館・キャラクターマンホール全国一覧から1基を指して来る）なら、
@@ -1398,10 +1491,19 @@
         if (!el) return;
         const details = el.closest('details');
         if (details) details.open = true;
-        el.scrollIntoView({ block: 'center' });
+        expandBottomSheet(); // スマホではシートが閉じていて、行が見えない
+        scrollSheetTo(el);
       };
       window.addEventListener('hashchange', openTarget);
       openTarget();
+      // データが届くと作品と都道府県の一覧が上に増えて行がずれるので、触られていなければ合わせ直す
+      let touched = false;
+      ['pointerdown', 'wheel', 'keydown'].forEach(type =>
+        window.addEventListener(type, () => { touched = true; }, { once: true, passive: true }));
+      datasetsReady.then(() => {
+        // 一部の作品だけ読み込めなかったときも一覧は増えるので、地図を出せたかどうかで決める
+        if (!touched && allMarkers.length) openTarget();
+      });
     })();
   </script>
 </body>

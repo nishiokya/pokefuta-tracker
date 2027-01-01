@@ -68,13 +68,17 @@ def list_html(records: list[dict]) -> str:
             source = safe_url(r.get("detail_url"))
             link = (f' <a href="{escape(source)}" target="_blank" rel="noopener noreferrer">出典 ↗</a>'
                     if source else "")
+            # 座標が無い行は地図にピンが無いので、ボタンも出さない
+            on_map = (f'<button type="button" class="gundam-map-btn" data-gundam-id="{escape(str(r.get("id")))}" '
+                      f'aria-label="{name}を地図で見る">地図で見る</button>'
+                      if r.get("lat") is not None and r.get("lng") is not None else "")
             items.append(f'<li id="gundam-{quote(str(r.get("id")), safe="")}"><strong>{name}</strong>'
-                         f'{link}<span>{place}</span></li>')
+                         f'{link}{on_map}<span>{place}</span></li>')
         sections.append(f'<details class="gundam-pref"><summary>{escape(pref)} <small>{len(rows)}基</small></summary>'
                         f'<ul>{"".join(items)}</ul></details>')
     return (f'<section id="gundam-list" class="gundam-list" aria-labelledby="gundam-list-heading">'
             f'<h2 id="gundam-list-heading">ガンダムマンホール一覧（都道府県別・{summary_html(records)}）</h2>'
-            '<p>都道府県を開くと、設置場所の名前・住所と出典（ガンダムマンホール公式サイト）を確認できます。'
+            '<p>都道府県を開くと、設置場所の名前・住所と出典（ガンダムマンホール公式サイト）を確認でき、地図の位置も開けます。'
             '移設・撤去や施設の開放時間は、訪問前に出典でご確認ください。'
             '回り方や作品の解説は<a href="./characters/gundam/">ガンダムマンホールのガイド</a>にまとめています。</p>'
             f'{"".join(sections)}</section>')
