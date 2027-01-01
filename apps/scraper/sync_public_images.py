@@ -47,8 +47,11 @@ PREFIX = "u/"
 CACHE_CONTROL = "public, max-age=3600"
 MAX_BYTES = 500 * 1024
 PAGE = 1000
-BATCH = 40
 WORKERS = 8
+# 台帳の予約（10分）は受け取った時点から進むので、待たせずに処理できる数だけ受け取る
+BATCH = WORKERS
+# 受け取ってからこの秒数を過ぎたら置かない（予約が切れて台帳から消えた後に届くのを防ぐ）
+PUT_BY = 240
 TIMEOUT = 20
 RPC_PREFIX = "public_image_"
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -150,6 +153,12 @@ class Store:
             print(f"::warning::{error}")
             return False
 
+    def is_missing(self, key: str) -> bool:
+        status = self._send("HEAD", self._public_url(key), self.write_key).status_code
+        if status not in (200, 404):
+            raise RuntimeError(f"R2 HEAD に失敗: HTTP {status}")
+        return status == 404
+
     def list(self) -> list[str]:
         keys: list[str] = []
         token = None
@@ -160,8 +169,15 @@ class Store:
                 raise RuntimeError(f"R2 一覧に失敗: HTTP {res.status_code}")
             root = ET.fromstring(res.content)
             ns = root.tag[:root.tag.index("}") + 1] if root.tag.startswith("{") else ""
-            keys += [node.text or "" for node in root.iter(f"{ns}Key")]
-            if root.findtext(f"{ns}IsTruncated") != "true":
+            page = [node.text or "" for node in root.iter(f"{ns}Key")]
+            truncated = root.findtext(f"{ns}IsTruncated")
+            # 欠けた応答を「何も無い」と読むと、公開中の画像を消してしまう
+            if (root.tag != f"{ns}ListBucketResult" or root.findtext(f"{ns}Name") != PUBLIC_BUCKET
+                    or root.findtext(f"{ns}Prefix") != PREFIX or truncated not in ("true", "false")
+                    or root.findtext(f"{ns}KeyCount") != str(len(page)) or not all(k.startswith(PREFIX) for k in page)):
+                raise RuntimeError("R2 一覧の応答が不完全")
+            keys += page
+            if truncated == "false":
                 return keys
             token = root.findtext(f"{ns}NextContinuationToken")
             if not token:
@@ -179,9 +195,14 @@ class Ledger:
     def __call__(self, name: str, **args):
         if not name.startswith(RPC_PREFIX):
             raise ValueError("台帳用の関数だけを呼べる")
-        res = requests.post(f"{self.base}/rest/v1/rpc/{name}", json=args, headers=self.headers, timeout=TIMEOUT)
+        # ログは公開される。DB のエラー本文には行の中身が入りうるので、番号だけを出す
+        try:
+            res = requests.post(f"{self.base}/rest/v1/rpc/{name}", json=args, headers=self.headers, timeout=TIMEOUT)
+        except requests.RequestException as error:
+            raise RuntimeError(f"{name}: {type(error).__name__}") from None
         if not res.ok:
-            raise RuntimeError(f"{name}: HTTP {res.status_code} {res.text[:200]}")
+            code = re.search(r'"code"\s*:\s*"([0-9A-Z]{5,8})"', res.text)
+            raise RuntimeError(f"{name}: HTTP {res.status_code} {code[1] if code else ''}".rstrip())
         return res.json() if res.content else None
 
 
@@ -206,20 +227,22 @@ def sync(rpc, store, kinds=(), ids=None, limit=0, budget=900, clock=time.monoton
                     result["errors"] += len(keys) - forgotten
                     return
 
-        def copy(row):
+        def copy(row, put_by):
             key, source = row["key"], row["source_key"]
             small = small_key(source)
             body = store.read(small) if small else None
             if body is None or not is_publishable_webp(body):
                 rpc("public_image_fail", p_key=key)
                 return "skipped"
+            if clock() > put_by:
+                raise RuntimeError("時間切れ")
             # put が失敗しても届いている場合がある。台帳は copying のまま残し、期限切れで撤去待ちにする
             store.put(key, body)
             return "copied" if rpc("public_image_finalize", p_key=key, p_source_key=source) else "withdrawn"
 
-        def attempt(row):
+        def attempt(row, put_by):
             try:
-                return copy(row)
+                return copy(row, put_by)
             except Exception as error:  # 1枚の失敗で残りを止めない
                 print(f"::warning::複写に失敗: {type(error).__name__}: {error}" if isinstance(error, RuntimeError)
                       else f"::warning::複写に失敗: {type(error).__name__}")
@@ -242,18 +265,21 @@ def sync(rpc, store, kinds=(), ids=None, limit=0, budget=900, clock=time.monoton
             done = remove(unknown)
             result["orphans"] += len(done)
             result["errors"] += len(unknown) - len(done)
-        gone = sorted(set(live) - set(stored))
+        # 一覧に無いだけでは消さない。1つずつ本当に無いことを確かめる
+        suspects = sorted(set(live) - set(stored))
+        gone = [key for key, missing in zip(suspects, pool.map(store.is_missing, suspects)) if missing]
         for i in range(0, len(gone), PAGE):
             result["missing"] += rpc("public_image_doom_missing", p_keys=gone[i:i + PAGE])
 
         for kind in kinds:
             left = limit
             while left > 0 and clock() < deadline:
+                put_by = clock() + PUT_BY
                 rows = rpc("public_image_claim", p_kind=kind, p_limit=min(left, BATCH), p_ids=ids)
                 if not rows:
                     break
                 left -= len(rows)
-                outcomes = list(pool.map(attempt, rows))
+                outcomes = list(pool.map(lambda row: attempt(row, put_by), rows))
                 for outcome in outcomes:
                     result[outcome] += 1
                 # 1組まるごと失敗するのは、鍵や接続の問題。続けても同じなので止める

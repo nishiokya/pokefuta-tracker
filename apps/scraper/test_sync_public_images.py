@@ -25,7 +25,7 @@ class Fake:
         self.sources = sources  # id -> {"public": bool, "body": bytes | None}
         self.rows, self.bucket, self.failed, self.seq = {}, {}, set(), 0
         self.before_put = self.after_put = lambda row: None
-        self.refuse_delete = False
+        self.refuse_delete = self.blind = False
 
     def __call__(self, name, **a):
         return getattr(self, name)(**a)
@@ -89,7 +89,10 @@ class Fake:
         return not self.refuse_delete
 
     def list(self):
-        return list(self.bucket)
+        return [] if self.blind else list(self.bucket)
+
+    def is_missing(self, key):
+        return key not in self.bucket
 
     def run(self, *kinds, limit=100):
         with mock.patch("builtins.print"):
@@ -146,6 +149,20 @@ class SyncTest(unittest.TestCase):
         self.assertNotIn("u/stray.webp", f.bucket)
         self.assertEqual((f.run("photo")["status"]["live"], len(f.bucket)), (2, 2))
 
+    def test_images_are_kept_when_the_listing_is_wrongly_empty(self):
+        f = Fake(a={"public": True}, b={"public": True})
+        f.run("photo")
+        f.blind = True
+        r = f.run()
+        self.assertEqual((r["missing"], r["removed"], len(f.bucket)), (0, 0, 2))
+
+    def test_does_not_put_after_the_reservation_is_old(self):
+        f = Fake(a={"public": True})
+        now = iter([0, 0, 0] + [spi.PUT_BY + 1] * 9)
+        with mock.patch("builtins.print"):
+            r = spi.sync(f, f, ("photo",), None, 1, clock=lambda: next(now))
+        self.assertEqual((r["errors"], f.bucket), (1, {}))
+
     def test_stray_that_cannot_be_deleted_is_an_error(self):
         f = Fake()
         f.bucket["u/stray.webp"] = GOOD
@@ -188,6 +205,29 @@ class BoundaryTest(unittest.TestCase):
     def test_ledger_calls_only_its_functions(self):
         with self.assertRaises(ValueError):
             spi.Ledger(ENV)("get_site_counts")
+
+    def test_incomplete_listing_is_refused(self):
+        ok = ("<ListBucketResult><Name>pokefuta-public-images</Name><Prefix>u/</Prefix><KeyCount>1</KeyCount>"
+              "<IsTruncated>false</IsTruncated><Contents><Key>u/a.webp</Key></Contents></ListBucketResult>")
+        store = spi.Store(ENV)
+
+        def listing(xml):
+            with mock.patch.object(store, "_send", return_value=mock.Mock(status_code=200, content=xml.encode())):
+                return store.list()
+
+        self.assertEqual(listing(ok), ["u/a.webp"])
+        for broken in ("<ListBucketResult/>", ok.replace("<IsTruncated>false</IsTruncated>", ""),
+                       ok.replace("<Contents><Key>u/a.webp</Key></Contents>", ""), ok.replace("images</Name>", "x</Name>"),
+                       ok.replace("ListBucketResult", "Other")):
+            with self.assertRaises(RuntimeError):
+                listing(broken)
+
+    def test_db_errors_show_only_the_code(self):
+        res = mock.Mock(ok=False, status_code=400, text='{"code":"23505","details":"Key (x)=(photos/original/secret.jpg)"}')
+        with mock.patch.object(spi.requests, "post", return_value=res):
+            with self.assertRaises(RuntimeError) as caught:
+                spi.Ledger(ENV)("public_image_status")
+        self.assertEqual(str(caught.exception), "public_image_status: HTTP 400 23505")
 
     def test_errors_do_not_contain_signed_urls(self):
         error = spi.requests.ConnectionError("https://x/?X-Amz-Signature=secret")
