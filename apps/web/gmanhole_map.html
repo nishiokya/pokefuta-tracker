@@ -537,10 +537,10 @@
           throw new Error('Could not load pokefuta data from any path');
         }
         
-        const [gRes, dRes, cRes] = await Promise.all([
+        const [gRes, community, characters] = await Promise.all([
           fetch('./gmanhole.ndjson'),
-          fetch('./design_manholes.ndjson').catch(() => null),
-          fetch('./character_manholes.ndjson').catch(() => null)
+          fetchOptionalNdjson('./design_manholes.ndjson'),
+          fetchOptionalNdjson('./character_manholes.ndjson')
         ]);
         
         if (!gRes.ok) throw new Error(`Could not load gundam data: ${gRes.status}`);
@@ -552,9 +552,9 @@
         // すり替わったり、枚数の欠けた全作品を出したりする。そのときは失敗として再読み込みを促す。
         // ガンダムだけを見せるときは地図を出し、足りない作品があることだけ知らせる。
         const needsCharacters = workParam !== 'gundam' && Boolean(workParam || initialPref);
-        if (cRes?.ok) characterData = await parseNdjson(cRes);
+        if (characters) characterData = characters;
         else if (needsCharacters) throw new Error('Could not load character manholes');
-        if (dRes?.ok) communityData = await parseNdjson(dRes);
+        if (community) communityData = community;
         else if (needsCharacters && workParam !== 'idolmaster' && !characterData.some(d => d.work === workParam)) {
           throw new Error('Could not load community manholes');
         }
@@ -577,7 +577,7 @@
           setPrefectureSelection(initialPref);
           setTimeout(() => zoomToPrefecture(initialPref), 100);
         }
-        if (!cRes?.ok || !dRes?.ok) {
+        if (!characters || !community) {
           showLoadNotice('一部の作品のデータを読み込めませんでした。ほかの作品を見るには、もう一度読み込んでください。');
         }
       } catch(e){
@@ -603,6 +603,17 @@
       loadDatasets();
     }
 
+    // 無くても地図は出せるデータ。接続・HTTP エラー・本文の受信のどこで失敗しても null を返す
+    async function fetchOptionalNdjson(url) {
+      try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return await parseNdjson(response);
+      } catch (e) {
+        console.warn(`Failed to load ${url}`, e);
+        return null;
+      }
+    }
     async function parseNdjson(response){
       const text = await response.text();
       return text.trim().split('\n').filter(Boolean).map(line => {
@@ -1247,6 +1258,7 @@
         if (!navigator.geolocation) {
           setButtonState('現在地を使えません', { resetAfter: 1800 });
           expandBottomSheet();
+          scrollSheetTo(button);
           return;
         }
         setButtonState('確認中...', { busy: true });
@@ -1294,6 +1306,7 @@
             });
           }
           expandBottomSheet();
+          scrollSheetTo(button); // 前回下まで送っていても、失敗の表示が見えるようにする
         }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 });
       });
     }
