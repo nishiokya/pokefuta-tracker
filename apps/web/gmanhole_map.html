@@ -593,7 +593,14 @@
         if (!characters || !community) {
           showLoadNotice('一部の作品のデータを読み込めませんでした。ほかの作品を見るには、もう一度読み込んでください。');
         }
+        if (pendingGundamId) {
+          const id = pendingGundamId;
+          pendingGundamId = '';
+          // 県指定の初期ズーム（100ms 後）に上書きされないよう、その後に動かす
+          setTimeout(() => showGundamOnMap(id), initialPref ? 150 : 0);
+        }
       } catch(e){
+        pendingGundamId = '';
         console.error('Failed to load datasets', e);
         showLoadError();
       }
@@ -1258,27 +1265,41 @@
       map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
       marker.openPopup();
       collapseBottomSheet();
+      // 閉じたシートの中にフォーカスを残さず、開いた吹き出しへ移す（次の Tab で中のリンクへ進む）。
+      // 中身はピンが写真に変わるときに作り直されてフォーカスが外れるので、枠のほうに当てる
+      const popupEl = marker.getPopup().getElement();
+      if (popupEl) {
+        popupEl.tabIndex = -1;
+        popupEl.focus({ preventScroll: true });
+      }
     }
     // ガンダム一覧の「地図で見る」。作品や県の絞り込みで隠れているピンも、押した1基は必ず見せる
     function bindGundamList() {
       document.getElementById('gundam-list')?.addEventListener('click', e => {
         const btn = e.target.closest('.gundam-map-btn');
         if (!btn) return;
-        const marker = allMarkers.find(m => m._data.franchise === 'gundam' && String(m._data.id) === btn.dataset.gundamId);
-        if (!marker) {
-          // まだ読み込めていない。失敗しているなら再読み込みの案内を見せる
-          const loadError = document.getElementById('load-error');
-          if (!loadError.hidden) scrollSheetTo(loadError);
-          return;
-        }
         if (window.trackEvent) {
           window.trackEvent('click_list_show_on_map', {surface:'gmanhole_map_gundam_list', manhole_id: btn.dataset.gundamId});
         }
-        document.getElementById('chk-gundam').checked = true;
-        const keepPrefecture = selectedPrefecture === marker._data.prefecture;
-        setPrefectureSelection(keepPrefecture ? selectedPrefecture : '');
-        focusMarker(marker);
+        showGundamOnMap(btn.dataset.gundamId);
       });
+    }
+    let pendingGundamId = ''; // 読み込みが終わる前に「地図で見る」を押された1基
+    function showGundamOnMap(id) {
+      const marker = allMarkers.find(m => m._data.franchise === 'gundam' && String(m._data.id) === id);
+      if (marker) {
+        document.getElementById('chk-gundam').checked = true;
+        setPrefectureSelection(selectedPrefecture === marker._data.prefecture ? selectedPrefecture : '');
+        focusMarker(marker);
+        return;
+      }
+      const loadError = document.getElementById('load-error');
+      if (!loadError.hidden) {
+        scrollSheetTo(loadError);
+      } else if (!allMarkers.length) {
+        pendingGundamId = id;
+        collapseBottomSheet(); // 閉じたシートに「読み込み中…」が出ている
+      }
     }
     function openGundamList() {
       expandBottomSheet();
