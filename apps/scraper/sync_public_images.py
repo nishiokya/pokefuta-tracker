@@ -114,7 +114,10 @@ class Store:
 
     def _send(self, method: str, url: str, keys, query=None, **kwargs) -> requests.Response:
         # 署名付き URL を例外文に載せない（requests の例外は URL を含む）
-        for attempt in range(3):
+        # PUT は送り直さない。時間切れに見えた1回目が、送り直しの成功→非公開→削除の後に届くと、消えない画像になる。
+        # 結果が分からない物は台帳に残り、予約が切れた後の回が消す
+        tries = 1 if method == "PUT" else 3
+        for attempt in range(tries):
             try:
                 res = requests.request(method, presign(method, url, *keys, query), timeout=TIMEOUT, **kwargs)
             except requests.RequestException as error:
@@ -123,7 +126,7 @@ class Store:
                 if res.status_code < 500 and res.status_code != 429:
                     return res
                 reason = f"HTTP {res.status_code}"
-            if attempt < 2:
+            if attempt < tries - 1:
                 time.sleep(attempt + 1)
         raise RuntimeError(f"R2 {method} に失敗: {reason}")
 

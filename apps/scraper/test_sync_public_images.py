@@ -229,6 +229,16 @@ class BoundaryTest(unittest.TestCase):
                 spi.Ledger(ENV)("public_image_status")
         self.assertEqual(str(caught.exception), "public_image_status: HTTP 400 23505")
 
+    def test_put_is_never_resent(self):
+        for failure in ({"side_effect": spi.requests.Timeout()}, {"return_value": mock.Mock(status_code=503)}):
+            with mock.patch.object(spi.requests, "request", **failure) as sent, mock.patch.object(spi.time, "sleep"):
+                with self.assertRaises(RuntimeError):
+                    spi.Store(ENV).put("u/a.webp", GOOD)
+                self.assertEqual(sent.call_count, 1)
+                with self.assertRaises(RuntimeError):
+                    spi.Store(ENV).read("photos/small/a.webp")
+                self.assertEqual(sent.call_count, 4)
+
     def test_errors_do_not_contain_signed_urls(self):
         error = spi.requests.ConnectionError("https://x/?X-Amz-Signature=secret")
         with mock.patch.object(spi.requests, "request", side_effect=error), mock.patch.object(spi.time, "sleep"):
