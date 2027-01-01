@@ -344,7 +344,7 @@ class ImportDesignManholesTests(unittest.TestCase):
     def test_public_map_loads_community_dataset_and_filter(self):
         source = (ROOT / "apps/web/gmanhole_map.html").read_text(encoding="utf-8")
 
-        self.assertIn("fetch('./design_manholes.ndjson')", source)
+        self.assertIn("fetchOptionalNdjson('./design_manholes.ndjson')", source)
         self.assertIn("id=\"chk-community\"", source)
         self.assertIn("buildCommunityPopup(d)", source)
         self.assertIn("communityByCanonicalRef", source)

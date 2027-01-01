@@ -65,6 +65,7 @@ BASE_URL = "https://data.pokefuta.com/"
 CANONICAL_URL = f"{BASE_URL}character_manholes.html"
 MAP_URL = f"{BASE_URL}gmanhole_map.html"          # JSON-LD / OGP など絶対URLが必要な箇所専用
 MAP_HREF = "./gmanhole_map.html"                  # ページ内ナビは他ページ同様に相対パス
+MAP_ALL_HREF = f"{MAP_HREF}?work=all"             # 地図の初期表示はガンダムだけなので、全作品を見せるリンクは all を付ける
 DESIGN_MANHOLE_HREF = "./design_manhole.html"      # 同上（ローカル配信でも同一オリジンに留まる）
 OG_IMAGE = f"{BASE_URL}assets/ogp/pokefuta_map_ogp.png"
 STYLESHEET_HREF = f"./assets/character-work.css?v={CHARACTER_CSS_VERSION}"
@@ -931,7 +932,7 @@ def generate_html(
         <a class="lp-hub-item" href="#works"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg><b>作品から</b></a>
         <a class="lp-hub-item" href="#prefectures"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg><b>都道府県から</b></a>
         <a class="lp-hub-item" href="#photos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg><b>写真から</b></a>
-        <a class="lp-hub-item lp-hub-map" href="{MAP_HREF}"
+        <a class="lp-hub-item lp-hub-map" href="{MAP_ALL_HREF}"
            onclick="trackEvent('click_map_cta',{{surface:'character_search_hub',cta:'map_hub',from:'character_manholes_lp'}})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17m6-14v17"/></svg><b>地図で探す</b></a>
         <form class="lp-hub-search" role="search" action="#places">
           <input id="place-q" type="search" enterkeyhint="search" autocomplete="off" aria-label="作品・キャラクター・市町村・設置場所を検索" placeholder="作品・キャラ・地名で検索">
@@ -970,7 +971,7 @@ def generate_html(
     <section class="cm-section" id="places" aria-labelledby="lp-places-heading">
       <div class="cm-section-head">
         <h2 id="lp-places-heading">全国の主な設置場所</h2>
-        <a class="cm-btn cm-btn--soft" href="{MAP_HREF}"
+        <a class="cm-btn cm-btn--soft" href="{MAP_ALL_HREF}"
            onclick="trackEvent('click_map_cta',{{surface:'character_places',cta:'map_places',from:'character_manholes_lp'}})">地図で{total_count}件を見る →</a>
       </div>
       <p class="cm-lead">都道府県ごとの市町村と主な設置場所です。「すべて見る」を開くと、全{total_count}枚の設置場所・住所・出典を確認できます。移設・撤去や施設の開放時間は、訪問前に出典の案内をご確認ください。</p>
@@ -1027,7 +1028,7 @@ def generate_html(
     </section>
 
     <footer class="cm-footer" role="contentinfo">
-      <a href="./">ポケふた図鑑</a>/<a href="{MAP_HREF}">キャラクターマンホールマップ</a>/<a href="{DESIGN_MANHOLE_HREF}">デザインマンホール投稿</a>/<a href="./character_manholes.ndjson" target="_blank" rel="noopener">キャラNDJSON</a>/<a href="./gmanhole.ndjson" target="_blank" rel="noopener">ガンダムNDJSON</a>
+      <a href="./">ポケふた図鑑</a>/<a href="{MAP_ALL_HREF}">キャラクターマンホールマップ</a>/<a href="{DESIGN_MANHOLE_HREF}">デザインマンホール投稿</a>/<a href="./character_manholes.ndjson" target="_blank" rel="noopener">キャラNDJSON</a>/<a href="./gmanhole.ndjson" target="_blank" rel="noopener">ガンダムNDJSON</a>
     </footer>
   </main>
 

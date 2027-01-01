@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import re
 import unittest
 from pathlib import Path
 
 from apps.scraper.generate_gmanhole_map_page import (
-    DEFAULT_GUNDAM, DEFAULT_TEMPLATE, LIST_MARKER, SUMMARY_MARKER, gundam_records, render,
+    DEFAULT_CHARACTERS, DEFAULT_GUNDAM, DEFAULT_TEMPLATE, LIST_MARKER, SUMMARY_MARKER, WORK_ITEMS_MARKER,
+    WORK_LIST_MARKER, gundam_records, place_label, render, work_groups,
 )
 from apps.scraper.generate_character_manhole_page import load_ndjson
 
@@ -20,12 +22,18 @@ RECORDS = [
     {"id": "5", "title": "出典が壊れている", "prefecture": "北海道", "city": "稚内市", "status": "active",
      "detail_url": "javascript:alert(1)"},
 ]
-TEMPLATE = f"<title>t</title><p>{SUMMARY_MARKER}</p><li>{SUMMARY_MARKER}</li>{LIST_MARKER}"
+TEMPLATE = f"<title>t</title><p>{SUMMARY_MARKER}</p><li>{SUMMARY_MARKER}</li>{LIST_MARKER}<ul>{WORK_LIST_MARKER}</ul>{WORK_ITEMS_MARKER}"
+CHARACTERS = [
+    {"work": "作品<A>", "prefecture": "静岡県", "city": "静岡市葵区", "status": "active"},
+    {"work": "作品B", "prefecture": "佐賀県", "city": "唐津市", "status": "active"},
+    {"work": "作品B", "prefecture": "長崎県", "city": "長崎市", "status": "active"},
+    {"work": "作品B", "prefecture": "長崎県", "city": "長崎市", "status": "active", "installation_status": "removed"},
+]
 
 
 class GmanholeMapPageTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.html = render(TEMPLATE, gundam_records(RECORDS))
+        self.html = render(TEMPLATE, gundam_records(RECORDS), CHARACTERS)
 
     def test_lists_only_installed_rows_grouped_in_prefecture_order(self) -> None:
         self.assertNotIn("壊れた行", self.html)
@@ -49,16 +57,29 @@ class GmanholeMapPageTest(unittest.TestCase):
 
     def test_refuses_to_build_without_records_or_marker(self) -> None:
         with self.assertRaises(ValueError):
-            render(TEMPLATE, [])
+            render(TEMPLATE, [], CHARACTERS)
         with self.assertRaises(ValueError):
-            render(TEMPLATE.replace(LIST_MARKER, ""), gundam_records(RECORDS))
+            render(TEMPLATE.replace(LIST_MARKER, ""), gundam_records(RECORDS), CHARACTERS)
+
+
+    def test_lists_works_by_count_without_removed_rows(self) -> None:
+        self.assertIn("<li>作品B — 2枚（佐賀県・長崎県）</li>", self.html)
+        self.assertIn("<li>作品&lt;A&gt; — 1枚（静岡県静岡市）</li>", self.html)
+        self.assertLess(self.html.index("作品B —"), self.html.index("作品&lt;A&gt; —"))
+
+    def test_place_label_shortens_wide_works(self) -> None:
+        rows = [{"prefecture": p} for p in ("北海道", "青森県", "岩手県", "宮城県")]
+        self.assertEqual("4都道府県", place_label(rows))
+        rows = [{"prefecture": "佐賀県", "city": c} for c in ("唐津市", "佐賀市", "有田町")]
+        self.assertEqual("佐賀県", place_label(rows))
 
 
 class GmanholeMapTemplateTest(unittest.TestCase):
     """本番のテンプレートとデータで、検索向けの見出しと一覧が出ること。"""
 
     def setUp(self) -> None:
-        self.html = render(DEFAULT_TEMPLATE.read_text(encoding="utf-8"), gundam_records(load_ndjson(DEFAULT_GUNDAM)))
+        self.html = render(DEFAULT_TEMPLATE.read_text(encoding="utf-8"), gundam_records(load_ndjson(DEFAULT_GUNDAM)),
+                           load_ndjson(DEFAULT_CHARACTERS))
 
     def test_title_and_h1_name_the_gundam_list_and_map(self) -> None:
         self.assertIn("<title>ガンダムマンホール一覧・地図｜全国の設置場所マップ</title>", self.html)
@@ -69,6 +90,19 @@ class GmanholeMapTemplateTest(unittest.TestCase):
         records = gundam_records(load_ndjson(DEFAULT_GUNDAM))
         self.assertEqual(len(records), len(re.findall(r'<li id="gundam-', self.html)))
         self.assertNotIn("<!-- GUNDAM_", self.html)
+
+    def test_every_work_is_in_the_list_and_structured_data(self) -> None:
+        works = [work for work, _ in work_groups(load_ndjson(DEFAULT_CHARACTERS))]
+        data = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', self.html, re.S).group(1))
+        names = [item["name"] for item in data["@graph"][-1]["itemListElement"]]
+        self.assertEqual(works, names[1:-1])
+        for work in works:
+            self.assertIn(f"<li>{work} — ", self.html)
+        self.assertNotIn("<!-- WORK_", self.html)
+
+    def test_map_opens_with_gundam_only(self) -> None:
+        checked = re.findall(r'<input type="checkbox" id="([^"]+)" checked', self.html)
+        self.assertEqual(["chk-gundam"], checked)
 
     def test_no_stale_hand_written_counts(self) -> None:
         self.assertNotIn("約80基", self.html)
