@@ -15,6 +15,7 @@ RECORDS = [
     {"id": "2", "title": "岡山の<蓋>", "prefecture": "岡山県", "city": "岡山市", "address": "岡山県岡山市北区",
      "detail_url": "https://www.g-manhole.net/about/detail.php?id=2", "status": "active"},
     {"id": "1", "title": "豊富町観光情報センター", "prefecture": "北海道", "city": "豊富町", "address": "北海道天塩郡豊富町",
+     "lat": 45.1, "lng": 141.77,
      "detail_url": "https://www.g-manhole.net/about/detail.php?id=1", "status": "active",
      "image_urls": ["../img/about/img1/img_manhole1.png"]},
     {"id": "3", "title": "Warning: 壊れた行", "prefecture": "", "status": "invalid"},
@@ -51,6 +52,9 @@ class GmanholeMapPageTest(unittest.TestCase):
 
     def test_does_not_hotlink_images_from_the_source_site(self) -> None:
         self.assertNotIn("img_manhole1.png", self.html)
+
+    def test_map_button_only_for_rows_with_a_pin(self) -> None:
+        self.assertEqual(["1"], re.findall(r'class="gundam-map-btn" data-gundam-id="([^"]+)"', self.html))
 
     def test_links_to_the_guide_page(self) -> None:
         self.assertIn('href="./characters/gundam/"', self.html)
