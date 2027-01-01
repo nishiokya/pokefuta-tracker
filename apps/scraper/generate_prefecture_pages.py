@@ -197,7 +197,7 @@ DESIGN_STUDIO_TAG_URL = "https://pokefuta.com/design-manholes/tags/"
 DESIGN_CARD_TAG_LIMIT = 2
 DEFAULT_OUTPUT = ROOT / "dist" / "prefectures"
 # 公開時は一度に一面だけ。停止もこの値を off にして再生成する。
-PREFECTURE_EXPERIMENT = "detail"  # off / index / detail
+PREFECTURE_EXPERIMENT = "off"  # off / index / detail
 DETAIL_EXPERIMENT_END = datetime(2027, 1, 22, tzinfo=JST)
 
 
