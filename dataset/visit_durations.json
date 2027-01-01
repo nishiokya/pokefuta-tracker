@@ -1,6 +1,6 @@
 {
   "_comment": "apps/tools/build_visit_durations.py が pokefuta.com の DB バックアップから作る集計。手で編集しない（集計し直して PR にする）。 使う記録: 写真のある visit だけ。撮影時刻が投稿時刻と2分未満のもの（EXIF が無い）は使わない。日付は JST。 公開の扱い: 出すかどうかは公開の記録だけで数えて min_public_people 人以上。時間は非公開の記録も含めて計算する。人数は書かない。 entries: 地点の組（自治体・都道府県・trip_areas.json のエリア）を1日で全部回った人の、1枚目から最後の1枚までの時間（p25/median/p75 分）と、よく回られる順（common_order）。回った人が多い順に並ぶ。 next: 蓋の id → その蓋を撮った人が同じ日に次に撮った別の蓋を、公開の記録の人数が多い順（同数は直線距離の近い順）に最大5件。median_minutes はその蓋を撮ってから次の蓋を撮るまでの時間の中央値（移動だけでなく寄り道・食事も入る）。蓋の詳細の「次に寄れるポケふた」が読む。",
-  "measured_on": "2026-12-28",
+  "measured_on": "2027-01-01",
   "min_public_people": 3,
   "entries": [
     {
@@ -10,7 +10,7 @@
         "173"
       ],
       "p25_minutes": 3,
-      "p75_minutes": 6,
+      "p75_minutes": 5,
       "median_minutes": 4,
       "common_order": [
         "172",
@@ -41,8 +41,8 @@
         "152"
       ],
       "p25_minutes": 24,
-      "p75_minutes": 53,
-      "median_minutes": 32,
+      "p75_minutes": 56,
+      "median_minutes": 33,
       "common_order": [
         "148",
         "149",
@@ -62,8 +62,8 @@
         "103"
       ],
       "p25_minutes": 15,
-      "p75_minutes": 29,
-      "median_minutes": 20,
+      "p75_minutes": 30,
+      "median_minutes": 21,
       "common_order": [
         "100",
         "102",
@@ -71,6 +71,20 @@
         "103",
         "99",
         "98"
+      ]
+    },
+    {
+      "label": "滋賀県大津",
+      "manhole_ids": [
+        "104",
+        "105"
+      ],
+      "p25_minutes": 25,
+      "p75_minutes": 45,
+      "median_minutes": 35,
+      "common_order": [
+        "104",
+        "105"
       ]
     },
     {
@@ -82,7 +96,7 @@
         "209",
         "210"
       ],
-      "p25_minutes": 90,
+      "p25_minutes": 87,
       "p75_minutes": 151,
       "median_minutes": 104,
       "common_order": [
@@ -94,20 +108,6 @@
       ]
     },
     {
-      "label": "滋賀県大津",
-      "manhole_ids": [
-        "104",
-        "105"
-      ],
-      "p25_minutes": 25,
-      "p75_minutes": 44,
-      "median_minutes": 33,
-      "common_order": [
-        "104",
-        "105"
-      ]
-    },
-    {
       "label": "神奈川県横浜",
       "manhole_ids": [
         "23",
@@ -116,8 +116,8 @@
         "313",
         "314"
       ],
-      "p25_minutes": 87,
-      "p75_minutes": 166,
+      "p25_minutes": 90,
+      "p75_minutes": 168,
       "median_minutes": 121,
       "common_order": [
         "23",
@@ -134,9 +134,9 @@
         "238",
         "239"
       ],
-      "p25_minutes": 42,
-      "p75_minutes": 76,
-      "median_minutes": 53,
+      "p25_minutes": 44,
+      "p75_minutes": 92,
+      "median_minutes": 57,
       "common_order": [
         "238",
         "237",
@@ -151,12 +151,46 @@
         "205"
       ],
       "p25_minutes": 62,
-      "p75_minutes": 137,
-      "median_minutes": 78,
+      "p75_minutes": 144,
+      "median_minutes": 87,
       "common_order": [
         "203",
         "204",
         "205"
+      ]
+    },
+    {
+      "label": "佐賀県佐賀",
+      "manhole_ids": [
+        "255",
+        "256",
+        "257"
+      ],
+      "p25_minutes": 19,
+      "p75_minutes": 33,
+      "median_minutes": 26,
+      "common_order": [
+        "255",
+        "257",
+        "256"
+      ]
+    },
+    {
+      "label": "愛知県豊橋市",
+      "manhole_ids": [
+        "271",
+        "272",
+        "273",
+        "274"
+      ],
+      "p25_minutes": 103,
+      "p75_minutes": 211,
+      "median_minutes": 168,
+      "common_order": [
+        "272",
+        "271",
+        "274",
+        "273"
       ]
     },
     {
@@ -176,48 +210,14 @@
       ]
     },
     {
-      "label": "愛知県豊橋市",
-      "manhole_ids": [
-        "271",
-        "272",
-        "273",
-        "274"
-      ],
-      "p25_minutes": 103,
-      "p75_minutes": 213,
-      "median_minutes": 181,
-      "common_order": [
-        "272",
-        "271",
-        "274",
-        "273"
-      ]
-    },
-    {
-      "label": "佐賀県佐賀",
-      "manhole_ids": [
-        "255",
-        "256",
-        "257"
-      ],
-      "p25_minutes": 19,
-      "p75_minutes": 34,
-      "median_minutes": 25,
-      "common_order": [
-        "255",
-        "257",
-        "256"
-      ]
-    },
-    {
       "label": "埼玉県所沢",
       "manhole_ids": [
         "211",
         "212",
         "213"
       ],
-      "p25_minutes": 62,
-      "p75_minutes": 101,
+      "p25_minutes": 63,
+      "p75_minutes": 113,
       "median_minutes": 76,
       "common_order": [
         "211",
@@ -233,12 +233,26 @@
         "329"
       ],
       "p25_minutes": 40,
-      "p75_minutes": 85,
+      "p75_minutes": 72,
       "median_minutes": 52,
       "common_order": [
         "327",
         "328",
         "329"
+      ]
+    },
+    {
+      "label": "三重県鳥羽市",
+      "manhole_ids": [
+        "243",
+        "414"
+      ],
+      "p25_minutes": 9,
+      "p75_minutes": 27,
+      "median_minutes": 17,
+      "common_order": [
+        "243",
+        "414"
       ]
     },
     {
@@ -249,14 +263,76 @@
         "224",
         "225"
       ],
-      "p25_minutes": 85,
+      "p25_minutes": 88,
       "p75_minutes": 166,
-      "median_minutes": 110,
+      "median_minutes": 109,
       "common_order": [
         "222",
         "223",
         "225",
         "224"
+      ]
+    },
+    {
+      "label": "鳥取県鳥取",
+      "manhole_ids": [
+        "74",
+        "300"
+      ],
+      "p25_minutes": 12,
+      "p75_minutes": 38,
+      "median_minutes": 18,
+      "common_order": [
+        "300",
+        "74"
+      ]
+    },
+    {
+      "label": "鹿児島県指宿",
+      "manhole_ids": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9"
+      ],
+      "p25_minutes": 84,
+      "p75_minutes": 158,
+      "median_minutes": 120,
+      "common_order": [
+        "2",
+        "4",
+        "8",
+        "9",
+        "6",
+        "1",
+        "5",
+        "3",
+        "7"
+      ]
+    },
+    {
+      "label": "京都府京都",
+      "manhole_ids": [
+        "159",
+        "160",
+        "161",
+        "162",
+        "163"
+      ],
+      "p25_minutes": 197,
+      "p75_minutes": 361,
+      "median_minutes": 303,
+      "common_order": [
+        "159",
+        "161",
+        "163",
+        "162",
+        "160"
       ]
     },
     {
@@ -290,82 +366,6 @@
       ]
     },
     {
-      "label": "鳥取県鳥取",
-      "manhole_ids": [
-        "74",
-        "300"
-      ],
-      "p25_minutes": 11,
-      "p75_minutes": 38,
-      "median_minutes": 18,
-      "common_order": [
-        "300",
-        "74"
-      ]
-    },
-    {
-      "label": "三重県鳥羽市",
-      "manhole_ids": [
-        "243",
-        "414"
-      ],
-      "p25_minutes": 9,
-      "p75_minutes": 27,
-      "median_minutes": 17,
-      "common_order": [
-        "243",
-        "414"
-      ]
-    },
-    {
-      "label": "鹿児島県指宿",
-      "manhole_ids": [
-        "1",
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "7",
-        "8",
-        "9"
-      ],
-      "p25_minutes": 86,
-      "p75_minutes": 170,
-      "median_minutes": 125,
-      "common_order": [
-        "2",
-        "4",
-        "8",
-        "9",
-        "6",
-        "1",
-        "5",
-        "3",
-        "7"
-      ]
-    },
-    {
-      "label": "京都府京都",
-      "manhole_ids": [
-        "159",
-        "160",
-        "161",
-        "162",
-        "163"
-      ],
-      "p25_minutes": 198,
-      "p75_minutes": 367,
-      "median_minutes": 309,
-      "common_order": [
-        "159",
-        "161",
-        "163",
-        "162",
-        "160"
-      ]
-    },
-    {
       "label": "山口県下関",
       "manhole_ids": [
         "288",
@@ -374,8 +374,8 @@
         "291"
       ],
       "p25_minutes": 67,
-      "p75_minutes": 114,
-      "median_minutes": 83,
+      "p75_minutes": 120,
+      "median_minutes": 86,
       "common_order": [
         "288",
         "289",
@@ -719,21 +719,21 @@
     "1": [
       {
         "id": "6",
-        "median_minutes": 7
+        "median_minutes": 8
       },
       {
         "id": "5",
-        "median_minutes": 14
+        "median_minutes": 11
       }
     ],
     "2": [
       {
-        "id": "4",
-        "median_minutes": 6
-      },
-      {
         "id": "8",
         "median_minutes": 13
+      },
+      {
+        "id": "4",
+        "median_minutes": 6
       }
     ],
     "3": [
@@ -743,7 +743,7 @@
       },
       {
         "id": "7",
-        "median_minutes": 13
+        "median_minutes": 11
       }
     ],
     "4": [
@@ -764,6 +764,10 @@
       {
         "id": "8",
         "median_minutes": 23
+      },
+      {
+        "id": "4",
+        "median_minutes": 40
       }
     ],
     "6": [
@@ -774,6 +778,10 @@
       {
         "id": "1",
         "median_minutes": 5
+      },
+      {
+        "id": "5",
+        "median_minutes": 7
       }
     ],
     "7": [
@@ -789,7 +797,7 @@
       },
       {
         "id": "4",
-        "median_minutes": 14
+        "median_minutes": 16
       },
       {
         "id": "2",
@@ -881,7 +889,7 @@
     "18": [
       {
         "id": "19",
-        "median_minutes": 23
+        "median_minutes": 27
       },
       {
         "id": "17",
@@ -915,7 +923,7 @@
       },
       {
         "id": "44",
-        "median_minutes": 28
+        "median_minutes": 33
       }
     ],
     "22": [
@@ -931,7 +939,7 @@
     "23": [
       {
         "id": "314",
-        "median_minutes": 10
+        "median_minutes": 11
       },
       {
         "id": "311",
@@ -1027,7 +1035,7 @@
     "36": [
       {
         "id": "37",
-        "median_minutes": 49
+        "median_minutes": 65
       }
     ],
     "37": [
@@ -1121,7 +1129,7 @@
     "46": [
       {
         "id": "47",
-        "median_minutes": 64
+        "median_minutes": 62
       },
       {
         "id": "48",
@@ -1135,13 +1143,13 @@
       },
       {
         "id": "48",
-        "median_minutes": 43
+        "median_minutes": 50
       }
     ],
     "48": [
       {
         "id": "49",
-        "median_minutes": 33
+        "median_minutes": 37
       },
       {
         "id": "47",
@@ -1151,7 +1159,7 @@
     "49": [
       {
         "id": "50",
-        "median_minutes": 51
+        "median_minutes": 34
       },
       {
         "id": "48",
@@ -1165,7 +1173,7 @@
       },
       {
         "id": "53",
-        "median_minutes": 31
+        "median_minutes": 33
       },
       {
         "id": "49",
@@ -1175,7 +1183,7 @@
     "51": [
       {
         "id": "447",
-        "median_minutes": 17
+        "median_minutes": 19
       },
       {
         "id": "50",
@@ -1195,7 +1203,7 @@
     "53": [
       {
         "id": "52",
-        "median_minutes": 27
+        "median_minutes": 26
       },
       {
         "id": "50",
@@ -1293,13 +1301,13 @@
     "64": [
       {
         "id": "143",
-        "median_minutes": 26
+        "median_minutes": 30
       }
     ],
     "65": [
       {
         "id": "214",
-        "median_minutes": 56
+        "median_minutes": 57
       }
     ],
     "66": [
@@ -1351,7 +1359,7 @@
     "74": [
       {
         "id": "300",
-        "median_minutes": 23
+        "median_minutes": 21
       },
       {
         "id": "78",
@@ -1433,7 +1441,7 @@
       },
       {
         "id": "82",
-        "median_minutes": 36
+        "median_minutes": 37
       }
     ],
     "84": [
@@ -1639,7 +1647,7 @@
     "104": [
       {
         "id": "105",
-        "median_minutes": 31
+        "median_minutes": 32
       },
       {
         "id": "162",
@@ -1653,7 +1661,7 @@
     "105": [
       {
         "id": "104",
-        "median_minutes": 38
+        "median_minutes": 42
       },
       {
         "id": "238",
@@ -1933,7 +1941,7 @@
     "143": [
       {
         "id": "65",
-        "median_minutes": 42
+        "median_minutes": 45
       },
       {
         "id": "64",
@@ -1989,7 +1997,7 @@
       },
       {
         "id": "148",
-        "median_minutes": 7
+        "median_minutes": 8
       },
       {
         "id": "151",
@@ -2017,7 +2025,7 @@
     "151": [
       {
         "id": "152",
-        "median_minutes": 7
+        "median_minutes": 8
       },
       {
         "id": "150",
@@ -2025,7 +2033,7 @@
       },
       {
         "id": "149",
-        "median_minutes": 7
+        "median_minutes": 6
       }
     ],
     "152": [
@@ -2042,12 +2050,12 @@
         "median_minutes": 25
       },
       {
-        "id": "208",
-        "median_minutes": 109
+        "id": "150",
+        "median_minutes": 36
       },
       {
-        "id": "150",
-        "median_minutes": 9
+        "id": "208",
+        "median_minutes": 109
       }
     ],
     "153": [
@@ -2081,7 +2089,7 @@
     "159": [
       {
         "id": "161",
-        "median_minutes": 74
+        "median_minutes": 66
       },
       {
         "id": "163",
@@ -2099,7 +2107,7 @@
       },
       {
         "id": "163",
-        "median_minutes": 98
+        "median_minutes": 84
       },
       {
         "id": "353",
@@ -2120,32 +2128,32 @@
         "median_minutes": 46
       },
       {
-        "id": "160",
-        "median_minutes": 56
+        "id": "162",
+        "median_minutes": 70
       },
       {
-        "id": "162",
-        "median_minutes": 75
+        "id": "160",
+        "median_minutes": 56
       }
     ],
     "162": [
       {
         "id": "160",
-        "median_minutes": 37
+        "median_minutes": 35
       }
     ],
     "163": [
       {
         "id": "161",
-        "median_minutes": 25
+        "median_minutes": 26
+      },
+      {
+        "id": "159",
+        "median_minutes": 61
       },
       {
         "id": "162",
         "median_minutes": 61
-      },
-      {
-        "id": "159",
-        "median_minutes": 59
       }
     ],
     "164": [
@@ -2225,7 +2233,7 @@
     "175": [
       {
         "id": "229",
-        "median_minutes": 42
+        "median_minutes": 59
       },
       {
         "id": "176",
@@ -2234,12 +2242,12 @@
     ],
     "176": [
       {
-        "id": "177",
-        "median_minutes": 42
+        "id": "422",
+        "median_minutes": 46
       },
       {
-        "id": "422",
-        "median_minutes": 89
+        "id": "177",
+        "median_minutes": 42
       }
     ],
     "177": [
@@ -2289,7 +2297,7 @@
     "184": [
       {
         "id": "185",
-        "median_minutes": 66
+        "median_minutes": 64
       },
       {
         "id": "186",
@@ -2338,6 +2346,10 @@
       {
         "id": "73",
         "median_minutes": 28
+      },
+      {
+        "id": "216",
+        "median_minutes": 116
       }
     ],
     "193": [
@@ -2359,7 +2371,7 @@
       },
       {
         "id": "197",
-        "median_minutes": 13
+        "median_minutes": 12
       }
     ],
     "196": [
@@ -2379,7 +2391,7 @@
       },
       {
         "id": "196",
-        "median_minutes": 22
+        "median_minutes": 13
       }
     ],
     "198": [
@@ -2411,7 +2423,7 @@
     "201": [
       {
         "id": "202",
-        "median_minutes": 26
+        "median_minutes": 32
       },
       {
         "id": "199",
@@ -2459,7 +2471,7 @@
       },
       {
         "id": "327",
-        "median_minutes": 40
+        "median_minutes": 58
       }
     ],
     "206": [
@@ -2511,7 +2523,7 @@
       },
       {
         "id": "207",
-        "median_minutes": 27
+        "median_minutes": 26
       }
     ],
     "210": [
@@ -2537,7 +2549,7 @@
     "212": [
       {
         "id": "213",
-        "median_minutes": 29
+        "median_minutes": 31
       },
       {
         "id": "211",
@@ -2551,7 +2563,7 @@
       },
       {
         "id": "211",
-        "median_minutes": 50
+        "median_minutes": 54
       }
     ],
     "214": [
@@ -2581,7 +2593,7 @@
     "218": [
       {
         "id": "188",
-        "median_minutes": 82
+        "median_minutes": 72
       }
     ],
     "219": [
@@ -2592,12 +2604,16 @@
       {
         "id": "65",
         "median_minutes": 112
+      },
+      {
+        "id": "142",
+        "median_minutes": 355
       }
     ],
     "222": [
       {
         "id": "223",
-        "median_minutes": 18
+        "median_minutes": 19
       },
       {
         "id": "225",
@@ -2616,6 +2632,10 @@
       {
         "id": "225",
         "median_minutes": 35
+      },
+      {
+        "id": "224",
+        "median_minutes": 49
       }
     ],
     "224": [
@@ -2624,12 +2644,12 @@
         "median_minutes": 36
       },
       {
-        "id": "222",
-        "median_minutes": 30
+        "id": "409",
+        "median_minutes": 36
       },
       {
-        "id": "409",
-        "median_minutes": 37
+        "id": "222",
+        "median_minutes": 30
       }
     ],
     "225": [
@@ -2638,18 +2658,18 @@
         "median_minutes": 41
       },
       {
-        "id": "224",
-        "median_minutes": 45
+        "id": "222",
+        "median_minutes": 29
       },
       {
-        "id": "222",
-        "median_minutes": 37
+        "id": "224",
+        "median_minutes": 45
       }
     ],
     "226": [
       {
         "id": "228",
-        "median_minutes": 42
+        "median_minutes": 43
       }
     ],
     "227": [
@@ -2677,7 +2697,7 @@
     "230": [
       {
         "id": "232",
-        "median_minutes": 63
+        "median_minutes": 64
       },
       {
         "id": "177",
@@ -2687,23 +2707,23 @@
     "231": [
       {
         "id": "233",
-        "median_minutes": 23
+        "median_minutes": 24
       },
       {
         "id": "234",
-        "median_minutes": 58
+        "median_minutes": 61
       }
     ],
     "232": [
       {
         "id": "230",
-        "median_minutes": 99
+        "median_minutes": 103
       }
     ],
     "233": [
       {
         "id": "231",
-        "median_minutes": 20
+        "median_minutes": 23
       },
       {
         "id": "174",
@@ -2719,7 +2739,7 @@
     "237": [
       {
         "id": "239",
-        "median_minutes": 29
+        "median_minutes": 31
       },
       {
         "id": "238",
@@ -2743,7 +2763,7 @@
     "239": [
       {
         "id": "237",
-        "median_minutes": 23
+        "median_minutes": 24
       },
       {
         "id": "246",
@@ -2767,7 +2787,7 @@
     "241": [
       {
         "id": "331",
-        "median_minutes": 35
+        "median_minutes": 40
       }
     ],
     "242": [
@@ -2777,7 +2797,7 @@
       },
       {
         "id": "296",
-        "median_minutes": 53
+        "median_minutes": 50
       }
     ],
     "243": [
@@ -2787,7 +2807,7 @@
       },
       {
         "id": "414",
-        "median_minutes": 12
+        "median_minutes": 14
       },
       {
         "id": "242",
@@ -2797,11 +2817,17 @@
     "244": [
       {
         "id": "389",
-        "median_minutes": 33
+        "median_minutes": 37
       },
       {
         "id": "297",
-        "median_minutes": 68
+        "median_minutes": 66
+      }
+    ],
+    "245": [
+      {
+        "id": "243",
+        "median_minutes": 87
       }
     ],
     "246": [
@@ -2811,7 +2837,7 @@
       },
       {
         "id": "239",
-        "median_minutes": 61
+        "median_minutes": 51
       },
       {
         "id": "292",
@@ -2832,12 +2858,12 @@
     ],
     "250": [
       {
-        "id": "456",
-        "median_minutes": 36
+        "id": "252",
+        "median_minutes": 49
       },
       {
-        "id": "252",
-        "median_minutes": 52
+        "id": "456",
+        "median_minutes": 36
       }
     ],
     "251": [
@@ -2893,7 +2919,7 @@
     "256": [
       {
         "id": "257",
-        "median_minutes": 19
+        "median_minutes": 22
       }
     ],
     "257": [
@@ -2903,7 +2929,7 @@
       },
       {
         "id": "255",
-        "median_minutes": 8
+        "median_minutes": 6
       }
     ],
     "258": [
@@ -2973,7 +2999,7 @@
     "267": [
       {
         "id": "260",
-        "median_minutes": 49
+        "median_minutes": 48
       }
     ],
     "268": [
@@ -3031,13 +3057,13 @@
       },
       {
         "id": "274",
-        "median_minutes": 95
+        "median_minutes": 90
       }
     ],
     "273": [
       {
         "id": "274",
-        "median_minutes": 33
+        "median_minutes": 32
       },
       {
         "id": "272",
@@ -3051,11 +3077,11 @@
     "274": [
       {
         "id": "273",
-        "median_minutes": 58
+        "median_minutes": 56
       },
       {
         "id": "271",
-        "median_minutes": 43
+        "median_minutes": 44
       },
       {
         "id": "272",
@@ -3140,22 +3166,32 @@
       {
         "id": "251",
         "median_minutes": 46
+      },
+      {
+        "id": "369",
+        "median_minutes": 40
       }
     ],
     "284": [
       {
-        "id": "376",
-        "median_minutes": 39
+        "id": "458",
+        "median_minutes": 40
       },
       {
-        "id": "458",
-        "median_minutes": 43
+        "id": "376",
+        "median_minutes": 39
       }
     ],
     "285": [
       {
         "id": "370",
         "median_minutes": 29
+      }
+    ],
+    "286": [
+      {
+        "id": "459",
+        "median_minutes": 20
       }
     ],
     "287": [
@@ -3171,11 +3207,11 @@
       },
       {
         "id": "202",
-        "median_minutes": 41
+        "median_minutes": 52
       },
       {
         "id": "291",
-        "median_minutes": 43
+        "median_minutes": 46
       },
       {
         "id": "290",
@@ -3185,7 +3221,7 @@
     "289": [
       {
         "id": "288",
-        "median_minutes": 26
+        "median_minutes": 31
       },
       {
         "id": "291",
@@ -3225,7 +3261,7 @@
     "293": [
       {
         "id": "331",
-        "median_minutes": 22
+        "median_minutes": 21
       },
       {
         "id": "310",
@@ -3238,22 +3274,22 @@
     ],
     "294": [
       {
-        "id": "242",
-        "median_minutes": 65
-      },
-      {
         "id": "333",
         "median_minutes": 46
+      },
+      {
+        "id": "242",
+        "median_minutes": 65
       }
     ],
     "295": [
       {
-        "id": "296",
-        "median_minutes": 63
+        "id": "387",
+        "median_minutes": 42
       },
       {
-        "id": "387",
-        "median_minutes": 36
+        "id": "296",
+        "median_minutes": 63
       }
     ],
     "296": [
@@ -3263,7 +3299,7 @@
       },
       {
         "id": "242",
-        "median_minutes": 63
+        "median_minutes": 53
       },
       {
         "id": "294",
@@ -3273,7 +3309,7 @@
     "297": [
       {
         "id": "346",
-        "median_minutes": 71
+        "median_minutes": 80
       },
       {
         "id": "244",
@@ -3324,6 +3360,10 @@
     ],
     "303": [
       {
+        "id": "70",
+        "median_minutes": 128
+      },
+      {
         "id": "192",
         "median_minutes": 217
       }
@@ -3364,12 +3404,20 @@
       {
         "id": "293",
         "median_minutes": 33
+      },
+      {
+        "id": "310",
+        "median_minutes": 44
       }
     ],
     "310": [
       {
         "id": "385",
         "median_minutes": 33
+      },
+      {
+        "id": "293",
+        "median_minutes": 27
       },
       {
         "id": "309",
@@ -3379,11 +3427,11 @@
     "311": [
       {
         "id": "312",
-        "median_minutes": 27
+        "median_minutes": 30
       },
       {
         "id": "313",
-        "median_minutes": 26
+        "median_minutes": 29
       },
       {
         "id": "314",
@@ -3401,7 +3449,7 @@
       },
       {
         "id": "23",
-        "median_minutes": 54
+        "median_minutes": 56
       },
       {
         "id": "314",
@@ -3429,7 +3477,7 @@
       },
       {
         "id": "313",
-        "median_minutes": 18
+        "median_minutes": 19
       },
       {
         "id": "312",
@@ -3439,7 +3487,7 @@
     "315": [
       {
         "id": "317",
-        "median_minutes": 24
+        "median_minutes": 23
       },
       {
         "id": "316",
@@ -3475,7 +3523,7 @@
     "319": [
       {
         "id": "322",
-        "median_minutes": 292
+        "median_minutes": 222
       }
     ],
     "320": [
@@ -3529,7 +3577,7 @@
     "327": [
       {
         "id": "328",
-        "median_minutes": 23
+        "median_minutes": 24
       },
       {
         "id": "329",
@@ -3539,7 +3587,7 @@
     "328": [
       {
         "id": "329",
-        "median_minutes": 20
+        "median_minutes": 19
       },
       {
         "id": "327",
@@ -3553,7 +3601,7 @@
       },
       {
         "id": "327",
-        "median_minutes": 30
+        "median_minutes": 34
       }
     ],
     "330": [
@@ -3563,7 +3611,7 @@
       },
       {
         "id": "240",
-        "median_minutes": 57
+        "median_minutes": 76
       },
       {
         "id": "292",
@@ -3573,17 +3621,25 @@
     "331": [
       {
         "id": "241",
-        "median_minutes": 51
+        "median_minutes": 55
       },
       {
         "id": "293",
         "median_minutes": 16
+      },
+      {
+        "id": "330",
+        "median_minutes": 82
       }
     ],
     "332": [
       {
         "id": "334",
         "median_minutes": 16
+      },
+      {
+        "id": "295",
+        "median_minutes": 49
       }
     ],
     "333": [
@@ -3593,7 +3649,7 @@
       },
       {
         "id": "240",
-        "median_minutes": 50
+        "median_minutes": 49
       }
     ],
     "334": [
@@ -3603,7 +3659,7 @@
       },
       {
         "id": "296",
-        "median_minutes": 31
+        "median_minutes": 30
       }
     ],
     "335": [
@@ -3693,7 +3749,7 @@
       },
       {
         "id": "344",
-        "median_minutes": 97
+        "median_minutes": 111
       }
     ],
     "346": [
@@ -3715,7 +3771,7 @@
     "348": [
       {
         "id": "347",
-        "median_minutes": 130
+        "median_minutes": 144
       }
     ],
     "349": [
@@ -3793,7 +3849,7 @@
     "361": [
       {
         "id": "359",
-        "median_minutes": 57
+        "median_minutes": 64
       },
       {
         "id": "360",
@@ -3866,6 +3922,10 @@
       {
         "id": "372",
         "median_minutes": 23
+      },
+      {
+        "id": "457",
+        "median_minutes": 34
       }
     ],
     "370": [
@@ -3913,7 +3973,7 @@
     "376": [
       {
         "id": "284",
-        "median_minutes": 20
+        "median_minutes": 19
       },
       {
         "id": "371",
@@ -3973,7 +4033,7 @@
       },
       {
         "id": "310",
-        "median_minutes": 77
+        "median_minutes": 57
       },
       {
         "id": "362",
@@ -3992,6 +4052,10 @@
       {
         "id": "292",
         "median_minutes": 45
+      },
+      {
+        "id": "383",
+        "median_minutes": 77
       }
     ],
     "387": [
@@ -4003,7 +4067,7 @@
     "388": [
       {
         "id": "384",
-        "median_minutes": 51
+        "median_minutes": 55
       },
       {
         "id": "387",
@@ -4029,7 +4093,7 @@
     "391": [
       {
         "id": "433",
-        "median_minutes": 45
+        "median_minutes": 35
       },
       {
         "id": "432",
@@ -4097,7 +4161,7 @@
     "400": [
       {
         "id": "399",
-        "median_minutes": 77
+        "median_minutes": 72
       },
       {
         "id": "401",
@@ -4135,7 +4199,7 @@
     "406": [
       {
         "id": "408",
-        "median_minutes": 75
+        "median_minutes": 79
       }
     ],
     "407": [
@@ -4189,13 +4253,13 @@
     "413": [
       {
         "id": "412",
-        "median_minutes": 54
+        "median_minutes": 50
       }
     ],
     "414": [
       {
         "id": "243",
-        "median_minutes": 22
+        "median_minutes": 24
       },
       {
         "id": "242",
@@ -4279,7 +4343,7 @@
     "422": [
       {
         "id": "175",
-        "median_minutes": 46
+        "median_minutes": 52
       }
     ],
     "426": [
@@ -4323,7 +4387,7 @@
       },
       {
         "id": "391",
-        "median_minutes": 100
+        "median_minutes": 104
       }
     ],
     "433": [
@@ -4361,13 +4425,19 @@
     "437": [
       {
         "id": "432",
-        "median_minutes": 46
+        "median_minutes": 39
+      }
+    ],
+    "438": [
+      {
+        "id": "218",
+        "median_minutes": 112
       }
     ],
     "440": [
       {
         "id": "60",
-        "median_minutes": 54
+        "median_minutes": 50
       }
     ],
     "441": [
@@ -4414,16 +4484,26 @@
         "median_minutes": 93
       }
     ],
+    "456": [
+      {
+        "id": "250",
+        "median_minutes": 43
+      }
+    ],
     "457": [
       {
         "id": "251",
-        "median_minutes": 65
+        "median_minutes": 71
       }
     ],
     "458": [
       {
         "id": "285",
         "median_minutes": 47
+      },
+      {
+        "id": "460",
+        "median_minutes": 44
       }
     ],
     "459": [
@@ -4466,6 +4546,10 @@
       {
         "id": "466",
         "median_minutes": 36
+      },
+      {
+        "id": "267",
+        "median_minutes": 64
       }
     ],
     "464": [
@@ -4575,7 +4659,7 @@
     "474": [
       {
         "id": "55",
-        "median_minutes": 33
+        "median_minutes": 30
       }
     ],
     "475": [
