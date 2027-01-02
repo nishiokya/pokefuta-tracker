@@ -30,9 +30,13 @@ function sync() {
     for (const button of document.querySelectorAll('button')) {
       button.disabled = button.dataset.mode === mode;
       button.onclick = () => {
-        if (button.dataset.mode) localStorage.setItem(key, button.dataset.mode);
-        else localStorage.removeItem(key);
-        sync();
+        try {
+          if (button.dataset.mode) localStorage.setItem(key, button.dataset.mode);
+          else localStorage.removeItem(key);
+          sync();
+        } catch {
+          statusText.textContent = '設定を保存できませんでした。ブラウザの保存設定を確認してください。';
+        }
       };
     }
   } catch {

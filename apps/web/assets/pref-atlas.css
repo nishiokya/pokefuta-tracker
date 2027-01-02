@@ -138,7 +138,7 @@
 .at-japan .okinawa.off path{color:#cbd8d9}
 .at-japan .okinawa text{fill:#873251;stroke:#fff;stroke-width:.18em}
 .at-japan .okinawa text:hover{text-decoration:underline}
-.at-japan g:focus-visible{outline:none}
+.at-japan g:focus-visible{outline:3px solid #33216e;outline-offset:4px}
 .at-japan g path{stroke-linejoin:round}
 .at-controls{flex-wrap:wrap}
 .at-controls .at-search{flex-basis:60%}

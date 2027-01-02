@@ -246,7 +246,7 @@ function index(main, [rows, paths]) {
       const names = [...new Set([...favorites,...row.pokemon])];
       const byArea = exact ? row === exact : !q || normalize(row.prefecture).includes(q) || normalize(row.region).includes(q);
       const matches = byArea ? (favorites.length ? favorites : names.slice(0,3)) :
-        names.filter(n => normalize(n).includes(q));
+        (official ? favorites : names).filter(n => normalize(n).includes(q));
       row.tile.setAttribute('aria-pressed', String(selected === row));
       const inArea = !area || row.prefecture === area || row.region === area;
       const show = inArea && (byArea || matches.length) && (!official || favorites.length);

@@ -55,9 +55,25 @@
   const data = region ? null : Promise.all(['/prefectures/atlas.json','/assets/pref-atlas-map.json']
     .map(url => fetch(url).then(r => r.json())));
   const resources = Promise.all([import('/assets/pref-atlas.js?v=2'), styles, data]);
-  const timeout = new Promise((_, reject) => setTimeout(reject, 4000));
-  Promise.all([ready, Promise.race([resources, timeout])])
+  const deadline = performance.now() + 4000;
+  const listeners = new AbortController();
+  let interacted = false;
+  for (const type of ['pointerdown', 'click', 'keydown', 'input', 'wheel', 'touchstart']) {
+    document.addEventListener(type, () => { interacted = true; }, {
+      capture: true, passive: true, signal: listeners.signal
+    });
+  }
+  let timer;
+  const timeout = new Promise((_, reject) => { timer = setTimeout(reject, 4000); });
+  Promise.race([Promise.all([ready, resources]), timeout])
+    .finally(() => {
+      clearTimeout(timer);
+      listeners.abort();
+    })
     .then(([, [atlas, , rows]]) => {
+      if (interacted || performance.now() >= deadline || location.hash === '#local-pokemon-heading') {
+        throw new Error('Keep static page');
+      }
       atlas.start(region, rows);
       if (!document.querySelector('main.atlas-page')) throw new Error('Atlas unavailable');
     }).catch(async () => {
