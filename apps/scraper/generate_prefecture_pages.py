@@ -1808,9 +1808,19 @@ def build_index_page(
     footer {{ margin-top: 24px; color: #75685c; font-size: .8rem; text-align: center; }}
     {CARD_CSS}
   </style>
-  {_atlas_loader()}
 </head>
 <body>
+  {_atlas_loader()}
+  <script src="/assets/analytics.js?v=20261018a"></script>
+  <script>
+    window.PokefutaAnalytics.init({{
+      ...window.PrefAtlasTest?.params,
+      page_path: '/prefectures/',
+      site_type: 'map',
+      page_type: 'prefecture_index'
+    }});
+    window.PrefAtlasTest?.measure();
+  </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
@@ -1837,15 +1847,7 @@ def build_index_page(
     {regions_html}
     <footer><a href="/summary/">全国のポケふた一覧へ戻る</a></footer>
   </main>
-  <script src="/assets/analytics.js?v=20261018a"></script>
   <script>
-    window.PokefutaAnalytics.init({{
-      ...window.PrefAtlasTest?.params,
-      page_path: '/prefectures/',
-      site_type: 'map',
-      page_type: 'prefecture_index'
-    }});
-    window.PrefAtlasTest?.measure();
     window.PokefutaAnalytics.bindClickTracking({{
       event_category: 'prefecture_growth',
       surface: 'prefectures_index'
@@ -3435,9 +3437,20 @@ def build_page(
   <script type="application/ld+json">{json_for_script(json_ld)}</script>
   <style>
 {PAGE_CSS}{rakuten.CARD_CSS if affiliate_card_html else ""}  </style>
-  {_atlas_loader(prefecture) if installed_count else ""}
 </head>
 <body>
+  {_atlas_loader(prefecture) if installed_count else ""}
+  <script src="/assets/analytics.js?v=20261018a"></script>
+  <script>
+    window.PokefutaAnalytics.init({{
+      ...window.PrefAtlasTest?.params,
+      'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
+      site_type: 'map',
+      page_type: 'prefecture',
+      prefecture: {json_for_script(slug)}
+    }});
+    window.PrefAtlasTest?.measure();
+  </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
@@ -3467,15 +3480,7 @@ def build_page(
 {main_sections_html}
     <footer>{f'<p class="footer-official">{official_cta}</p>' if official_cta else ""}<a href="/summary/">全国のポケふた一覧へ戻る</a></footer>
   </main>
-  <script src="/assets/analytics.js?v=20261018a"></script>
   <script>
-    window.PokefutaAnalytics.init({{
-      ...window.PrefAtlasTest?.params,
-      'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
-      site_type: 'map',
-      page_type: 'prefecture',
-      prefecture: {json_for_script(slug)}
-    }});
     const prefectureEventDefaults = {{
       event_category: 'prefecture_growth',
       surface: 'prefecture_page',
@@ -3485,7 +3490,6 @@ def build_page(
     function trackPrefectureEvent(name, params) {{
       window.PokefutaAnalytics.trackEvent(name, Object.assign({{}}, prefectureEventDefaults, params || {{}}));
     }}
-    window.PrefAtlasTest?.measure();
     window.PokefutaAnalytics.bindClickTracking(prefectureEventDefaults, {{ detail: true }});
     const sentScrollDepths = new Set();
     function reportScrollDepth() {{

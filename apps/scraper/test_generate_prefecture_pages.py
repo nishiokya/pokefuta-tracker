@@ -1512,6 +1512,7 @@ class AtlasPreviewTest(unittest.TestCase):
                 self.assertEqual(1, html.count("window.PokefutaAnalytics.init("))
                 self.assertLess(html.index("pref_atlas_v2"), html.index("window.PokefutaAnalytics.init("))
                 self.assertLess(html.index("window.PokefutaAnalytics.init("), html.index("window.PrefAtlasTest?.measure()"))
+                self.assertLess(html.index("window.PrefAtlasTest?.measure()"), html.index('<main class="page">'))
                 self.assertNotIn("window.PrefTest", html)
                 self.assertNotIn("/trip/preview/", html)
 

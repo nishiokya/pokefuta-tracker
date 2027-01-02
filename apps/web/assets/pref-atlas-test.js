@@ -38,68 +38,82 @@
     params: variant ? { pref_experiment: experiment, pref_variant: variant } : {},
     measure() {
       if (variant) window.PokefutaAnalytics.trackEvent('pref_exposure', { surface });
+      if (manual === 'on' || variant === 'b') startAtlas();
     }
   };
-  if (manual !== 'on' && variant !== 'b') return;
 
-  const hasAnchor = () => location.hash && !location.hash.startsWith('#find=');
-  if (hasAnchor()) {
-    if (variant) document.addEventListener('DOMContentLoaded', () => {
-      window.PokefutaAnalytics?.trackEvent('pref_atlas_fallback', { surface });
-    }, { once:true });
-    return;
-  }
-
-  // Avoid showing the static main and then shifting its contents under the reader.
-  // Keep navigation visible and cap the wait, even if parsing stalls.
-  const limit = 1500;
-  const deadline = performance.now() + limit;
-  const pending = document.createElement('style');
-  pending.textContent = `
-    main.page > :not(.breadcrumb) { visibility:hidden !important }
-    main.page::after { content:"地図を準備しています…"; position:fixed; top:25vh;
-      left:0; right:0; text-align:center; color:#244e51; font-size:16px }
-  `;
-  const listeners = new AbortController();
-  let timer;
-  const cancel = new Promise((_, reject) => {
-    timer = setTimeout(reject, limit);
-    for (const type of ['pointerdown', 'click', 'keydown', 'input', 'wheel', 'touchstart']) {
-      document.addEventListener(type, () => reject(), {
-        capture: true, passive: true, signal: listeners.signal
-      });
+  function startAtlas() {
+    const hasAnchor = () => location.hash && !location.hash.startsWith('#find=');
+    if (hasAnchor()) {
+      if (variant) document.addEventListener('DOMContentLoaded', () => {
+        window.PokefutaAnalytics?.trackEvent('pref_atlas_fallback', { surface });
+      }, { once:true });
+      return;
     }
-  });
-  const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
-  const css = document.createElement('link');
-  css.rel = 'stylesheet';
-  css.href = '/assets/pref-atlas.css?v=2';
-  const styles = new Promise((resolve, reject) => {
-    css.onload = resolve;
-    css.onerror = reject;
-    document.head.append(css);
-  });
-  const data = region ? null : Promise.all(['/prefectures/atlas.json','/assets/pref-atlas-map.json']
-    .map(url => fetch(url).then(r => r.json())));
-  const resources = Promise.all([import('/assets/pref-atlas.js?v=2'), styles, data]);
-  document.head.append(pending);
-  Promise.race([Promise.all([ready, resources]), cancel])
-    .then(([, [atlas, , rows]]) => {
-      if (performance.now() >= deadline || hasAnchor()) {
-        throw new Error('Keep static page');
+
+    // Avoid showing the static main and then shifting its contents under the reader.
+    // Keep navigation visible and cap the wait, even if parsing stalls.
+    const limit = 1500;
+    const deadline = performance.now() + limit;
+    const pending = document.createElement('style');
+    pending.textContent = `
+      main.page > :not(.breadcrumb) { visibility:hidden !important }
+      #atlas-status { position:fixed; top:25vh;
+        left:0; right:0; text-align:center; color:#244e51; font-size:16px }
+    `;
+    const status = document.createElement('div');
+    status.id = 'atlas-status';
+    status.setAttribute('role', 'status');
+    const listeners = new AbortController();
+    let timer;
+    const cancel = new Promise((_, reject) => {
+      timer = setTimeout(reject, limit);
+      for (const type of ['pointerdown', 'click', 'keydown', 'input', 'wheel', 'touchstart']) {
+        document.addEventListener(type, () => reject(), {
+          capture: true, passive: true, signal: listeners.signal
+        });
       }
-      atlas.start(region, rows);
-      if (!document.querySelector('main.atlas-page')) throw new Error('Atlas unavailable');
-    })
-    .finally(() => {
-      clearTimeout(timer);
-      listeners.abort();
-      pending.remove();
-    })
-    .then(() => {
-      if (variant) window.PokefutaAnalytics?.trackEvent('pref_atlas_shown', { surface });
-    }, async () => {
-      await ready;
-      if (variant) window.PokefutaAnalytics?.trackEvent('pref_atlas_fallback', { surface });
     });
+    const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = '/assets/pref-atlas.css?v=2';
+    const styles = new Promise((resolve, reject) => {
+      css.onload = resolve;
+      css.onerror = reject;
+      document.head.append(css);
+    });
+    const data = region ? null : Promise.all(['/prefectures/atlas.json','/assets/pref-atlas-map.json']
+      .map(url => fetch(url).then(r => r.json())));
+    const resources = Promise.all([import('/assets/pref-atlas.js?v=2'), styles, data]);
+    document.head.append(pending);
+    document.body.append(status);
+    status.textContent = '地図を準備しています…';
+    Promise.race([Promise.all([ready, resources]), cancel])
+      .then(([, [atlas, , rows]]) => {
+        if (performance.now() >= deadline || hasAnchor()) {
+          throw new Error('Keep static page');
+        }
+        atlas.start(region, rows);
+        if (!document.querySelector('main.atlas-page')) throw new Error('Atlas unavailable');
+      })
+      .finally(() => {
+        clearTimeout(timer);
+        listeners.abort();
+        status.remove();
+        pending.remove();
+      })
+      .then(() => {
+        if (!variant) return;
+        function reportVisible() {
+          if (document.visibilityState !== 'visible') return;
+          document.removeEventListener('visibilitychange', reportVisible);
+          window.PokefutaAnalytics?.trackEvent('pref_atlas_shown', { surface });
+        }
+        document.addEventListener('visibilitychange', reportVisible);
+        reportVisible();
+      }, () => {
+        if (variant) window.PokefutaAnalytics?.trackEvent('pref_atlas_fallback', { surface });
+      });
+  }
 })();
