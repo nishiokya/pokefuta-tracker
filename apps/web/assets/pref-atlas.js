@@ -346,6 +346,16 @@ function detail(main, region) {
     photoTab.setAttribute('aria-pressed',String(photos));
     if (!photos) map.invalidateSize({pan:false});
   }
+  // Show the map before the browser follows the fragment, even on repeat clicks.
+  for (const anchor of main.querySelectorAll('a[href="#prefecture-map"]')) {
+    anchor.addEventListener('click', () => {
+      if (empty.isConnected) {
+        input.value = '';
+        filter();
+      }
+      view(false);
+    });
+  }
   function close() {
     if (active) {
       matches.get(active.id).classList.remove('chosen');
@@ -355,7 +365,7 @@ function detail(main, region) {
     sheet.hidden = true;
     sheet.replaceChildren();
   }
-  function choose(p) {
+  function choose(p, keyboard = false) {
     close();
     view(false);
     active = p;
@@ -370,6 +380,7 @@ function detail(main, region) {
     Object.assign(detail.dataset,{track:'prefecture_manhole_click',contentId:p.id,surface:'atlas_map'});
     text.append(detail,el('small','',p.pokemons.join('・')));
     const visual = link(detail.href,'','at-visual');
+    Object.assign(visual.dataset, detail.dataset);
     visual.setAttribute('aria-label',p.name+'の詳細');
     visual.append(picture(p));
     sheet.append(visual,text);
@@ -391,6 +402,7 @@ function detail(main, region) {
     dismiss.setAttribute('aria-label','選択を解除');
     sheet.append(dismiss);
     sheet.hidden = false;
+    if (keyboard) detail.focus({preventScroll:true});
     map.stop();
     const zoom = Math.max(15,map.getZoom());
     const center = map.project([p.lat,p.lng],zoom).add([0,sheet.offsetHeight/2]);
@@ -401,7 +413,7 @@ function detail(main, region) {
     }
   }
   for (const p of points) {
-    const tile = button('',()=>choose(p),'at-tile');
+    const tile = button('',event=>choose(p,event.detail === 0),'at-tile');
     tile.setAttribute('aria-label',p.name+'を地図で見る');
     tile.append(picture(p),el('strong','',p.name),el('small','',p.pokemons.join('・')));
     if (p.is_preinstall) tile.append(el('small','','設置予定'));
@@ -409,7 +421,13 @@ function detail(main, region) {
     list.append(tile);
     const marker = pins.get(p.id);
     marker.unbindPopup();
-    marker.on('click',()=>choose(p));
+    marker.on('click', event => choose(p, event.keyboard));
+    // unbindPopup also removes Leaflet's default keyboard activation.
+    marker.on('keydown', ({originalEvent}) => {
+      if (!['Enter', ' '].includes(originalEvent.key)) return;
+      originalEvent.preventDefault();
+      if (!originalEvent.repeat) marker.fire('click', {keyboard:true, originalEvent});
+    });
   }
   function filter() {
     close();
