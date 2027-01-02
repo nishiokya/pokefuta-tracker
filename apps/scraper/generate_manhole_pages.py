@@ -1282,7 +1282,12 @@ def generate_html(
         g for g in ((photo.get("gallery_local") or []) if photo else [])
         if str(g.get("photo_id")) not in grouped_ids
     ]
-    if gallery_items:
+    public_photo_count = (photo or {}).get("public_photo_count")
+    # 代表＋上の段＋ここで出す枚数。public_photo_count は投稿者が「周辺の風景」にした写真を数えない
+    shown_count = len(gallery_items) + 1 + sum(p.get("is_landscape") is not True for p in grouped)
+    # サムネイルが全部上の段へ移っても、まだ見せていない写真があれば写真館へのリンクは残す
+    has_more = bool(grouped) and isinstance(public_photo_count, int) and public_photo_count > shown_count
+    if gallery_items or has_more:
         thumbs = ""
         for g in gallery_items:
             credit_span = gallery_credit_html(g, manhole_id, "gallery")
@@ -1299,12 +1304,11 @@ def generate_html(
         gallery_html = (
             f"<section class='gallery-section section-card'>"
             f"<h2>みんなの写真</h2>"
-            f"<div class='gallery-grid'>{thumbs}</div>"
+            + (f"<div class='gallery-grid'>{thumbs}</div>" if thumbs else "") +
             f"<a class='gallery-more' href='{escape(photo_studio_url)}'"
             f" target='_blank' rel='noopener noreferrer'"
             f" onclick=\"trackEvent('click_gallery_more', {_gallery_more_onclick})\">"
-            # 枚数（public_photo_count）は投稿者が「周辺の風景」にした写真を数えない
-            f"{escape(gallery_more_label(photo.get('public_photo_count'), len(gallery_items) + 1 + sum(p.get('is_landscape') is not True for p in grouped)))}</a>"
+            f"{escape(gallery_more_label(public_photo_count, shown_count))}</a>"
             f"</section>"
         )
 

@@ -85,6 +85,14 @@ class PhotoGroupSectionTests(unittest.TestCase):
         # hero・g1・g2 の3枚は出ている（「周辺の風景」の x は枚数に入らない）ので「全 N 枚」と言わない
         self.assertIn("すべての写真を見る", html)
 
+    def test_studio_link_stays_when_every_thumbnail_moved_up(self):
+        groups = {"landscape": _group(_photo("g1"))}
+        html = _html(groups, _hero(["g1"], public_photo_count=20))
+        self.assertIn("写真館で全 20 枚を見る", html)
+        self.assertNotIn("<div class='gallery-grid'>", html)
+        # 全部出ているなら空の「みんなの写真」は出さない
+        self.assertNotIn("<h2>みんなの写真</h2>", _html(groups, _hero(["g1"], public_photo_count=2)))
+
 
 class LoadPhotoGroupsTests(unittest.TestCase):
     def _load(self, text):
