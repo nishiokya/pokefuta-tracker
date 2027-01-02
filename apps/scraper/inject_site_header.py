@@ -42,7 +42,16 @@ SESSION_BADGE_SCRIPT_TEMPLATE = '<script src="{asset_base}assets/session-badge.j
 SITE_HEADER_ANALYTICS_SCRIPT_TEMPLATE = '<script src="{asset_base}assets/site-header-analytics.js" defer></script>'
 # Android の「経路案内」を geo: に差し替えて、Google マップのピンに蓋の名前を出す（data-geo-label のリンクだけ）
 GEO_LINK_SCRIPT_TEMPLATE = '<script src="{asset_base}assets/geo-link.js" defer></script>'
-GEO_LINK_SCRIPT_RE = re.compile(r'<script\b[^>]*\bsrc="[^"]*assets/geo-link\.js[^"]*"', re.IGNORECASE)
+
+
+def _loads_script(html: str, name: str) -> bool:
+    """assets/<name> を読み込む script タグがあるか。
+
+    ファイル名はページのコメントや埋め込んだ JS にも出てくる（「assets/geo-link.js が geo: に差し替える」など）。
+    文字列の有無で見ると読み込み済みと取り違え、タグを入れ損ねるので、script タグだけで判定する。
+    """
+    return re.search(rf'<script\b[^>]*\bsrc="[^"]*assets/{re.escape(name)}[^"]*"', html, re.IGNORECASE) is not None
+
 
 # pokefuta.com への導線には必ず `from=data` を付ける（AGENTS.md）。
 # 同一GA4プロパティ内の内部UTMは使わず、着地側の source_app=tracker /
@@ -426,12 +435,11 @@ def inject(
         html = html.replace("</head>", f"  {stylesheet}\n</head>", 1)
 
     scripts = []
-    if "session-badge.js" not in html:
+    if not _loads_script(html, "session-badge.js"):
         scripts.append(SESSION_BADGE_SCRIPT_TEMPLATE.format(asset_base=asset_base))
-    if "site-header-analytics.js" not in html:
+    if not _loads_script(html, "site-header-analytics.js"):
         scripts.append(SITE_HEADER_ANALYTICS_SCRIPT_TEMPLATE.format(asset_base=asset_base))
-    # ページのコメントにもファイル名が出てくる（「assets/geo-link.js が geo: に差し替える」）ので、読み込みの script タグだけで判定する
-    if not GEO_LINK_SCRIPT_RE.search(html):
+    if not _loads_script(html, "geo-link.js"):
         scripts.append(GEO_LINK_SCRIPT_TEMPLATE.format(asset_base=asset_base))
 
     body_start = html.lower().find("<body")
