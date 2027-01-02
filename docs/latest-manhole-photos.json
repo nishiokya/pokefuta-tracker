@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T01:30:21.433538Z",
+  "generated_at": "2027-01-02T01:24:23.802612Z",
   "source": "pokefuta photo table",
   "image": {
     "r2_public_base_url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image"
@@ -5547,7 +5547,7 @@
           ]
         }
       ],
-      "public_photo_count": 89
+      "public_photo_count": 90
     },
     "28": {
       "manhole_id": 28,
@@ -6511,7 +6511,7 @@
           ]
         }
       ],
-      "public_photo_count": 31
+      "public_photo_count": 32
     },
     "32": {
       "manhole_id": 32,
@@ -8825,7 +8825,7 @@
           ]
         }
       ],
-      "public_photo_count": 32
+      "public_photo_count": 33
     },
     "42": {
       "manhole_id": 42,
@@ -9307,7 +9307,7 @@
           ]
         }
       ],
-      "public_photo_count": 19
+      "public_photo_count": 20
     },
     "44": {
       "manhole_id": 44,
@@ -13388,7 +13388,7 @@
           ]
         }
       ],
-      "public_photo_count": 45
+      "public_photo_count": 47
     },
     "61": {
       "manhole_id": 61,
@@ -14593,7 +14593,7 @@
           ]
         }
       ],
-      "public_photo_count": 21
+      "public_photo_count": 23
     },
     "66": {
       "manhole_id": 66,
@@ -21550,7 +21550,7 @@
           ]
         }
       ],
-      "public_photo_count": 24
+      "public_photo_count": 25
     },
     "95": {
       "manhole_id": 95,
@@ -22514,7 +22514,7 @@
           ]
         }
       ],
-      "public_photo_count": 52
+      "public_photo_count": 54
     },
     "99": {
       "manhole_id": 99,
@@ -23960,7 +23960,7 @@
           ]
         }
       ],
-      "public_photo_count": 61
+      "public_photo_count": 62
     },
     "105": {
       "manhole_id": 105,
@@ -24201,7 +24201,7 @@
           ]
         }
       ],
-      "public_photo_count": 54
+      "public_photo_count": 55
     },
     "106": {
       "manhole_id": 106,
@@ -32797,7 +32797,7 @@
           ]
         }
       ],
-      "public_photo_count": 14
+      "public_photo_count": 16
     },
     "142": {
       "manhole_id": 142,
@@ -33038,7 +33038,7 @@
           ]
         }
       ],
-      "public_photo_count": 23
+      "public_photo_count": 25
     },
     "143": {
       "manhole_id": 143,
@@ -39692,7 +39692,7 @@
           ]
         }
       ],
-      "public_photo_count": 72
+      "public_photo_count": 73
     },
     "173": {
       "manhole_id": 173,
@@ -49494,7 +49494,7 @@
           ]
         }
       ],
-      "public_photo_count": 32
+      "public_photo_count": 34
     },
     "215": {
       "manhole_id": 215,
@@ -50699,7 +50699,7 @@
           ]
         }
       ],
-      "public_photo_count": 19
+      "public_photo_count": 21
     },
     "220": {
       "manhole_id": 220,
@@ -65690,6 +65690,22 @@
           ]
         },
         {
+          "photo_id": "dc3c06d8-0cd7-40e5-b9e5-e591ae82dd24",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/730c88ba-db5d-463c-b339-f6173331e036.jpg",
+          "storage_key": "photos/original/2026/11/730c88ba-db5d-463c-b339-f6173331e036.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2026-11-22T13:08:02.0317+00:00",
+          "shot_at": "2023-09-17T05:14:56+00:00",
+          "display_name": "K",
+          "public_user_id": "cd5cc0e2-f6d1-4a2d-80d0-9d48596cc625",
+          "crop": [
+            0.0,
+            0.1204,
+            1.0,
+            0.8704
+          ]
+        },
+        {
           "photo_id": "10de77c7-6d0c-4335-86d2-2455e5eb3584",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/586b2652-4f4f-4529-b1e8-711c4890b8c7.jpg",
           "storage_key": "photos/original/2026/08/586b2652-4f4f-4529-b1e8-711c4890b8c7.jpg",
@@ -65704,25 +65720,9 @@
             0.9042,
             1.0
           ]
-        },
-        {
-          "photo_id": "c2d9884c-89d1-48ed-a116-7d349a96c3fd",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/08/db8c3275-2394-4ac6-a8a8-68eaa7fbef59.jpg",
-          "storage_key": "photos/original/2026/08/db8c3275-2394-4ac6-a8a8-68eaa7fbef59.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-08-07T03:25:56.770128+00:00",
-          "shot_at": "2023-06-24T09:10:14+00:00",
-          "display_name": "おさかな",
-          "public_user_id": "9406a94e-2bbb-4496-ab05-0078f0983479",
-          "crop": [
-            0.0,
-            0.2237,
-            1.0,
-            0.7857
-          ]
         }
       ],
-      "public_photo_count": 29
+      "public_photo_count": 30
     },
     "283": {
       "manhole_id": 283,
@@ -71008,7 +71008,7 @@
           ]
         }
       ],
-      "public_photo_count": 19
+      "public_photo_count": 21
     },
     "305": {
       "manhole_id": 305,
@@ -71442,6 +71442,28 @@
           ]
         },
         {
+          "photo_id": "6b5bcb1f-c1f8-4132-9e03-a5df61eac28e",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2027/01/49dcdfa1-3bed-46b6-a47f-a7b3c1358537.jpg",
+          "storage_key": "photos/original/2027/01/49dcdfa1-3bed-46b6-a47f-a7b3c1358537.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2027-01-01T02:48:43.776267+00:00",
+          "shot_at": "2027-01-01T02:48:37+00:00",
+          "display_name": "yoko.t.rippy",
+          "public_user_id": "5dca0127-6e13-4d7c-acbd-a3ecf2ca9d20",
+          "crop": null
+        },
+        {
+          "photo_id": "f87ee93e-98c8-429c-965c-0e641cbca9bd",
+          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2027/01/3c0c97d4-61aa-4716-9874-c735c903fab7.jpg",
+          "storage_key": "photos/original/2027/01/3c0c97d4-61aa-4716-9874-c735c903fab7.jpg",
+          "content_type": "image/jpeg",
+          "created_at": "2027-01-01T02:47:58.926617+00:00",
+          "shot_at": "2027-01-01T02:47:23+00:00",
+          "display_name": "kazuya",
+          "public_user_id": "a49d6865-c82c-4f49-bfd5-18dccbef85b1",
+          "crop": null
+        },
+        {
           "photo_id": "2fb17d58-cfe5-4bd3-9576-38bbd7eb8c82",
           "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/35b5a4af-80dc-499a-80f9-d20cf94b6f20.jpg",
           "storage_key": "photos/original/2026/11/35b5a4af-80dc-499a-80f9-d20cf94b6f20.jpg",
@@ -71456,41 +71478,9 @@
             1.0,
             1.0
           ]
-        },
-        {
-          "photo_id": "3c083b43-11f2-47ae-9308-e0f4c2065363",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/12/db86109f-882a-4a65-b5ae-97f9d8660798.jpg",
-          "storage_key": "photos/original/2026/12/db86109f-882a-4a65-b5ae-97f9d8660798.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-12-06T01:20:13.398797+00:00",
-          "shot_at": "2024-06-13T02:22:21+00:00",
-          "display_name": "蓋の旅人オオタカ",
-          "public_user_id": "4a47eeca-ffac-4893-ac46-ff4610b7eb9b",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
-        },
-        {
-          "photo_id": "6e9bc7e5-4f03-4348-bed8-0fddc15bfe43",
-          "url": "https://509ce5c2ad8789cb0c6b20908ab44404.r2.cloudflarestorage.com/image/photos/original/2026/11/697a2b84-6025-47c3-9545-59542dcef53c.jpg",
-          "storage_key": "photos/original/2026/11/697a2b84-6025-47c3-9545-59542dcef53c.jpg",
-          "content_type": "image/jpeg",
-          "created_at": "2026-11-27T20:23:10.284101+00:00",
-          "shot_at": "2024-06-13T02:22:21+00:00",
-          "display_name": "蓋の旅人オオタカ",
-          "public_user_id": "4a47eeca-ffac-4893-ac46-ff4610b7eb9b",
-          "crop": [
-            0.0,
-            0.0,
-            1.0,
-            1.0
-          ]
         }
       ],
-      "public_photo_count": 14
+      "public_photo_count": 16
     },
     "307": {
       "manhole_id": 307,
@@ -72695,7 +72685,7 @@
           ]
         }
       ],
-      "public_photo_count": 75
+      "public_photo_count": 76
     },
     "312": {
       "manhole_id": 312,
@@ -72936,7 +72926,7 @@
           ]
         }
       ],
-      "public_photo_count": 70
+      "public_photo_count": 71
     },
     "313": {
       "manhole_id": 313,
@@ -73177,7 +73167,7 @@
           ]
         }
       ],
-      "public_photo_count": 80
+      "public_photo_count": 81
     },
     "314": {
       "manhole_id": 314,
@@ -73418,7 +73408,7 @@
           ]
         }
       ],
-      "public_photo_count": 79
+      "public_photo_count": 80
     },
     "315": {
       "manhole_id": 315,
@@ -75828,7 +75818,7 @@
           ]
         }
       ],
-      "public_photo_count": 24
+      "public_photo_count": 26
     },
     "325": {
       "manhole_id": 325,
@@ -81371,7 +81361,7 @@
           ]
         }
       ],
-      "public_photo_count": 44
+      "public_photo_count": 45
     },
     "348": {
       "manhole_id": 348,
@@ -83058,7 +83048,7 @@
           ]
         }
       ],
-      "public_photo_count": 29
+      "public_photo_count": 30
     },
     "355": {
       "manhole_id": 355,
@@ -83299,7 +83289,7 @@
           ]
         }
       ],
-      "public_photo_count": 22
+      "public_photo_count": 23
     },
     "356": {
       "manhole_id": 356,
@@ -84826,7 +84816,7 @@
           ]
         }
       ],
-      "public_photo_count": 45
+      "public_photo_count": 46
     },
     "363": {
       "manhole_id": 363,
@@ -96973,7 +96963,7 @@
           ]
         }
       ],
-      "public_photo_count": 27
+      "public_photo_count": 28
     },
     "414": {
       "manhole_id": 414,
@@ -102567,7 +102557,7 @@
           ]
         }
       ],
-      "public_photo_count": 18
+      "public_photo_count": 20
     },
     "440": {
       "manhole_id": 440,
@@ -102808,7 +102798,7 @@
           ]
         }
       ],
-      "public_photo_count": 23
+      "public_photo_count": 25
     },
     "441": {
       "manhole_id": 441,
