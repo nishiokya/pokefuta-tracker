@@ -40,8 +40,8 @@ TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
 DEFAULT_TAGGED_LIMIT = 300
 # 蓋の詳細の「みんなの写真」の上に出す分類。写真1枚は1つの分類にだけ入れる（枚数の少ない順に先に取る）
 MANHOLE_GROUP_PRIORITY = ("snow", "plush", "landscape")
-# 1つの分類に載せる枚数。詳細ページに出すのは4枚で、代表写真と重なって外れる1枚の分だけ多く持つ
-MANHOLE_GROUP_LIMIT = 5
+# 1つの分類に載せる枚数（詳細ページの1行）
+MANHOLE_GROUP_LIMIT = 4
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
 TAGGED_AI_TAG_KEYS = (
@@ -501,6 +501,7 @@ def build_tagged_payload(
     generated_at: str,
     limit: int,
     plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
+    representative_ids: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     features = {}
     for feature in TAGGED_FEATURES:
@@ -522,7 +523,9 @@ def build_tagged_payload(
             "total": len(ordered_named),
             "photos": [to_named_plush_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
         },
-        "by_manhole": build_manhole_groups(tagged_photos, user_info_by_auth_uid, plush_pokemon_photos),
+        "by_manhole": build_manhole_groups(
+            tagged_photos, user_info_by_auth_uid, plush_pokemon_photos, representative_ids,
+        ),
     }
 
 
@@ -530,16 +533,18 @@ def build_manhole_groups(
     tagged_photos: dict[str, list[dict[str, Any]]],
     user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
     plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
+    representative_ids: frozenset[str] = frozenset(),
 ) -> dict[str, dict[str, dict[str, Any]]]:
     """蓋の詳細に出す分類ごとの写真 {manhole_id: {分類: {"total", "photos"}}}。
 
     features は全国で limit 枚までなので、古い写真しか無い蓋が抜ける。こちらは蓋ごとに拾う。
     ぬいぐるみは、切り抜けなくてもポケモン名の付いた写真（plush_pokemon_photos）を含める。
+    代表写真（representative_ids）はページの一番上に出るので、写真にも総数にも入れない。
     """
     named = [photo for photo in plush_pokemon_photos or [] if _ai_tags(photo).get("plush") is True]
     sources = {**tagged_photos, "plush": [*tagged_photos.get("plush", []), *named]}
     groups: dict[str, dict[str, dict[str, Any]]] = {}
-    seen: set[str] = set()
+    seen: set[str] = set(representative_ids)
     for feature in MANHOLE_GROUP_PRIORITY:
         for photo in order_tagged(feature, sources.get(feature, [])):
             photo_id = str(photo["id"])
@@ -899,6 +904,7 @@ def build_payloads(
     generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     tagged = build_tagged_payload(
         tagged_photos, user_info_by_auth_uid, generated_at, tagged_limit, plush_pokemon_photos,
+        frozenset(str(entry["photo_id"]) for entry in photos.values()),
     )
     return {
         "generated_at": generated_at,

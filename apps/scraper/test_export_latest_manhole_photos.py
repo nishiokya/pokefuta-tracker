@@ -587,20 +587,35 @@ class TaggedPhotosTest(unittest.TestCase):
     def test_by_manhole_keeps_old_photos_and_puts_each_photo_in_one_group(self, *_mocks):
         both = {**PLUSH_TAGS, "snow": True, "scene": "landscape"}
         named = {"plush": True, "plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "human"}
-        photos = [_tagged("both", both), _tagged("named-noclip", named), _tagged("private", both, is_public=False)]
+        photos = [_tagged("hero", {"scene": "centered_clean", "lid_fits": True}), _tagged("both", both), _tagged("named-noclip", named), _tagged("private", both, is_public=False)]
         photos += [
             _tagged(f"l{i}", {"scene": "landscape"}, created_at=f"2026-02-{i + 1:02d}T00:00:00Z", comment="ひとこと")
             for i in range(export.MANHOLE_GROUP_LIMIT + 2)
         ]
-        _, tagged, _ = self._build(photos, limit=1)  # 全国の上限は蓋ごとの分類に効かない
+        with mock.patch.object(export, "representative_photo_id", return_value="hero"):
+            _, tagged, _ = self._build(photos, limit=1)  # 全国の上限は蓋ごとの分類に効かない
         groups = tagged["by_manhole"]["1"]
         self.assertEqual([p["id"] for p in groups["snow"]["photos"]], ["both"])
         self.assertEqual([p["id"] for p in groups["plush"]["photos"]], ["named-noclip"])
         self.assertEqual(groups["landscape"]["total"], export.MANHOLE_GROUP_LIMIT + 2)
-        self.assertEqual([p["id"] for p in groups["landscape"]["photos"]], ["l6", "l5", "l4", "l3", "l2"])
+        self.assertEqual([p["id"] for p in groups["landscape"]["photos"]], [f"l{i}" for i in range(export.MANHOLE_GROUP_LIMIT + 1, 1, -1)])
         self.assertEqual(set(groups["landscape"]["photos"][0]), {
             "id", "is_landscape", "created_at", "shot_at", "poster_name", "poster_public_id",
         })
+
+    def test_by_manhole_total_never_counts_the_representative(self, *_mocks):
+        # 代表が新しくても、上限の外の古い写真でも、総数は代表を除いた枚数
+        photos = [
+            _tagged(f"l{i}", {"scene": "landscape"}, created_at=f"2026-02-{i + 1:02d}T00:00:00Z") for i in range(7)
+        ]
+        for hero in ("l0", "l6"):
+            with mock.patch.object(export, "representative_photo_id", return_value=hero):
+                payload, tagged, _ = self._build(photos)
+            self.assertEqual(payload["photos"]["1"]["photo_id"], hero)
+            group = tagged["by_manhole"]["1"]["landscape"]
+            self.assertEqual(group["total"], 6)
+            self.assertEqual(len(group["photos"]), export.MANHOLE_GROUP_LIMIT)
+            self.assertNotIn(hero, [p["id"] for p in group["photos"]])
 
     def test_unknown_poster_becomes_null(self, *_mocks):
         _, tagged, _ = self._build([
