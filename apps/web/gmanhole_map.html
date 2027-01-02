@@ -961,7 +961,10 @@
           track('zoom');
           map.fitBounds(bounds, {
             paddingTopLeft: [40, 40],
-            paddingBottomRight: [40, isOverallPanelToggleable() ? POPUP_BOTTOM_SHEET_PADDING : 40],
+            // スマホは閉じたシート、PC は右のパネルに隠れない範囲へ収める
+            paddingBottomRight: isOverallPanelToggleable()
+              ? [40, POPUP_BOTTOM_SHEET_PADDING]
+              : [document.getElementById('controls').offsetWidth + 60, 40],
             maxZoom: PIN_GROUP_SPLIT_ZOOM
           });
         };
