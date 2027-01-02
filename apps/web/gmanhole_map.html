@@ -1532,8 +1532,10 @@
       }
       collapseBottomSheet();
       document.getElementById('peek-works').focus({ preventScroll: true });
-      // 拡大した場所に選んだ作品が1枚もなければ、全部が入るところまで引く
-      if (shown.length && !shown.some(marker => map.getBounds().contains(marker.getLatLng()))) {
+      // 見えている範囲（閉じたシートに隠れる下の部分を除く）に選んだ作品が1枚もなければ、全部が入るところまで引く
+      const size = map.getSize();
+      const inView = L.bounds([0, 0], [size.x, size.y - POPUP_BOTTOM_SHEET_PADDING]);
+      if (shown.length && !shown.some(marker => inView.contains(map.latLngToContainerPoint(marker.getLatLng())))) {
         map.fitBounds(L.latLngBounds(shown.map(marker => marker.getLatLng())), {
           paddingTopLeft: [24, 40], paddingBottomRight: [24, POPUP_BOTTOM_SHEET_PADDING], maxZoom: 13 });
       }
