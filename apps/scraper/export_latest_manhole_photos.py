@@ -42,6 +42,9 @@ DEFAULT_TAGGED_LIMIT = 300
 MANHOLE_GROUP_PRIORITY = ("snow", "plush", "landscape")
 # 1つの分類に載せる枚数（詳細ページの1行）
 MANHOLE_GROUP_LIMIT = 4
+# 風景で先に出す写真の条件（ai_tags.lid の枠、写真の高さを 1 とする）。中心が上から7割より下、高さが3割以下
+LANDSCAPE_LID_MIN_CENTER_Y = 0.7
+LANDSCAPE_LID_MAX_HEIGHT = 0.3
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
 TAGGED_AI_TAG_KEYS = (
@@ -529,6 +532,21 @@ def build_tagged_payload(
     }
 
 
+def landscape_rank(photo: dict[str, Any]) -> int:
+    """蓋の詳細・旅ページの風景の並び。小さいほど先（同じなら投稿の新しい順）。外さずに後ろへ回すだけ。
+
+    0: 蓋が小さく下のほうに写る（建物や海など周りも写っていて、場所が分かることが多い）
+    1: それ以外（蓋の枠が無い写真も）
+    2: 人が写っている
+    """
+    if _ai_tags(photo).get("person") is True:
+        return 2
+    lid = photo_lid(photo)
+    if lid and (lid[1] + lid[3]) / 2 >= LANDSCAPE_LID_MIN_CENTER_Y and lid[3] - lid[1] <= LANDSCAPE_LID_MAX_HEIGHT:
+        return 0
+    return 1
+
+
 def build_manhole_groups(
     tagged_photos: dict[str, list[dict[str, Any]]],
     user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
@@ -546,7 +564,10 @@ def build_manhole_groups(
     groups: dict[str, dict[str, dict[str, Any]]] = {}
     seen: set[str] = set(representative_ids)
     for feature in MANHOLE_GROUP_PRIORITY:
-        for photo in order_tagged(feature, sources.get(feature, [])):
+        ordered = order_tagged(feature, sources.get(feature, []))
+        if feature == "landscape":
+            ordered = sorted(ordered, key=landscape_rank)
+        for photo in ordered:
             photo_id = str(photo["id"])
             if photo_id in seen:
                 continue

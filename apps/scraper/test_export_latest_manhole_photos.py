@@ -603,6 +603,26 @@ class TaggedPhotosTest(unittest.TestCase):
             "id", "is_landscape", "created_at", "shot_at", "poster_name", "poster_public_id",
         })
 
+    def test_by_manhole_landscape_puts_photos_that_show_the_place_first(self, *_mocks):
+        low, big = [0.4, 0.7, 0.6, 0.9], [0.1, 0.5, 0.9, 1.0]
+        tags = {
+            "place-old": {"lid": low}, "place-new": {"lid": low}, "person": {"lid": low, "person": True},
+            "big-lid": {"lid": big}, "upper-lid": {"lid": [0.4, 0.3, 0.6, 0.5]}, "no-lid": {}, "bad-lid": {"lid": "x"},
+        }
+        photos = [_tagged("hero", {})] + [
+            _tagged(pid, {**t, "scene": "landscape"}, created_at=f"2026-02-{i + 1:02d}T00:00:00Z")
+            for i, (pid, t) in enumerate(tags.items())
+        ]
+        with mock.patch.object(export, "representative_photo_id", return_value="hero"), \
+                mock.patch.object(export, "MANHOLE_GROUP_LIMIT", 9):
+            _, tagged, _ = self._build(photos)
+        self.assertEqual(
+            [p["id"] for p in tagged["by_manhole"]["1"]["landscape"]["photos"]],
+            ["place-new", "place-old", "bad-lid", "no-lid", "upper-lid", "big-lid", "person"],
+        )
+        # /gallery/landscape/ の並びは投稿の新しい順のまま
+        self.assertEqual(tagged["features"]["landscape"]["photos"][0]["id"], "bad-lid")
+
     def test_by_manhole_total_never_counts_the_representative(self, *_mocks):
         # 代表が新しくても、上限の外の古い写真でも、総数は代表を除いた枚数
         photos = [

@@ -144,9 +144,20 @@ def card_thumbs_html(records: list[dict], entry: dict | None, image_dir: Path = 
     return f'<span class="stop-thumbs">{"".join(thumbs)}{more}</span>'
 
 
-def landscape_urls(features: dict) -> dict[str, str]:
-    """公開ギャラリーの新しい順で、各地点に1枚ずつ。"""
+def landscape_urls(payload: dict) -> dict[str, str]:
+    """tagged-photos.json の風景の写真を、各地点に1枚ずつ。
+
+    by_manhole（場所の分かる写真が先。export_latest_manhole_photos.landscape_rank）の先頭を使う。そこに無い地点
+    （代表写真や、雪・ぬいぐるみに入った写真しか無い）は features（全国で新しい300枚）の新しい順で補う。
+    """
     urls = {}
+    by_manhole = payload.get("by_manhole")
+    for manhole_id, groups in by_manhole.items() if isinstance(by_manhole, dict) else ():
+        photos = gallery.feature_photos(groups, "landscape") if isinstance(groups, dict) else []
+        if photos:
+            urls[str(manhole_id)] = gallery.photo_src(photos[0]["id"])
+    features = payload.get("features")
+    features = features if isinstance(features, dict) else {}
     for photo in gallery.feature_photos(features, "landscape"):
         if photo.get("manhole_id") is not None:
             urls.setdefault(str(photo["manhole_id"]), gallery.photo_src(photo["id"]))
@@ -1124,7 +1135,7 @@ def generate_all(
         f"{m.prefecture}/{m.records[0].get('city')}": (m.name, m.path)
         for m in build_municipalities(records, slugs) if m.path and m.records
     }
-    landscapes = landscape_urls(gallery.load_tagged(gallery.DEFAULT_TAGGED))
+    landscapes = landscape_urls(gallery.load_tagged_payload(gallery.DEFAULT_TAGGED))
     for area, rs in ready:
         out = output_dir / area["slug"]
         out.mkdir(parents=True, exist_ok=True)

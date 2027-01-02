@@ -87,7 +87,7 @@ class AreaTest(unittest.TestCase):
 
     def test_scenery_matches_stop_and_uses_first_public_photo(self):
         photos = [{"manhole_id": 206, "id": "new"}, {"manhole_id": 206, "id": "old"}]
-        urls = MODULE.landscape_urls({"landscape": {"photos": photos}})
+        urls = MODULE.landscape_urls({"features": {"landscape": {"photos": photos}}})
         records = [r for r in RECORDS if r["city"] == "東大阪"]
         html = MODULE.scenery_html(records, urls)
         self.assertIn("/photo/new?", html)
@@ -98,6 +98,16 @@ class AreaTest(unittest.TestCase):
         self.assertEqual(route.count('class="trip-scene"'), 1)
         self.assertIn('href="#manhole-206"', route.split('class="trip-scene"')[1].split("</li>")[0])
 
+
+    def test_scenery_prefers_by_manhole_and_falls_back_to_features(self):
+        urls = MODULE.landscape_urls({
+            "by_manhole": {"206": {"landscape": {"total": 2, "photos": [{"id": "place"}, {"id": "other"}]}},
+                           "210": {"snow": {"total": 1, "photos": [{"id": "snow"}]}}, "209": None},
+            "features": {"landscape": {"photos": [{"manhole_id": 206, "id": "new"}, {"manhole_id": 210, "id": "hero"}]}},
+        })
+        self.assertEqual(set(urls), {"206", "210"})
+        self.assertIn("/photo/place?", urls["206"])
+        self.assertIn("/photo/hero?", urls["210"])
 
     def test_leg_minutes_use_only_the_same_direction(self):
         route = [r for r in RECORDS if r["city"] == "東大阪"][:3]  # 206 → 210 → 209
