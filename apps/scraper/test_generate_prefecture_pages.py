@@ -1510,6 +1510,10 @@ class AtlasPreviewTest(unittest.TestCase):
                 html = (path / "index.html").read_text()
                 self.assertEqual(1, html.count("<!-- adsense:prefecture -->"))
                 self.assertEqual(1, html.count("window.PokefutaAnalytics.init("))
+                shared = (MODULE.ROOT / "apps/web/assets/analytics.js").read_text(encoding="utf-8")
+                self.assertEqual(1, html.count(shared))
+                self.assertNotIn('src="/assets/analytics.js', html)
+                self.assertLess(html.index(shared), html.index("window.PokefutaAnalytics.init("))
                 self.assertLess(html.index("pref_atlas_v2"), html.index("window.PokefutaAnalytics.init("))
                 self.assertLess(html.index("window.PokefutaAnalytics.init("), html.index("window.PrefAtlasTest?.measure()"))
                 self.assertLess(html.index("window.PrefAtlasTest?.measure()"), html.index('<main class="page">'))
@@ -1831,12 +1835,13 @@ class BuildIndexPageTest(unittest.TestCase):
         計測されない状態だった。build_page()（都道府県詳細ページ）と
         同じ規約で配線されていることを固定する。"""
         html = MODULE.build_index_page(self.records_by_pref)
-        self.assertRegex(html, r'<script src="/assets/analytics\.js\?v=[^"]+"></script>')
+        shared = (MODULE.ROOT / "apps/web/assets/analytics.js").read_text(encoding="utf-8")
+        self.assertIn(shared, html)
         self.assertIn("window.PokefutaAnalytics.init({", html)
         self.assertIn("page_path: '/prefectures/'", html)
         self.assertIn("page_type: 'prefecture_index'", html)
         self.assertIn("window.PokefutaAnalytics.bindClickTracking({", html)
-        self.assertNotIn("googletagmanager.com/gtag", html)
+        self.assertNotIn("googletagmanager.com/gtag", html.replace(shared, "", 1))
 
     def test_adsense_marker_is_present_for_the_prefecture_ad_slot(self) -> None:
         """都道府県詳細ページ（build_page()）と同じ "prefecture" 広告枠を

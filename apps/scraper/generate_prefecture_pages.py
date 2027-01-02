@@ -1335,6 +1335,15 @@ def _atlas_rows(records_by_pref, oshi, pokemon_slugs):
     return rows
 
 
+def _shared_analytics_script() -> str:
+    # Keep analytics.js as the only implementation. Embed it at build time so
+    # both variants can queue page_view without a parser-blocking round trip.
+    script = (Path(__file__).resolve().parents[1] / "web/assets/analytics.js").read_text(encoding="utf-8")
+    if "</script" in script.lower():
+        raise ValueError("analytics.js must be safe to embed in a script element")
+    return f'<script data-asset="/assets/analytics.js">{script}</script>'
+
+
 def _atlas_loader(region: str = "") -> str:
     # Inline the assignment before GA4 initialization, without a blocking network request.
     script = (Path(__file__).resolve().parents[1] / "web/assets/pref-atlas-test.js").read_text(encoding="utf-8")
@@ -1811,7 +1820,7 @@ def build_index_page(
 </head>
 <body>
   {_atlas_loader()}
-  <script src="/assets/analytics.js?v=20261018a"></script>
+  {_shared_analytics_script()}
   <script>
     window.PokefutaAnalytics.init({{
       ...window.PrefAtlasTest?.params,
@@ -3440,7 +3449,7 @@ def build_page(
 </head>
 <body>
   {_atlas_loader(prefecture) if installed_count else ""}
-  <script src="/assets/analytics.js?v=20261018a"></script>
+  {_shared_analytics_script()}
   <script>
     window.PokefutaAnalytics.init({{
       ...window.PrefAtlasTest?.params,
