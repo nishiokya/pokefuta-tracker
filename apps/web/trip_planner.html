@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><base target="_top">
+<title>何時間で巡る？｜ポケふた図鑑</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6ef;color:#153c40;font:15px/1.7 system-ui,sans-serif}
+main{max-width:990px;margin:auto;padding:26px 20px 64px}
+header,.row,.links,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{font-weight:800;margin-bottom:20px}header span{color:#52716e;font-size:12px}
+section{background:#114d4c;color:white;border-radius:25px;padding:30px 36px;position:relative;overflow:hidden}
+section:before{content:"";position:absolute;width:280px;height:280px;border:2px dashed #70b3a6;border-radius:50%;right:-60px;top:-140px;opacity:.4}
+section>*{position:relative}
+h1{font-size:clamp(25px,4vw,38px);letter-spacing:.03em;margin:0 0 14px}
+button,select{font:inherit;cursor:pointer;border:0;border-radius:12px;color:inherit;padding:10px;font-weight:700;min-height:46px}
+button{background:#286664;flex:1}button[aria-pressed=true]{background:#ffce65;color:#153c40}
+label{flex:1;font-size:13px;font-weight:bold}select{display:block;width:100%;margin-top:5px;background:white;color:#153c40;font-size:16px}
+section p{color:#d0ece5;font-size:13px;margin:14px 0 0}
+.row{margin-top:15px}aside{margin:24px 0 14px;display:flex;align-items:center;justify-content:space-between;font-weight:800}
+aside button{flex:none;background:none;font-size:13px;text-decoration:underline;padding:0;color:#086962}
+#cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+article,#empty{background:white;border:1px solid #d8e3dc;padding:23px;border-radius:20px;box-shadow:0 4px 0 #194a4108}
+.eyebrow{color:#087267;font-size:13px;font-weight:750}
+h2{margin:3px 0;font-size:24px;line-height:1.4}
+small{display:inline-block;font-size:15px;background:#ffedbb;padding:3px 10px;border-radius:20px;margin-left:10px;vertical-align:middle}
+p{margin:10px 0}.time{font-size:13px;color:#4b6869}.time strong{font-size:19px;color:#123d41}
+summary{cursor:pointer;font-weight:bold;color:#136d63;padding:9px 0}
+ol{padding:0;list-style:none;margin:10px 0}li{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+img{width:52px;height:52px;border-radius:50%;object-fit:cover}b{color:#087267}
+.links{margin-top:14px;flex-wrap:wrap;justify-content:center}
+a{color:#106961;text-decoration:none;font-weight:700;font-size:14px}a:hover{text-decoration:underline}
+.map{background:#08746b;color:white;text-align:center;width:100%;padding:12px;border-radius:12px}
+.strip{display:flex;align-items:center;margin:15px 0 10px;gap:4px}
+.strip img{width:min(15%,58px);height:auto;aspect-ratio:1}
+footer{font-size:13px;color:#496465;margin-top:24px}
+@media(max-width:730px){main{padding:14px 12px 40px}section,article{padding:18px}#cards{grid-template-columns:1fr}nav,.row{gap:6px}button{font-size:14px;padding:6px 2px}label{min-width:0}header{margin:2px 5px 13px}aside{margin:10px 4px}select{padding:8px 4px}}
+[hidden]{display:none!important}
+#settings{background:white;padding:18px;border-radius:18px;margin-bottom:16px}
+#settings button{color:white;padding:10px 18px}
+.embedded main{padding:0 0 16px;max-width:none}
+.embedded header{margin-bottom:8px}
+.embedded #settings{display:none}
+</style>
+<main>
+<div id="settings">
+<strong>このブラウザの旅行プレビュー</strong>
+<p role="alert" id="state">設定にはJavaScriptが必要です。</p>
+<button id="toggle" disabled>オンにする</button>
+<p><a href="/prefectures/tokyo/">東京都のページで確認 →</a></p>
+</div>
+<div id="planner" hidden>
+<header>◎　ポケふた図鑑 <span><a href="/trip/preview/">プレビュー設定</a></span></header>
+<section>
+<h1>現地で何時間、巡れる？</h1>
+<nav aria-label="現地で使える時間">
+<button data-min="60" aria-pressed="true">1時間</button>
+<button data-min="240" aria-pressed="false">半日・4時間</button>
+<button data-min="480" aria-pressed="false">1日・8時間</button>
+</nav>
+<div class="row">
+<label>行き先<select id="pref"><option value="">全国</option></select></label>
+<label>移動の目安<select id="mode"><option value="">すべて</option></select></label>
+</div>
+<p>1枚目から最後の撮影まで、過去の記録の75%が選んだ時間に収まるコースです。現地までの往復は別に見込んでください。</p>
+</section>
+<aside><span role="status"></span><button id="reset">条件をリセット</button></aside>
+<div id="empty" hidden>この条件に合うコースはありません。<span></span></div>
+<div id="cards"><!--cards--></div>
+<footer>写真館で同じ日に全地点を撮影した記録から集計。寄り道や食事も含みます。移動手段は地点間の距離などから推定した目安で、時間は全手段を合わせた集計です。交通状況・開園時間・実際の経路は出発前にご確認ください。</footer>
+</div></main>
+<script>
+const key = 'pokefuta:trip-preview:v1';
+const embedded = window !== window.top;
+const planner = document.querySelector('#planner');
+const toggle = document.querySelector('#toggle');
+const state = document.querySelector('#state');
+function sync() {
+  try {
+    const enabled = localStorage.getItem(key) === 'on';
+    planner.hidden = !enabled;
+    toggle.disabled = false;
+    toggle.textContent = enabled ? 'オフにする' : 'オンにする';
+    state.textContent = enabled ? 'オンです。県ページにも表示します。' : 'オフです。オンにすると、このブラウザの県ページだけに表示します。';
+  } catch {
+    planner.hidden = toggle.disabled = true;
+    state.textContent = 'ブラウザの保存設定を確認してください。';
+  }
+}
+toggle.onclick = () => {
+  try {
+    if (planner.hidden) localStorage.setItem(key, 'on');
+    else localStorage.removeItem(key);
+    sync();
+  } catch {
+    state.textContent = '設定を保存できませんでした。';
+  }
+};
+window.addEventListener('pageshow', sync);
+window.addEventListener('storage', sync);
+sync();
+const cards = [...document.querySelectorAll('article')];
+const buttons = [...document.querySelectorAll('nav button')];
+const pref = document.querySelector('#pref'), mode = document.querySelector('#mode');
+for (const select of [pref, mode]) {
+  const values = new Set(cards.map(c => c.dataset[select.id]));
+  for (const value of [...values].sort((a,b) => a.localeCompare(b,'ja'))) select.add(new Option(value,value));
+  select.onchange = () => filter();
+}
+for (const card of cards) {
+  const strip = document.createElement('div');
+  strip.className = 'strip';
+  const images = [...card.querySelectorAll('img')];
+  for (const img of images.slice(0,5)) strip.append(img.cloneNode());
+  if (images.length > 5) strip.append('＋' + (images.length-5));
+  card.querySelector('.time').after(strip);
+}
+let minutes = 60;
+function filter(limit = minutes) {
+  minutes = limit;
+  for (const button of buttons) button.setAttribute('aria-pressed', Number(button.dataset.min) === minutes);
+  let count = 0;
+  for (const card of cards) {
+    const data = card.dataset;
+    card.hidden = data.time > minutes || (pref.value && pref.value !== data.pref) || (mode.value && mode.value !== data.mode);
+    if (!card.hidden) count++;
+  }
+  document.querySelector('[role=status]').textContent = count + 'コース ｜ 枚数の多い順';
+  const empty = document.querySelector('#empty');
+  empty.hidden = count > 0;
+  if (!count) {
+    const possible = cards.filter(({dataset:d}) =>
+      (!pref.value || pref.value === d.pref) && (!mode.value || mode.value === d.mode));
+    const next = buttons.find(b => possible.some(c => Number(c.dataset.time) <= Number(b.dataset.min)));
+    empty.querySelector('span').textContent = next
+      ? '「' + next.textContent + '」に延ばすと候補があります。'
+      : '行き先を「全国」にするか、移動の目安を「すべて」にしてみてください。';
+  }
+}
+for (const button of buttons) button.onclick = () => filter(Number(button.dataset.min));
+document.querySelector('#reset').onclick = () => { pref.value = mode.value = ''; filter(60); };
+if (embedded) {
+  document.body.classList.add('embedded');
+  const region = decodeURIComponent(location.hash.slice(1));
+  const local = cards.filter(c => c.dataset.pref === region);
+  if (local.length) {
+    pref.value = region;
+    minutes = Number(buttons.find(b => local.some(c => Number(c.dataset.time) <= Number(b.dataset.min)))?.dataset.min || 480);
+  } else {
+    document.querySelector('h1').textContent = '全国のコースから探す';
+    document.querySelector('section p').prepend(region + 'は集計対象のコースがないため、全国を表示しています。');
+  }
+  const main = document.querySelector('main');
+  new ResizeObserver(() => {
+    if (window.frameElement) window.frameElement.style.height = Math.ceil(main.getBoundingClientRect().height) + 'px';
+  }).observe(main);
+}
+filter();
+</script></html>

@@ -62,6 +62,19 @@ DURATIONS = {
 
 
 class AreaTest(unittest.TestCase):
+    def test_private_planner_requires_opt_in_and_full_timing(self):
+        ready = [(AREAS[0], RECORDS[:5])]
+        entry = dict(DURATIONS["entries"][0], median_minutes=104)
+        html = MODULE.build_planner(ready, {"entries": [entry]})
+        self.assertIn('id="planner" hidden', html)
+        self.assertIn('noindex', html)
+        self.assertIn('data-time="150"', html)
+        self.assertIn('1時間44分', html)
+        self.assertIn('pokefuta:trip-preview:v1', html)
+        for excluded in [dict(entry, measured_ids=["206", "210"]), DURATIONS["entries"][0]]:
+            self.assertNotIn('<article ', MODULE.build_planner(ready, {"entries": [excluded]}))
+
+
     def test_time_section_respects_local_transport_and_partial_duration(self):
         entry = {"measured_label": "川沿いの2か所", "p25_minutes": 10, "p75_minutes": 25}
         area = {"mode_label": "徒歩＋船"}

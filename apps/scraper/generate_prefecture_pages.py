@@ -197,7 +197,7 @@ DESIGN_STUDIO_TAG_URL = "https://pokefuta.com/design-manholes/tags/"
 DESIGN_CARD_TAG_LIMIT = 2
 DEFAULT_OUTPUT = ROOT / "dist" / "prefectures"
 # 公開時は一度に一面だけ。停止もこの値を off にして再生成する。
-PREFECTURE_EXPERIMENT = "detail"  # off / index / detail
+PREFECTURE_EXPERIMENT = "off"  # off / index / detail
 DETAIL_EXPERIMENT_END = datetime(2027, 1, 22, tzinfo=JST)
 
 
@@ -3506,6 +3506,30 @@ def build_page(
       <a href="/prefectures/">都道府県一覧</a><span>›</span>
       <span>{escape(prefecture)}</span>
     </nav>
+    <script data-pref="{escape_attr(prefecture)}">
+      (() => {{
+        const key = 'pokefuta:trip-preview:v1';
+        const anchor = document.currentScript;
+        let frame;
+        function syncPreview() {{
+          let enabled = false;
+          try {{ enabled = localStorage.getItem(key) === 'on'; }} catch {{}}
+          if (!enabled) {{
+            frame?.remove();
+            frame = null;
+          }} else if (!frame) {{
+            frame = document.createElement('iframe');
+            frame.title = '旅行プランナー（プレビュー）';
+            frame.style.cssText = 'display:block;width:100%;border:0;height:0';
+            frame.src = '/trip/preview/#' + encodeURIComponent(anchor.dataset.pref);
+            anchor.after(frame);
+          }}
+        }}
+        window.addEventListener('pageshow', syncPreview);
+        window.addEventListener('storage', syncPreview);
+        syncPreview();
+      }})();
+    </script>
     <header class="hero prefecture-hero">
       <div class="hero-heading">
         <p class="hero-kicker">都道府県別 ポケふたガイド</p>
