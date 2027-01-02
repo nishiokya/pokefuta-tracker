@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 try:
     from apps.scraper import generate_manhole_pages as ja
     from apps.scraper import generate_prefecture_pages_i18n as pref_i18n
+    from apps.scraper import kkday_affiliate as kkday
     from apps.scraper.display_names import compose_display_name, municipality_label
     from apps.scraper.generate_pokemon_pages import load_pokemon_metadata
     from apps.scraper.generate_top_page_en import Locale
@@ -41,6 +42,7 @@ except ModuleNotFoundError as exc:
         raise
     import generate_manhole_pages as ja
     import generate_prefecture_pages_i18n as pref_i18n
+    import kkday_affiliate as kkday
     from display_names import compose_display_name, municipality_label
     from generate_pokemon_pages import load_pokemon_metadata
     from generate_top_page_en import Locale
@@ -790,7 +792,7 @@ def build_page(
   </script>
 
   <style>
-{ja.PAGE_CSS}{EXTRA_CSS}  </style>
+{ja.PAGE_CSS}{EXTRA_CSS}{kkday.CSS if page.lang in kkday.LANGS else ''}  </style>
 </head>
 <body>
   {ja._SVG_DEFS}
@@ -806,6 +808,8 @@ def build_page(
     {park_section_html(page, park, park_count)}
 
     {nearby_html}
+
+    {kkday.block_html(page.lang, event="manhole_affiliate_click", surface="manhole_kkday", pref=pref)}
 
     {pokemon_html}
 

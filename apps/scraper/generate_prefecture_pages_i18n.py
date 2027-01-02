@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 try:
     from apps.scraper import generate_prefecture_pages as ja
+    from apps.scraper import kkday_affiliate as kkday
     from apps.scraper.manhole_records import (
         clean_pokemons,
         google_maps_url,
@@ -52,6 +53,7 @@ except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     import generate_prefecture_pages as ja
+    import kkday_affiliate as kkday
     from manhole_records import (
         clean_pokemons,
         google_maps_url,
@@ -362,7 +364,7 @@ def _head(page: Page, *, title: str, description: str, path: str, json_ld: dict,
   <link rel="icon" href="/assets/pokefuta-marker.svg" type="image/svg+xml">{leaflet_css}
   <script type="application/ld+json">{_json(json_ld)}</script>
   <style>
-{ja.PAGE_CSS}    /* 英語版のカードは日本語の正式名で1行多いので、影を濃く長くして読めるようにする */
+{ja.PAGE_CSS}{kkday.CSS if page.lang in kkday.LANGS else ''}    /* 英語版のカードは日本語の正式名で1行多いので、影を濃く長くして読めるようにする */
     .manhole-shade {{ background: linear-gradient(to top, rgba(30,22,10,.8) 0%, rgba(30,22,10,0) 60%); }}
     .ja-name {{ display: block; margin-top: 2px; font-size: .72rem; font-weight: 650; }}
     .related-links a small {{ margin-left: 6px; color: #6b4aa2; font-size: .75rem; }}
@@ -739,6 +741,8 @@ def build_page(
       <h2 id="pokemon-heading">{escape(page.t("pokemon_heading", pref=pref))}</h2>
       <div class="pokemon-grid">{_pokemon_cards(page, records, pokemon_slugs)}</div>
     </section>
+
+    {kkday.block_html(page.lang, event="prefecture_affiliate_click", surface="prefecture_kkday", pref=pref)}
 
     {ja_section}
     {related}"""
