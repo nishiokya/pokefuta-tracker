@@ -7,7 +7,7 @@
   function eligible() {
     const now = Date.now();
     return location.hostname === 'data.pokefuta.com' &&
-      now >= Date.parse('2027-01-04T00:00:00+09:00') &&
+      now >= Date.parse('2027-01-02T19:30:00+09:00') &&
       now < Date.parse('2027-02-01T00:00:00+09:00');
   }
   const deadline = performance.now() + 1500;
