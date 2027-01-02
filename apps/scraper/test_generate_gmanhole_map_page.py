@@ -105,7 +105,7 @@ class GmanholeMapTemplateTest(unittest.TestCase):
         self.assertNotIn("<!-- WORK_", self.html)
 
     def test_map_opens_with_gundam_only(self) -> None:
-        checked = re.findall(r'<input type="checkbox" id="([^"]+)" checked', self.html)
+        checked = re.findall(r'<input type="checkbox" id="([^"]+)"[^>]*\schecked', self.html)
         self.assertEqual(["chk-gundam"], checked)
 
     def test_no_stale_hand_written_counts(self) -> None:

@@ -50,14 +50,34 @@
     .legend-gundam { background:linear-gradient(135deg,#0044aa,#cc0000); }
     .legend-community { background:linear-gradient(135deg,#7b63a8,#d96b9b); }
     .franchise-filter-group { display:flex; gap:8px; flex-wrap:wrap; margin:4px 0 8px; }
-    .work-filter-list { display:flex; gap:6px; flex-wrap:wrap; margin:4px 0 8px; }
-    .work-filter-item { display:flex; align-items:center; gap:3px; min-height:30px; padding:2px 7px; border:1px solid var(--top-border); border-radius:999px; background:#fff; }
-    .work-filter-item input { margin:0; }
-    .work-filter-only { display:flex; align-items:center; gap:4px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-size:.75rem; cursor:pointer; }
-    .work-filter-only:hover, .work-filter-only:focus-visible { text-decoration:underline; }
+    .work-filter-head { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; }
+    .work-filter-reset { min-height:44px; padding:0 4px; border:0; background:none; color:var(--top-purple-dark); font:inherit; font-size:.8rem; font-weight:700; text-decoration:underline; cursor:pointer; }
+    .work-filter-reset[hidden], .work-sublist[hidden], .sheet-apply[hidden] { display:none; }
+    /* 行（ラベル）全体を押せる。ほかの作品は畳んでおき、右のボタンで開く */
+    .work-filter-list { border:1px solid var(--top-border); border-radius:14px; background:#fff; overflow:hidden; }
+    .work-row { display:flex; border-top:1px solid var(--top-border-light); }
+    .work-row:first-child { border-top:0; }
+    .work-option { display:flex; align-items:center; gap:10px; flex:1; min-width:0; min-height:52px; padding:4px 12px; box-sizing:border-box; font-size:.92rem; font-weight:700; cursor:pointer; }
+    .work-option:hover { background:var(--top-purple-pale); }
+    .work-option:has(input:disabled) { opacity:.55; cursor:default; }
+    .work-option input { flex:0 0 auto; width:20px; height:20px; margin:0; accent-color:var(--top-purple-dark); cursor:inherit; }
+    .work-option input:focus-visible { outline:3px solid var(--top-purple); outline-offset:2px; }
+    .work-option__name { flex:1; min-width:0; line-height:1.3; overflow-wrap:anywhere; }
+    .work-option__count { flex:0 0 auto; color:var(--top-text-muted); font-size:.8rem; }
     .work-filter-swatch { width:12px; height:12px; border-radius:50%; flex:0 0 auto; }
-    .work-filter-head { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-    .work-filter-all { min-height:36px; padding:0 12px; border:1px solid var(--top-border); border-radius:999px; background:#fff; color:var(--top-purple); font:inherit; font-size:.75rem; font-weight:700; cursor:pointer; }
+    .work-sublist-toggle { flex:0 0 auto; min-width:88px; padding:0 10px; border:0; border-left:1px solid var(--top-border-light); background:var(--top-purple-pale); color:var(--top-purple-dark); font:inherit; font-size:.8rem; font-weight:700; cursor:pointer; }
+    .work-sublist-toggle:focus-visible { outline:3px solid var(--top-purple); outline-offset:-3px; }
+    .work-sublist { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); border-top:1px solid var(--top-border-light); background:#FBF8F0; }
+    .work-sublist .work-option { gap:7px; min-height:46px; padding:4px 8px 4px 10px; font-size:.8rem; }
+    .work-sublist .work-option__count { font-size:.75rem; }
+    @media (max-width: 349.98px) { .work-sublist { grid-template-columns:1fr; } }
+    /* スマホで開いたシートの下に固定する。PC は地図が横に見えているので出さない */
+    .sheet-apply { display:none; }
+    @media (max-width: 759.98px) {
+      .sheet-expanded .sheet-apply:not([hidden]) { display:block; flex:0 0 auto; padding:10px 14px calc(10px + env(safe-area-inset-bottom)); border-top:1px solid var(--top-border); background:rgb(255,248,232); }
+    }
+    .sheet-apply button { width:100%; min-height:48px; padding:6px 12px; border:0; border-radius:12px; background:var(--top-purple-dark); color:#fff; font:inherit; font-size:.95rem; font-weight:800; cursor:pointer; }
+    .sheet-apply button:disabled { background:#e6e0d2; color:#62626b; cursor:default; }
     .load-error { margin:0 0 10px; padding:12px; border:1px solid #d9a08c; border-radius:14px; background:#fff3ee; color:#7a2e17; font-size:.82rem; }
     .load-error[hidden] { display:none; }
     .load-error p { margin:0 0 8px; }
@@ -80,12 +100,8 @@
       body.pokefuta-map-page .travel-popup-photo { height:150px; aspect-ratio:auto; }
       body.pokefuta-map-page .travel-popup-photo img { width:100%; height:150px; object-fit:cover; }
     }
-    .work-filter-help { margin:0; color:var(--top-text-muted); font-size:.68rem; line-height:1.4; }
     .stat-inline { font-size:0.7rem; color:#444; margin:2px 0; }
     .franchise-filter-group input { margin:0; }
-    .gmanhole-display-row { display:flex; align-items:center; gap:8px; margin-bottom:2px; padding:2px 0; flex-wrap:wrap; }
-    .gmanhole-display-row .franchise-filter-group { margin:0; gap:10px; }
-    .gmanhole-display-row .legend { margin:0 0 0 auto; }
     /* Shared app bar fixed above the full-viewport map stage (top-page.css classes) */
     .top-app-bar { position:fixed; top:0; left:0; right:0; z-index:1400; }
     /* Keep Leaflet zoom control clear of the fixed app bar */
@@ -281,32 +297,39 @@
       <div class="sheet-utility-section">
         <div class="work-filter-head">
           <p id="work-filter-heading" class="sheet-section-label" tabindex="-1">表示する作品</p>
-          <button type="button" id="show-all-works" class="work-filter-all">すべての作品を表示</button>
+          <button type="button" id="reset-works" class="work-filter-reset" hidden>ガンダムだけに戻す</button>
         </div>
-        <div class="gmanhole-display-row">
-          <div id="work-filter-list" class="work-filter-list" role="group" aria-label="表示する作品">
-            <div class="work-filter-item">
-              <input type="checkbox" id="chk-gundam" checked aria-label="ガンダム表示" />
-              <button type="button" class="work-filter-only" data-filter-kind="gundam" title="ガンダムだけ表示">
-                <span class="work-filter-swatch legend-gundam"></span>ガンダム
-              </button>
-            </div>
-            <span id="character-work-filters" style="display:contents"></span>
-            <div class="work-filter-item">
-              <input type="checkbox" id="chk-community" aria-label="みんなの投稿表示" />
-              <button type="button" class="work-filter-only" data-filter-kind="community" title="みんなの投稿だけ表示">
-                <span class="work-filter-swatch legend-community"></span>みんなの投稿
-              </button>
-            </div>
-            <div class="work-filter-item">
-              <input type="checkbox" id="chk-pokemon" aria-label="ポケふた表示" />
-              <button type="button" class="work-filter-only" data-filter-kind="pokefuta" title="ポケふただけ表示">
-                <span class="work-filter-swatch legend-pokemon"></span>ポケふた
-              </button>
-            </div>
+        <div id="work-filter-list" class="work-filter-list" role="group" aria-labelledby="work-filter-heading">
+          <div class="work-row">
+            <label class="work-option">
+              <input type="checkbox" id="chk-gundam" class="work-input" data-label="ガンダム" checked />
+              <span class="work-filter-swatch legend-gundam" aria-hidden="true"></span>
+              <span class="work-option__name">ガンダム</span><span class="work-option__count"></span>
+            </label>
+          </div>
+          <div class="work-row">
+            <label class="work-option">
+              <input type="checkbox" id="chk-others" disabled />
+              <span class="work-option__name">ほかの作品</span><span class="work-option__count"></span>
+            </label>
+            <button type="button" id="toggle-work-list" class="work-sublist-toggle" aria-expanded="false" aria-controls="character-work-filters">作品を選ぶ</button>
+          </div>
+          <div id="character-work-filters" class="work-sublist" role="group" aria-label="ほかの作品" hidden></div>
+          <div class="work-row">
+            <label class="work-option">
+              <input type="checkbox" id="chk-community" class="work-input" data-label="みんなの投稿" />
+              <span class="work-filter-swatch legend-community" aria-hidden="true"></span>
+              <span class="work-option__name">みんなの投稿</span><span class="work-option__count"></span>
+            </label>
+          </div>
+          <div class="work-row">
+            <label class="work-option">
+              <input type="checkbox" id="chk-pokemon" class="work-input" data-label="ポケふた" />
+              <span class="work-filter-swatch legend-pokemon" aria-hidden="true"></span>
+              <span class="work-option__name">ポケふた</span><span class="work-option__count"></span>
+            </label>
           </div>
         </div>
-        <p class="work-filter-help">チェックで複数表示、作品名をクリックするとその作品だけ表示します。</p>
       </div>
       <div id="prefecture-tab" class="tab-content active">
         <div id="selected-prefecture-badge" class="selected-prefecture-badge" hidden>
@@ -369,6 +392,7 @@
     </p>
       </footer>
     </div>
+    <div id="sheet-apply" class="sheet-apply" hidden><button type="button" id="apply-works"></button></div>
   </div>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script>
@@ -490,14 +514,22 @@
       return params.get('work') || '';
     }
 
+    // 作品のチェックだけ（まとめて選ぶ chk-others は含めない）
+    function workInputs() {
+      return [...document.querySelectorAll('#work-filter-list .work-input')];
+    }
+    // アイドルマスター系はシリーズごとに1〜2枚しかないので、1つの選択肢にまとめる
+    function workGroup(work) {
+      return work.includes('アイドルマスター') ? 'アイドルマスター' : work;
+    }
     function checkOnly(ids) {
-      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
+      workInputs().forEach(input => {
         input.checked = ids.includes(input.id);
       });
     }
     // ポケふたは別の地図（map.html）が本体なので、「すべての作品」には含めず今のチェックを残す
     function checkAllWorks() {
-      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
+      workInputs().forEach(input => {
         if (input.id !== 'chk-pokemon') input.checked = true;
       });
     }
@@ -508,11 +540,10 @@
         checkOnly(['chk-gundam']);
         return;
       }
-      const matched = workParam === 'idolmaster'
-        ? [...characterWorkCheckboxes.entries()].filter(([work]) => work.includes('アイドルマスター')).map(([, checkbox]) => checkbox)
-        : [characterWorkCheckboxes.get(workParam)].filter(Boolean);
-      if (matched.length) {
-        checkOnly(matched.map(checkbox => checkbox.id));
+      const matched = characterWorkCheckboxes.get(workParam === 'idolmaster' ? 'アイドルマスター' : workGroup(workParam));
+      if (matched) {
+        checkOnly([matched.id]);
+        setWorkListOpen(true); // どの作品を選んでいるか、シートを開いたときに見えるようにする
         return;
       }
       if (workParam && workParam !== 'all') console.warn(`Unknown work param, showing all: ${workParam}`);
@@ -858,6 +889,7 @@
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'community' };
         allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
       });
+      updateWorkCounts();
       recomputeVisibility();
       refreshPhotoMarkers();
     }
@@ -865,19 +897,58 @@
     function buildCharacterWorkFilters() {
       const el = document.getElementById('character-work-filters');
       if (!el) return;
-      const works = [...new Map(characterData.filter(d => d.work).map(d => [d.work, d])).values()];
-      el.innerHTML = works.map((record, index) =>
-        `<div class="work-filter-item">
-          <input type="checkbox" id="chk-work-${index}" class="character-work-checkbox" data-work="${esc(record.work)}" aria-label="${esc(record.work)}表示" />
-          <button type="button" class="work-filter-only" data-filter-kind="character" data-work="${esc(record.work)}" title="${esc(record.work)}だけ表示">
-            <span class="work-filter-swatch" style="background:${markerColor(record)}"></span>${esc(record.work)}
-          </button>
-        </div>`
+      const groups = new Map();
+      characterData.filter(d => d.work && d.lat != null && d.lng != null).forEach(d => {
+        const name = workGroup(d.work);
+        const group = groups.get(name) || { record: d, count: 0 };
+        group.count++;
+        groups.set(name, group);
+      });
+      const works = [...groups].sort(([, a], [, b]) => b.count - a.count);
+      el.innerHTML = works.map(([name, { record, count }], index) =>
+        `<label class="work-option">
+          <input type="checkbox" id="chk-work-${index}" class="work-input character-work-checkbox" data-work="${esc(name)}" data-label="${esc(name)}" />
+          <span class="work-filter-swatch" style="background:${markerColor(record)}" aria-hidden="true"></span>
+          <span class="work-option__name">${esc(name)}</span><span class="work-option__count">${count}</span>
+        </label>`
       ).join('');
       characterWorkCheckboxes.clear();
       el.querySelectorAll('.character-work-checkbox').forEach(input => {
         characterWorkCheckboxes.set(input.dataset.work, input);
       });
+    }
+    function setWorkListOpen(open) {
+      document.getElementById('character-work-filters').hidden = !open;
+      const button = document.getElementById('toggle-work-list');
+      button.setAttribute('aria-expanded', String(open));
+      button.textContent = open ? '閉じる' : '作品を選ぶ';
+    }
+    // 行の枚数は県で絞っても変えない（全国の枚数）。データを読み込めなかった行は選べなくする
+    function updateWorkCounts() {
+      const count = franchise => allMarkers.filter(m => m._data.franchise === franchise).length;
+      [['chk-gundam', count('gundam')], ['chk-others', count('character')],
+        ['chk-community', count('community')], ['chk-pokemon', count('pokefuta')]].forEach(([id, n]) => {
+        const input = document.getElementById(id);
+        input.disabled = !n;
+        input.closest('.work-option').querySelector('.work-option__count').textContent = n ? `${n}枚` : '';
+      });
+      document.getElementById('toggle-work-list').disabled = !characterWorkCheckboxes.size;
+    }
+    // 選んだ結果を、まとめて選ぶチェック・「ガンダムだけに戻す」・下のボタンに映す
+    function updateWorkPicker(visible) {
+      const works = [...characterWorkCheckboxes.values()];
+      const on = works.filter(input => input.checked).length;
+      const others = document.getElementById('chk-others');
+      others.checked = on > 0 && on === works.length;
+      others.indeterminate = on > 0 && on < works.length;
+      const checked = workInputs().filter(input => input.checked);
+      document.getElementById('reset-works').hidden = checked.length === 1 && checked[0].id === 'chk-gundam';
+      const apply = document.getElementById('apply-works');
+      const place = selectedPrefecture ? `${selectedPrefecture}の` : '';
+      apply.disabled = !visible;
+      apply.textContent = visible ? `${place}${visible}枚を地図で見る`
+        : checked.length ? `${selectedPrefecture || '地図'}には0枚です` : '作品を選んでください';
+      document.getElementById('sheet-apply').hidden = false;
     }
 
     function esc(s){ return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c])); }
@@ -1095,15 +1166,16 @@
       el.innerHTML = `地図に <b>${visible ?? allMarkers.length}枚</b> を表示中（全${allMarkers.length}枚）`
         + (parts.length ? `<br>${parts.join('・')}` : '');
       updatePeekStatus(visible);
+      updateWorkPicker(visible);
     }
     function updatePeekStatus(visible) {
       const el = document.getElementById('peek-status');
-      const inputs = [...document.querySelectorAll('#work-filter-list input[type="checkbox"]')];
+      const inputs = workInputs();
       const checked = inputs.filter(input => input.checked);
       const works = inputs.filter(input => input.id !== 'chk-pokemon');
       let label = `${checked.length}作品`;
       if (!checked.length) label = '作品が未選択';
-      else if (checked.length === 1) label = checked[0].closest('.work-filter-item').querySelector('.work-filter-only').textContent.trim();
+      else if (checked.length === 1) label = checked[0].dataset.label;
       else if (works.every(input => input.checked)) label = 'すべての作品';
       if (selectedPrefecture) {
         label = label === 'すべての作品' ? selectedPrefecture : `${selectedPrefecture}・${label}`;
@@ -1188,7 +1260,7 @@
       if (d.franchise === 'gundam') return Boolean(document.getElementById('chk-gundam')?.checked);
       if (d.franchise === 'pokefuta') return Boolean(document.getElementById('chk-pokemon')?.checked);
       if (d.franchise === 'community') return Boolean(document.getElementById('chk-community')?.checked);
-      const workCheckbox = characterWorkCheckboxes.get(d.work);
+      const workCheckbox = characterWorkCheckboxes.get(workGroup(d.work || ''));
       return Boolean(workCheckbox?.checked);
     }
 
@@ -1430,31 +1502,41 @@
       }
       recomputeVisibility();
     });
-    document.getElementById('work-filter-list').addEventListener('click', (e) => {
-      const button = e.target.closest('.work-filter-only');
-      if (!button) return;
-      document.querySelectorAll('#work-filter-list input[type="checkbox"]').forEach(input => {
-        input.checked = false;
-      });
-      if (button.dataset.filterKind === 'gundam') {
-        document.getElementById('chk-gundam').checked = true;
-      } else if (button.dataset.filterKind === 'pokefuta') {
-        document.getElementById('chk-pokemon').checked = true;
-      } else if (button.dataset.filterKind === 'community') {
-        document.getElementById('chk-community').checked = true;
-      } else {
-        const selected = characterWorkCheckboxes.get(button.dataset.work);
-        if (selected) selected.checked = true;
+    document.getElementById('chk-others').addEventListener('change', (e) => {
+      const enabled = e.target.checked; // 一部だけ選んでいるとき（横棒）に押すと全部選ぶ
+      if (window.trackEvent) {
+        window.trackEvent('toggle_other_works', {surface:'gmanhole_map_filter',
+          'event_category': 'user_engagement',
+          'event_label': enabled ? 'enabled' : 'disabled'
+        });
       }
+      characterWorkCheckboxes.forEach(input => { input.checked = enabled; });
       recomputeVisibility();
     });
-
-    document.getElementById('show-all-works').addEventListener('click', () => {
+    document.getElementById('toggle-work-list').addEventListener('click', (e) => {
+      setWorkListOpen(e.currentTarget.getAttribute('aria-expanded') !== 'true');
+    });
+    document.getElementById('reset-works').addEventListener('click', () => {
       if (window.trackEvent) {
-        window.trackEvent('show_all_works', {surface:'gmanhole_map_filter', 'event_category': 'user_engagement'});
+        window.trackEvent('reset_work_filter', {surface:'gmanhole_map_filter', 'event_category': 'user_engagement'});
       }
-      checkAllWorks();
+      checkOnly(['chk-gundam']);
       recomputeVisibility();
+      document.getElementById('chk-gundam').focus({ preventScroll: true }); // 押したボタンは消える
+    });
+    document.getElementById('apply-works').addEventListener('click', () => {
+      const shown = allMarkers.filter(marker => map.hasLayer(marker));
+      if (window.trackEvent) {
+        window.trackEvent('apply_work_filter', {surface:'gmanhole_map_sheet',
+          'event_category': 'user_engagement', 'value': shown.length});
+      }
+      collapseBottomSheet();
+      document.getElementById('peek-works').focus({ preventScroll: true });
+      // 拡大した場所に選んだ作品が1枚もなければ、全部が入るところまで引く
+      if (shown.length && !shown.some(marker => map.getBounds().contains(marker.getLatLng()))) {
+        map.fitBounds(L.latLngBounds(shown.map(marker => marker.getLatLng())), {
+          paddingTopLeft: [24, 40], paddingBottomRight: [24, POPUP_BOTTOM_SHEET_PADDING], maxZoom: 13 });
+      }
     });
     document.getElementById('peek-works').addEventListener('click', () => {
       if (window.trackEvent) {
