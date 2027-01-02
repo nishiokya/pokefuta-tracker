@@ -43,8 +43,9 @@
     .fr-pokemon { background:linear-gradient(135deg,#ffcc00,#ff6b00); }
     .fr-gundam { background:linear-gradient(135deg,#0044aa,#cc0000); }
     .fr-community { background:linear-gradient(135deg,#7b63a8,#d96b9b); }
-    /* 近いピンのまとめ。中の数字は枚数 */
-    .pin-group { display:flex; align-items:center; justify-content:center; box-sizing:border-box; border:2px solid #fff; border-radius:50%; color:#fff; font-size:14px; font-weight:800; box-shadow:0 0 0 3px rgba(79,64,128,.35), 0 2px 6px rgba(0,0,0,.35); }
+    /* 近いピンのまとめ。作品の色は輪に使い、枚数は白地に濃い字で出す（明るい作品色でも読めるように） */
+    .pin-group { display:flex; align-items:center; justify-content:center; box-sizing:border-box; padding:5px; border-radius:50%; box-shadow:0 0 0 2px #fff, 0 2px 6px rgba(0,0,0,.45); }
+    .pin-group span { display:flex; align-items:center; justify-content:center; width:100%; height:100%; border-radius:50%; background:#fff; color:#2B2B30; font-size:13px; font-weight:800; }
     .pin-group--mixed { background:#4F4080; }
     .pin-group:focus-visible { outline:3px solid #241f1a; outline-offset:4px; }
     .pin-list { padding:14px 12px 10px; }
@@ -903,7 +904,9 @@
       });
       return groups.map(group => group.markers);
     }
+    let layoutPending = false; // 吹き出しを閉じた1基をまとめに戻すのを待っている
     function layoutPins() {
+      layoutPending = false;
       pinGroups.forEach(group => map.removeLayer(group));
       pinGroups = [];
       const single = new Set();
@@ -946,7 +949,7 @@
       const group = L.marker(markers[0].getLatLng(), {
         icon: L.divIcon({
           className: '',
-          html: `<div class="pin-group ${cls}" style="width:${size}px;height:${size}px;${style}">${count}</div>`,
+          html: `<div class="pin-group ${cls}" style="width:${size}px;height:${size}px;${style}"><span>${count}</span></div>`,
           iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2]
         })
       });
@@ -994,7 +997,9 @@
           const d = m._data;
           const { cls, style } = pinBackground(d);
           const photo = markerPhotoUrl(d, d.franchise);
-          const title = (d.character && d.character !== d.work ? d.character : d.title) || d.character || 'デザインマンホール';
+          // ポケふたの title は市町村名なので、同じ場所の候補はポケモン名で見分ける
+          const pokemons = Array.isArray(d.pokemons) ? d.pokemons.filter(Boolean).join('・') : '';
+          const title = pokemons || (d.character && d.character !== d.work ? d.character : d.title) || d.character || 'デザインマンホール';
           return `<button type="button" class="pin-list__item" data-index="${index}">
             <span class="pin-list__thumb ${cls}" style="${style}" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>
             <span class="pin-list__copy"><strong>${esc(title)}</strong><small>${esc([pinKindLabel(d), d.city].filter(Boolean).join('・'))}</small></span>
@@ -1015,10 +1020,15 @@
       if (allMarkers.includes(e.popup._source)) separatedMarker = e.popup._source;
     });
     map.on('popupclose', e => {
-      if (!separatedMarker || e.popup._source !== separatedMarker) return;
-      separatedMarker = null;
-      // 閉じる処理の途中や、続けて別の吹き出しが開くときに並べ直さないよう、少し後にする
-      setTimeout(layoutPins, 0);
+      if (separatedMarker && e.popup._source === separatedMarker) {
+        separatedMarker = null;
+        layoutPending = true;
+      }
+      // 閉じる処理の途中で並べ直さないよう、少し後にする。続けて候補の一覧が開いたときは、
+      // 並べ直すと一覧ごと消えるので、それが閉じるまで待つ
+      if (layoutPending) setTimeout(() => {
+        if (layoutPending && !pinGroups.some(group => group.isPopupOpen())) layoutPins();
+      }, 0);
     });
     map.on('zoomend', layoutPins);
     map.on('moveend', refreshPhotoMarkers);
