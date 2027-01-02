@@ -1056,53 +1056,6 @@ TRIP_CSS = """
 """
 
 
-def _planner_minutes(n):
-    h, m = divmod(n, 60)
-    return (f"{h}時間" if h else "") + (f"{m}分" if m else "")
-
-
-def _planner_card(area, records, entry):
-    route, observed = area_route(records, entry)
-    mode = mode_label(area, records)
-    access = area.get("access") or {}
-    stops = []
-    for i, r in enumerate(route, 1):
-        src = pref.tile_image_url(str(r["id"]), IMAGE_DIR)
-        thumb = f'<img loading="lazy" src="{escape(src)}" alt="">' if src else ""
-        stops.append(f'<li>{thumb}<b>{i}</b><span>{escape(guide_stop_name(r))}</span></li>')
-    actions = []
-    if has_route_link(route):
-        parts = muni_page._route_segments(route)
-        for first, last in parts:
-            url = muni_page._google_route_url(route[first:last+1])
-            url += {"徒歩": "&travelmode=walking", "車": "&travelmode=driving"}.get(mode, "")
-            part = f"（{first+1}〜{last+1}）" if len(parts) > 1 else ""
-            actions.append(f'<a class="map" href="{escape(url)}">Google マップで経路を見る{part} ↗</a>')
-    pref_name = escape(area["prefecture"])
-    notes = "".join(f"<p>{escape(note)}</p>" for note in
-                    (area.get("caution"), access.get("train"), access.get("note")) if note)
-    return f"""<article data-pref="{pref_name}" data-mode="{escape(mode)}" data-time="{entry['p75_minutes']}">
-    <div class="eyebrow">{pref_name}　／　{escape(mode)}</div>
-    <h2>{escape(area['name'])}<small>{len(route)}枚</small></h2>
-    <p class="time">所要時間の中央値 <strong>{_planner_minutes(entry['median_minutes'])}</strong>　75%が{_planner_minutes(entry['p75_minutes'])}以内</p>
-    <p>{escape(area.get('intro', ''))}</p>
-    <details><summary>{'よく巡られる順' if observed else '直線距離でのおすすめ順'}・アクセス</summary>
-    <ol>{''.join(stops)}</ol>{notes}</details>
-    <div class="links">{''.join(actions)}<a href="https://data.pokefuta.com{escape(trip_path(area))}">コースの詳細 →</a></div>
-    </article>"""
-
-
-def build_planner(ready, durations):
-    items = []
-    for area, records in ready:
-        entry = find_entry(records, durations)
-        if entry and not entry.get("measured_ids") and entry.get("p75_minutes") and entry.get("median_minutes"):
-            items.append((area, records, entry))
-    items.sort(key=lambda t: (-len(t[1]), t[2]["p75_minutes"]))
-    template = (ROOT / "apps/web/trip_planner.html").read_text(encoding="utf-8")
-    return template.replace("<!--cards-->", "\n".join(_planner_card(*item) for item in items))
-
-
 def generate_all(
     records: list[dict],
     areas: list[dict],
@@ -1136,9 +1089,6 @@ def generate_all(
     (output_dir / "index.html").write_text(
         build_index_page(ready, durations, compact_places(records, slugs, taken, durations), landscapes), encoding="utf-8"
     )
-    preview = output_dir / "preview"
-    preview.mkdir(exist_ok=True)
-    (preview / "index.html").write_text(build_planner(ready, durations), encoding="utf-8")
     return [a for a, _ in ready]
 
 
