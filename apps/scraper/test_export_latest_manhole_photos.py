@@ -584,6 +584,24 @@ class TaggedPhotosTest(unittest.TestCase):
         for secret in ("user-1", "visit-abc", "visit_id", "storage_key", "photos/abc.jpeg", "images.example", "rep_score", "scene_attrs", "たのしい"):
             self.assertNotIn(secret, text)
 
+    def test_by_manhole_keeps_old_photos_and_puts_each_photo_in_one_group(self, *_mocks):
+        both = {**PLUSH_TAGS, "snow": True, "scene": "landscape"}
+        named = {"plush": True, "plush_pokemon": ["フシギダネ"], "plush_pokemon_src": "human"}
+        photos = [_tagged("both", both), _tagged("named-noclip", named), _tagged("private", both, is_public=False)]
+        photos += [
+            _tagged(f"l{i}", {"scene": "landscape"}, created_at=f"2026-02-{i + 1:02d}T00:00:00Z", comment="ひとこと")
+            for i in range(export.MANHOLE_GROUP_LIMIT + 2)
+        ]
+        _, tagged, _ = self._build(photos, limit=1)  # 全国の上限は蓋ごとの分類に効かない
+        groups = tagged["by_manhole"]["1"]
+        self.assertEqual([p["id"] for p in groups["snow"]["photos"]], ["both"])
+        self.assertEqual([p["id"] for p in groups["plush"]["photos"]], ["named-noclip"])
+        self.assertEqual(groups["landscape"]["total"], export.MANHOLE_GROUP_LIMIT + 2)
+        self.assertEqual([p["id"] for p in groups["landscape"]["photos"]], ["l6", "l5", "l4", "l3", "l2"])
+        self.assertEqual(set(groups["landscape"]["photos"][0]), {
+            "id", "is_landscape", "created_at", "shot_at", "poster_name", "poster_public_id",
+        })
+
     def test_unknown_poster_becomes_null(self, *_mocks):
         _, tagged, _ = self._build([
             _tagged("abc", {"snow": True}, user_id="nobody", comment="   "),

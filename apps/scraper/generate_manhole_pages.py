@@ -26,7 +26,7 @@ from manhole_records import geo_label  # noqa: E402
 from coord_overrides import is_applied as coord_fixed_by_photos  # noqa: E402
 from generate_pokemon_pages import _FORM_PREFIX, _normalize_katakana  # noqa: E402
 from generate_pokemon_pages import load_pokemon_metadata as load_pokemon_metadata_with_forms  # noqa: E402
-from generate_gallery_pages import PHOTO_MEDIA_CSS, format_date_jst, plush_media  # noqa: E402
+from generate_gallery_pages import PHOTO_MEDIA_CSS, plush_media, snow_media  # noqa: E402
 from manhole_page_css import PAGE_CSS  # noqa: E402
 from poster_identity import avatar_html, tier_badge_html  # noqa: E402
 from manhole_reviews import display_reviews, extract_tips, load_reviews, missing_tip_prompt, REVIEW_MAX_CHARS  # noqa: E402
@@ -797,77 +797,164 @@ def _reviews_section_html(
 
 
 TAGGED_PHOTOS_JSON = Path("docs/api/tagged-photos.json")
-PLUSH_PHOTO_LIMIT = 6  # マンホール詳細に出す「ぬいぐるみと一緒に撮った写真」の最大枚数。超えたら /gallery/plush/ へ
+# 「みんなの写真」の上に出す分類（並び順）と見出し。特集は /gallery/<key>/
+PHOTO_GROUPS = (("landscape", "風景"), ("plush", "ぬいぐるみ"), ("snow", "雪"))
+PHOTO_GROUP_LIMIT = 4  # 1つの分類に出す枚数（PC の1行）
+# 1枚の写真は1つの分類だけ。export_latest_manhole_photos.MANHOLE_GROUP_PRIORITY と同じ順で取る
+PHOTO_GROUP_PRIORITY = ("snow", "plush", "landscape")
 
 
-def load_manhole_plush_photos(path: Path = TAGGED_PHOTOS_JSON) -> dict[str, list[dict]]:
-    """docs/api/tagged-photos.json の features.plush と plush_pokemon の写真を、マンホールIDごとに（投稿の新しい順）。
-    同じ写真は1回だけ。読めなければ空（段を出さないだけ）。"""
+def load_manhole_photo_groups(path: Path = TAGGED_PHOTOS_JSON) -> dict[str, dict[str, dict]]:
+    """docs/api/tagged-photos.json の by_manhole → {マンホールID: {分類: {"total", "photos"}}}。
+
+    by_manhole の無い古いファイルでは features（全国で新しい300枚まで）から作る。その total は本当の枚数と
+    限らないので None。読めなければ空（段を出さないだけ）。
+    """
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}
     if not isinstance(payload, dict):
         return {}
-    lists = []
+
+    result: dict[str, dict[str, dict]] = {}
+    by_manhole = payload.get("by_manhole")
+    if isinstance(by_manhole, dict):
+        for manhole_id, groups in by_manhole.items():
+            for key in PHOTO_GROUP_PRIORITY:
+                group = groups.get(key) if isinstance(groups, dict) else None
+                photos = group.get("photos") if isinstance(group, dict) else None
+                photos = [p for p in photos if isinstance(p, dict) and p.get("id")] if isinstance(photos, list) else []
+                if photos:
+                    result.setdefault(normalize_id(str(manhole_id)), {})[key] = {
+                        "total": group.get("total"), "photos": photos,
+                    }
+        return result
+
     features = payload.get("features")
-    if isinstance(features, dict) and isinstance(features.get("plush"), dict):
-        lists.append(features["plush"].get("photos"))
-    if isinstance(payload.get("plush_pokemon"), dict):
-        lists.append(payload["plush_pokemon"].get("photos"))
     seen: set[str] = set()
-    by_manhole: dict[str, list[dict]] = {}
-    for photos in lists:
-        if not isinstance(photos, list):
-            continue
+    for key in PHOTO_GROUP_PRIORITY:
+        entry = features.get(key) if isinstance(features, dict) else None
+        photos = entry.get("photos") if isinstance(entry, dict) else None
+        photos = list(photos) if isinstance(photos, list) else []
+        if key == "plush" and isinstance(payload.get("plush_pokemon"), dict):
+            named = payload["plush_pokemon"].get("photos")
+            photos += named if isinstance(named, list) else []
+            photos = [p for p in photos if isinstance(p, dict) and (p.get("ai_tags") or {}).get("plush") is True]
+            photos.sort(key=lambda p: str(p.get("created_at") or ""), reverse=True)
         for photo in photos:
             if not isinstance(photo, dict) or not photo.get("id") or photo.get("manhole_id") in (None, ""):
                 continue
-            tags = photo.get("ai_tags")
-            if not isinstance(tags, dict) or tags.get("plush") is not True:
+            if str(photo["id"]) in seen:
                 continue
-            pid = str(photo["id"])
-            if pid in seen:
-                continue
-            seen.add(pid)
-            by_manhole.setdefault(normalize_id(str(photo["manhole_id"])), []).append(photo)
-    for photos in by_manhole.values():
-        photos.sort(key=lambda p: (str(p.get("created_at") or ""), str(p["id"])), reverse=True)
-    return by_manhole
+            seen.add(str(photo["id"]))
+            groups = result.setdefault(normalize_id(str(photo["manhole_id"])), {})
+            groups.setdefault(key, {"total": None, "photos": []})["photos"].append(photo)
+    return result
 
 
-def plush_section_html(manhole_id: str, photos: list[dict], alt_place: str) -> str:
-    """「ぬいぐるみと一緒に撮った写真」の段。写真が無ければ空。ぬいぐるみの広告は置かない（ポケモンのページだけ）。"""
-    if not photos:
-        return ""
-    cards = ""
-    for position, photo in enumerate(photos[:PLUSH_PHOTO_LIMIT], start=1):
-        alt = f"{alt_place}のポケふた（ぬいぐるみと）"
-        media = plush_media(photo, position + 99).replace('alt=""', f'alt="{escape(alt, {chr(34): "&quot;"})}"', 1)
-        date, _ = format_date_jst(photo.get("shot_at") or photo.get("created_at"))
-        time_html = f"<time datetime='{escape(date)}'>{escape(date)}</time>" if date else ""
-        cards += f"<li class='plush-photo-card'><span class='plush-photo-media'>{media}</span>{time_html}</li>"
-    onclick = _attr_json({"surface": "manhole", "manhole_id": manhole_id})
+def gallery_credit_html(item: dict, manhole_id: str, surface: str) -> str:
+    """写真に重ねる投稿者と日付。overlay が小さいため年なしの短形式（撮影日→投稿日フォールバック）。"""
+    name = format_display_name(item.get("display_name"))
+    date = format_photo_date(item.get("shot_at") or item.get("created_at"), "ja")
+    if not name:
+        return f"<span class='gallery-credit'>{escape(date)}</span>" if date else ""
+    label = (
+        f"{avatar_html(item.get('public_user_id'))}{escape(name)}"
+        f"{tier_badge_html(item.get('public_user_id'), icon_only=True)}"
+    )
+    if date:
+        label += f" · {escape(date)}"
+    profile_url = poster_profile_url(item.get("public_user_id"))
+    if not profile_url:
+        return f"<span class='gallery-credit'>{label}</span>"
+    onclick = _attr_json({"manhole_id": manhole_id, "surface": surface})
     return (
-        "<section class='section-card plush-photos'>"
-        "<h2>ぬいぐるみと一緒に撮った写真</h2>"
-        f"<ul class='plush-photo-list'>{cards}</ul>"
-        "<p class='plush-photo-note'>ぬいぐるみの写真は AI が見つけています。まちがいもあります。</p>"
-        f"<a class='gallery-more' href='/gallery/plush/' onclick=\"trackEvent('click_manhole_plush_more', {onclick})\">"
-        "ぬいぐるみ特集をもっと見る →</a>"
-        "</section>"
+        f"<a class='gallery-credit poster-link' href='{profile_url}'"
+        f" target='_blank' rel='noopener noreferrer'"
+        f" onclick=\"trackEvent('click_poster_profile', {onclick})\">"
+        f"{label}</a>"
     )
 
 
-PLUSH_SECTION_CSS = PHOTO_MEDIA_CSS + """
-    .plush-photos h2 { font-size: 18px; margin-bottom: 12px; }
-    .plush-photo-list { list-style: none; padding: 0; margin: 0; display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    @media (min-width: 640px) { .plush-photo-list { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-    .plush-photo-media { position: relative; display: block; aspect-ratio: 1 / 1; overflow: hidden;
-      border-radius: 12px; background: #efe4cc; }
-    .plush-photo-card time { display: block; margin-top: 4px; font-size: 12px; color: #666; }
-    .plush-photo-note { font-size: 12px; color: #666; margin: 10px 0 0; }
+def photo_groups_section(
+    manhole_id: str, groups: dict[str, dict], alt_place: str, hero_photo_id: object = None,
+) -> tuple[str, list[dict]]:
+    """「みんなの写真」の上の、風景・ぬいぐるみ・雪の段。(HTML, 出した写真)。写真の無い分類は出さない。
+
+    ヒーローに出ている写真は重ねて出さない。
+    """
+    blocks, labels, counts, links, shown = "", [], [], [], []
+    for key, label in PHOTO_GROUPS:
+        group = groups.get(key) or {}
+        every = group.get("photos") or []
+        photos = [p for p in every if str(p["id"]) != str(hero_photo_id)]
+        if not photos:
+            continue
+        total = group.get("total")
+        if isinstance(total, int):
+            total -= len(every) - len(photos)
+        photos = photos[:PHOTO_GROUP_LIMIT]
+        shown.extend(photos)
+        labels.append(label)
+        count = f" <small>{total}枚</small>" if isinstance(total, int) else ""
+        counts.append(count)
+        cards = ""
+        for photo in photos:
+            alt = escape(f"{alt_place}のポケふた（{label}）", {chr(34): "&quot;"})
+            # 99: 先頭の写真として扱わせない（lazy にする）
+            media = (plush_media if key == "plush" else snow_media)(photo, 99).replace('alt=""', f'alt="{alt}"', 1)
+            credit = gallery_credit_html(
+                {**photo, "display_name": photo.get("poster_name"), "public_user_id": photo.get("poster_public_id")},
+                manhole_id, f"photo_group_{key}",
+            )
+            cards += f"<li class='photo-group-item'>{media}{credit}</li>"
+        blocks += (
+            f"<div class='photo-group photo-group--{len(photos)}' data-group='{key}'>"
+            f"<h3>{label}{count}</h3><ul>{cards}</ul></div>"
+        )
+        onclick = _attr_json({"surface": "manhole", "manhole_id": manhole_id})
+        links.append(
+            f"<a href='/gallery/{key}/' onclick=\"trackEvent('click_manhole_{key}_more', {onclick})\">{label}</a>"
+        )
+    if not blocks:
+        return "", []
+    heading = f"{'・'.join(labels)}の写真"
+    if len(labels) == 1:  # 分類が1つなら、同じ見出しを2回出さない
+        blocks = blocks.replace(f"<h3>{labels[0]}{counts[0]}</h3>", "", 1)
+        heading += counts[0]
+    return (
+        "<section class='section-card photo-groups'>"
+        f"<h2>{heading}</h2>"
+        f"<div class='photo-group-list'>{blocks}</div>"
+        f"<p class='photo-group-more'>全国の特集で見る: {' ／ '.join(links)}</p>"
+        "<p class='photo-group-note'>写真は AI などで自動で分けています。まちがいもあります。</p>"
+        "</section>"
+    ), shown
+
+
+# PC は4列の中に、1枚の分類なら1列、2枚なら2列…と詰める。スマホは2列
+PHOTO_GROUPS_CSS = PHOTO_MEDIA_CSS + """
+    .photo-group-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 8px; }
+    .photo-group { grid-column: span 2; min-width: 0; }
+    .photo-group--1 { grid-column: span 1; }
+    .photo-groups h2 small { font-size: 12px; font-weight: 400; color: #666; }
+    .photo-group h3 { font-size: 15px; margin: 0 0 8px; }
+    .photo-group h3 small { font-size: 12px; font-weight: 400; color: #666; }
+    .photo-group ul { list-style: none; padding: 0; margin: 0; display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .photo-group--1 ul { grid-template-columns: minmax(0, 1fr); }
+    .photo-group-item { position: relative; aspect-ratio: 1 / 1; overflow: hidden; border-radius: 10px; }
+    .photo-group-more, .photo-group-note { font-size: 12px; color: #666; margin: 12px 0 0; }
+    .photo-group-note { margin-top: 4px; }
+    @media (min-width: 768px) {
+      .photo-group-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 12px; }
+      .photo-group ul { gap: 12px; }
+      .photo-group--3 { grid-column: span 3; }
+      .photo-group--3 ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .photo-group--4 { grid-column: span 4; }
+      .photo-group--4 ul { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
 """
 
 
@@ -957,7 +1044,7 @@ def generate_html(
     municipality_path: str | None = None,
     trip: dict | None = None,
     reviews: list[dict] | None = None,
-    plush_photos: list[dict] | None = None,
+    photo_groups: dict[str, dict] | None = None,
     next_stops: list[tuple[dict, float | None, int | None]] | None = None,
     next_measured_on: str = "",
     park: dict | None = None,
@@ -971,7 +1058,8 @@ def generate_html(
     next_stops: この蓋を撮った人が同じ日に次に撮りに行った蓋（RelatedIndex.related の "next"）。
     (蓋, 直線距離 km, 移動時間の中央値 分)。あれば「次に寄れるポケふた」をこの並びで出し、無ければ nearby（直線距離順）を出す。
 
-    plush_photos: この蓋でぬいぐるみと一緒に撮られた写真（load_manhole_plush_photos の1蓋分）。あれば「みんなの写真」の下に段を出す。
+    photo_groups: この蓋の風景・ぬいぐるみ・雪の写真（load_manhole_photo_groups の1蓋分）。あれば「みんなの写真」の上に段を出し、
+    出した写真は「みんなの写真」から外す。
 
     reviews: この蓋の訪れた人のひとこと（manhole_reviews.load_reviews の1蓋分、新しい順）。
     None は口コミのデータが無い実行（ファイル無し）で、そのときは代表写真のひとことを今までどおりヒーローに出す。
@@ -1185,36 +1273,19 @@ def generate_html(
         )
 
     # "みんなの写真" gallery: extra local thumbnails beyond the hero photo
+    groups_html, grouped = photo_groups_section(
+        manhole_id, photo_groups or {}, f"{prefecture}{city}" or h1, (photo or {}).get("photo_id"),
+    )
+    grouped_ids = {str(p["id"]) for p in grouped}
     gallery_html = ""
-    gallery_items = (photo.get("gallery_local") or []) if photo else []
+    gallery_items = [
+        g for g in ((photo.get("gallery_local") or []) if photo else [])
+        if str(g.get("photo_id")) not in grouped_ids
+    ]
     if gallery_items:
         thumbs = ""
         for g in gallery_items:
-            g_credit = format_display_name(g.get("display_name"))
-            # ギャラリーは overlay が小さいため年なしの短形式（撮影日→投稿日フォールバック）
-            g_date = format_photo_date(g.get("shot_at") or g.get("created_at"), "ja")
-            if g_credit:
-                g_label = (
-                    f"{avatar_html(g.get('public_user_id'))}{escape(g_credit)}"
-                    f"{tier_badge_html(g.get('public_user_id'), icon_only=True)}"
-                )
-                if g_date:
-                    g_label += f" · {escape(g_date)}"
-                _g_profile_url = poster_profile_url(g.get("public_user_id"))
-                if _g_profile_url:
-                    _g_poster_onclick = _attr_json({"manhole_id": manhole_id, "surface": "gallery"})
-                    credit_span = (
-                        f"<a class='gallery-credit poster-link' href='{_g_profile_url}'"
-                        f" target='_blank' rel='noopener noreferrer'"
-                        f" onclick=\"trackEvent('click_poster_profile', {_g_poster_onclick})\">"
-                        f"{g_label}</a>"
-                    )
-                else:
-                    credit_span = f"<span class='gallery-credit'>{g_label}</span>"
-            elif g_date:
-                credit_span = f"<span class='gallery-credit'>{escape(g_date)}</span>"
-            else:
-                credit_span = ""
+            credit_span = gallery_credit_html(g, manhole_id, "gallery")
             thumbs += (
                 f"<figure class='gallery-item'>"
                 f"<img src=\"{escape(g['url'])}\" alt=\"{escape(h1)}の写真\""
@@ -1232,14 +1303,10 @@ def generate_html(
             f"<a class='gallery-more' href='{escape(photo_studio_url)}'"
             f" target='_blank' rel='noopener noreferrer'"
             f" onclick=\"trackEvent('click_gallery_more', {_gallery_more_onclick})\">"
-            f"{escape(gallery_more_label(photo.get('public_photo_count'), len(gallery_items) + 1))}</a>"
+            # 枚数（public_photo_count）は投稿者が「周辺の風景」にした写真を数えない
+            f"{escape(gallery_more_label(photo.get('public_photo_count'), len(gallery_items) + 1 + sum(p.get('is_landscape') is not True for p in grouped)))}</a>"
             f"</section>"
         )
-
-    plush_html = plush_section_html(
-        manhole_id, plush_photos or [],
-        f"{prefecture}{city}" or h1,
-    )
 
     # Per-manhole generated OGP takes priority over photo URL
     _ogp_path = (ogp_dir / f"{manhole_id}.png") if ogp_dir else None
@@ -1869,7 +1936,7 @@ def generate_html(
   </script>
 
   <style>
-{PAGE_CSS}{PLUSH_SECTION_CSS if plush_html else ""}  </style>
+{PAGE_CSS}{PHOTO_GROUPS_CSS if groups_html else ""}  </style>
 </head>
 <body>
   {_SVG_DEFS}
@@ -1884,9 +1951,9 @@ def generate_html(
 
     <!-- adsense:manhole -->
 
-    {gallery_html}
+    {groups_html}
 
-    {plush_html}
+    {gallery_html}
 
     {first_travel_html}
 
@@ -2068,7 +2135,7 @@ def generate_all_pages(
     design_spots: list[dict] | None = None,
     trips: dict[str, dict] | None = None,
     reviews: dict[str, list[dict]] | None = None,
-    plush_photos: dict[str, list[dict]] | None = None,
+    photo_groups: dict[str, dict[str, dict]] | None = None,
     next_stops: dict | None = None,
     parks: list[dict] | None = None,
 ) -> tuple[int, int, int]:
@@ -2137,7 +2204,7 @@ def generate_all_pages(
             municipality_path=municipality_paths.get((prefecture, municipality_label(manhole))),
             trip=(trips or {}).get(manhole_id),
             reviews=None if reviews is None else reviews.get(normalize_id(manhole_id), []),
-            plush_photos=(plush_photos or {}).get(normalize_id(manhole_id), []),
+            photo_groups=(photo_groups or {}).get(normalize_id(manhole_id)),
             next_stops=rel["next"],
             next_measured_on=rel["next_measured_on"],
             park=park_index.get(normalize_id(manhole_id)),
@@ -2208,7 +2275,7 @@ def main() -> int:
     parser.add_argument(
         "--tagged",
         default=str(TAGGED_PHOTOS_JSON),
-        help="ぬいぐるみの写真（docs/api/tagged-photos.json）",
+        help="風景・ぬいぐるみ・雪の写真（docs/api/tagged-photos.json）",
     )
     parser.add_argument(
         "--reviews",
@@ -2262,7 +2329,7 @@ def main() -> int:
         ja_to_slug=ja_to_slug, design_spots=design_spots,
         trips=_load_trips(manholes),
         reviews=load_reviews(Path(args.reviews)),
-        plush_photos=load_manhole_plush_photos(Path(args.tagged)),
+        photo_groups=load_manhole_photo_groups(Path(args.tagged)),
         next_stops=load_next_stops(),
         parks=pokemon_parks.load_parks(),
     )

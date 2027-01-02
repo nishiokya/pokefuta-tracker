@@ -38,6 +38,10 @@ DEFAULT_FEATURED_PHOTO_OVERRIDES = "dataset/manhole_featured_photos.json"
 # night（夜）・feet（足元）・landscape（風景ごと）は図鑑だけの特集（2026-12-20）
 TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
 DEFAULT_TAGGED_LIMIT = 300
+# 蓋の詳細の「みんなの写真」の上に出す分類。写真1枚は1つの分類にだけ入れる（枚数の少ない順に先に取る）
+MANHOLE_GROUP_PRIORITY = ("snow", "plush", "landscape")
+# 1つの分類に載せる枚数。詳細ページに出すのは4枚で、代表写真と重なって外れる1枚の分だけ多く持つ
+MANHOLE_GROUP_LIMIT = 5
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
 TAGGED_AI_TAG_KEYS = (
@@ -518,7 +522,50 @@ def build_tagged_payload(
             "total": len(ordered_named),
             "photos": [to_named_plush_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
         },
+        "by_manhole": build_manhole_groups(tagged_photos, user_info_by_auth_uid, plush_pokemon_photos),
     }
+
+
+def build_manhole_groups(
+    tagged_photos: dict[str, list[dict[str, Any]]],
+    user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+    plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """蓋の詳細に出す分類ごとの写真 {manhole_id: {分類: {"total", "photos"}}}。
+
+    features は全国で limit 枚までなので、古い写真しか無い蓋が抜ける。こちらは蓋ごとに拾う。
+    ぬいぐるみは、切り抜けなくてもポケモン名の付いた写真（plush_pokemon_photos）を含める。
+    """
+    named = [photo for photo in plush_pokemon_photos or [] if _ai_tags(photo).get("plush") is True]
+    sources = {**tagged_photos, "plush": [*tagged_photos.get("plush", []), *named]}
+    groups: dict[str, dict[str, dict[str, Any]]] = {}
+    seen: set[str] = set()
+    for feature in MANHOLE_GROUP_PRIORITY:
+        for photo in order_tagged(feature, sources.get(feature, [])):
+            photo_id = str(photo["id"])
+            if photo_id in seen:
+                continue
+            seen.add(photo_id)
+            group = groups.setdefault(str(photo["manhole_id"]), {}).setdefault(feature, {"total": 0, "photos": []})
+            group["total"] += 1
+            if len(group["photos"]) < MANHOLE_GROUP_LIMIT:
+                group["photos"].append(to_manhole_group_entry(photo, user_info_by_auth_uid, feature))
+    return groups
+
+
+def to_manhole_group_entry(
+    photo: dict[str, Any],
+    user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+    feature: str,
+) -> dict[str, Any]:
+    """詳細ページが使う項目だけ。切り抜きの枠はぬいぐるみだけが使う。"""
+    entry = to_tagged_entry(photo, user_info_by_auth_uid)
+    tags = entry.pop("ai_tags")
+    for key in ("manhole_id", "plush_score"):
+        entry.pop(key, None)
+    if feature == "plush":
+        entry["ai_tags"] = {key: tags[key] for key in ("lid", "plush_box", "crop") if key in tags}
+    return entry
 
 
 # ポケモンのページは投稿者を表示しないので、名前付きの写真の項目には載せない。
