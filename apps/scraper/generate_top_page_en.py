@@ -477,7 +477,7 @@ def render_events(data: ja.TopData, en: Locale) -> str:
 
 
 def render_kkday(data: ja.TopData, en: Locale) -> str:
-    """KKday（広告）。繁体字のトップの一番下にだけ出す。"""
+    """KKday（広告）。英語・繁体字のトップの一番下にだけ出す。"""
     block = kkday.block_html(en.lang, event="top_affiliate_click", surface="top_kkday")
     return f'<section class="home-section"><style>{kkday.CSS}</style>{block}</section>' if block else ""
 

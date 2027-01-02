@@ -28,14 +28,19 @@ def targets(config, plush):
             yield f"https://travel.rakuten.co.jp/cars/area/{slug}/"
     for query in plush["links"].values():
         yield "https://books.rakuten.co.jp/search?sitem=" + quote(query, safe="")
-    queries = set(config["kkday_queries"].values())
+    queries = {
+        "zh-TW": set(config["kkday_queries"].values()),
+        "en": set(config.get("kkday_queries_en", {}).values()),
+    }
     for page, rule in list(config["defaults"].items()) + list(config["pages"].items()):
-        if page.startswith("zh-TW/") and rule.get("query"):
-            queries.add(rule["query"])
+        lang = page.split("/")[0]
+        if lang in queries and rule.get("query"):
+            queries[lang].add(rule["query"])
         if page.startswith("ja/pokemon/") and rule.get("query"):
             yield "https://books.rakuten.co.jp/search?sitem=" + quote(rule["query"], safe="")
-    for query in queries:
-        yield "https://www.kkday.com/zh-tw/product/productlist/" + quote(query, safe="")
+    for lang, terms in queries.items():
+        for query in terms:
+            yield f"https://www.kkday.com/{lang.lower()}/product/productlist/" + quote(query, safe="")
 
 
 def check(url):

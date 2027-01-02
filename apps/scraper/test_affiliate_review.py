@@ -17,6 +17,13 @@ class AffiliateReviewTest(unittest.TestCase):
         self.assertNotIn(url, list(targets(result, {"links": {}})))
         self.assertFalse(any("afl.rakuten" in u or "cid=" in u for u in targets(result, {"links": {}})))
 
+    def test_kkday_checks_keep_search_languages_separate(self):
+        urls = set(targets(config.CONFIG, {"links": {}}))
+        for locale in ("en", "zh-tw"):
+            self.assertIn(f"https://www.kkday.com/{locale}/product/productlist/JR%20PASS", urls)
+        self.assertIn("https://www.kkday.com/en/product/productlist/Kochi%20Japan", urls)
+        self.assertNotIn("https://www.kkday.com/zh-tw/product/productlist/Kochi%20Japan", urls)
+
     def test_page_rules_do_not_leak(self):
         with patch.dict(config.CONFIG["pages"], {
             "zh-TW/manholes/1": {"variant": "test", "query": "鹿兒島 租車", "label": "租車 & 交通"},

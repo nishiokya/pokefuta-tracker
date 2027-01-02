@@ -50,7 +50,7 @@ on:
       - 'dataset/visit_durations.json' # measured visit times, built by apps/tools/build_visit_durations.py
       - 'dataset/affiliate_links.json'
       - 'apps/scraper/affiliate_config.py'
-      - 'apps/scraper/kkday_affiliate.py' # KKday links on the zh-TW pages
+      - 'apps/scraper/kkday_affiliate.py' # KKday links on the en and zh-TW pages
       - 'apps/scraper/generate_trip_pages.py' # /trip/ feature page + per-area trip pages
       - 'apps/scraper/rakuten_affiliate.py' # Rakuten Travel hotel/car links (/trip/ + /municipalities/) and Rakuten Books plush search (Pokemon LP)
       - 'dataset/pokemon_plush_links.json' # hand-picked Pokemon LPs that show the Rakuten Books plush search link

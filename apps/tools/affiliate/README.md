@@ -26,7 +26,7 @@
 
 - 日本語の旅と市区町村（例 `ja/municipalities/kyoto/kyoto`）では hotel と car は配列順。experience はその下のテキストリンク。地点IDが experiences にある場合のみ最大1件。島の体験は県に出さない。広告枠の非表示は enabled を false にする。
 - 楽天ブックスは `dataset/pokemon_plush_links.json` にある対象だけ。例として `ja/pokemon/pikachu` の query で検索語を変更できる。
-- KKday は繁体字のトップ（zh-TW/top）、県、詳細で独立。県と詳細の共通検索語は kkday_queries。個別の query を優先する。検索結果の品揃えは目視確認する。
+- KKday は英語・繁体字のトップ（en/top、zh-TW/top）、県、詳細で独立。県と詳細の共通検索語は英語が kkday_queries_en、繁体字が kkday_queries。個別の query を優先する。検索結果の品揃えは目視確認する。
 - 既存の地図吹き出しと旅の一覧の固定リンクは対象外。
 
 ## 計測

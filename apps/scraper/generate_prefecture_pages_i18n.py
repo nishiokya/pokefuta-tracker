@@ -742,7 +742,7 @@ def build_page(
       <div class="pokemon-grid">{_pokemon_cards(page, records, pokemon_slugs)}</div>
     </section>
 
-    {kkday.block_html(page.lang, event="prefecture_affiliate_click", surface="prefecture_kkday", pref=pref, page="zh-TW/prefectures/" + slug)}
+    {kkday.block_html(page.lang, event="prefecture_affiliate_click", surface="prefecture_kkday", pref=pref, page=page.lang + "/prefectures/" + slug)}
 
     {ja_section}
     {related}"""

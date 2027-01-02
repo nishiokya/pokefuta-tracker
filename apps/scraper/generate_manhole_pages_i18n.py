@@ -809,7 +809,7 @@ def build_page(
 
     {nearby_html}
 
-    {kkday.block_html(page.lang, event="manhole_affiliate_click", surface="manhole_kkday", pref=pref, page="zh-TW/manholes/" + manhole_id)}
+    {kkday.block_html(page.lang, event="manhole_affiliate_click", surface="manhole_kkday", pref=pref, page=page.lang + "/manholes/" + manhole_id)}
 
     {pokemon_html}
 
