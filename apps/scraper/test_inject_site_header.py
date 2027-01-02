@@ -164,6 +164,13 @@ class InjectSiteHeaderTest(unittest.TestCase):
         result = inject(html)
         self.assertEqual(result.count('src="./assets/geo-link.js"'), 1)
 
+    def test_script_name_in_inline_js_does_not_count_as_loaded(self):
+        """都道府県ページに埋め込んだ JS のコメントで、ログイン表示のスクリプトが入らなくなりかけた（#1113）。"""
+        for name in ("session-badge.js", "site-header-analytics.js", "geo-link.js"):
+            with self.subTest(name=name):
+                html = f'<html><head><script>// assets/{name} は待たない</script></head><body></body></html>'
+                self.assertEqual(inject(html).count(f'<script src="./assets/{name}" defer></script>'), 1)
+
     def test_does_not_duplicate_site_header_analytics_script(self):
         html = '<html><head><script src="./assets/site-header-analytics.js" defer></script></head><body></body></html>'
         result = inject(html)

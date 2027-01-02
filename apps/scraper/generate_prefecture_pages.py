@@ -196,16 +196,6 @@ DESIGN_STUDIO_HOST = "pokefuta.com"
 DESIGN_STUDIO_TAG_URL = "https://pokefuta.com/design-manholes/tags/"
 DESIGN_CARD_TAG_LIMIT = 2
 DEFAULT_OUTPUT = ROOT / "dist" / "prefectures"
-# 公開時は一度に一面だけ。停止もこの値を off にして再生成する。
-PREFECTURE_EXPERIMENT = "off"  # off / index / detail
-DETAIL_EXPERIMENT_END = datetime(2027, 1, 22, tzinfo=JST)
-
-
-def active_experiment(now: datetime) -> str:
-    if PREFECTURE_EXPERIMENT == "detail" and now >= DETAIL_EXPERIMENT_END:
-        return "off"
-    return PREFECTURE_EXPERIMENT
-
 PREFECTURE_SEO: dict[str, dict[str, str]] = {
     "千葉県": {
         "search_name": "千葉",
@@ -1345,29 +1335,19 @@ def _atlas_rows(records_by_pref, oshi, pokemon_slugs):
     return rows
 
 
-def _atlas_loader(prefecture=""):
-    # Don't fetch the preview assets or dataset on ordinary visits.
-    return f"""<script data-region="{escape_attr(prefecture)}">
-    (() => {{
-      const key = 'pokefuta:atlas:v1';
-      const enabled = () => {{
-        try {{ return localStorage.getItem(key) === 'on'; }} catch {{ return false; }}
-      }};
-      const initial = enabled();
-      function refresh() {{ if (initial !== enabled()) location.reload(); }}
-      window.addEventListener('storage', refresh);
-      window.addEventListener('pageshow', refresh);
-      if (!initial) return;
-      const region = document.currentScript.dataset.region;
-      const css = document.createElement('link');
-      css.rel = 'stylesheet';
-      css.href = '/assets/pref-atlas.css';
-      css.onload = () => import('/assets/pref-atlas.js')
-        .then(m => m.start(region))
-        .catch(error => console.warn('県ページのプレビューを読み込めませんでした', error));
-      document.head.append(css);
-    }})();
-    </script>"""
+def _shared_analytics_script() -> str:
+    # Keep analytics.js as the only implementation. Embed it at build time so
+    # both variants can queue page_view without a parser-blocking round trip.
+    script = (Path(__file__).resolve().parents[1] / "web/assets/analytics.js").read_text(encoding="utf-8")
+    if "</script" in script.lower():
+        raise ValueError("analytics.js must be safe to embed in a script element")
+    return f'<script data-asset="/assets/analytics.js">{script}</script>'
+
+
+def _atlas_loader(region: str = "") -> str:
+    # Inline the assignment before GA4 initialization, without a blocking network request.
+    script = (Path(__file__).resolve().parents[1] / "web/assets/pref-atlas-test.js").read_text(encoding="utf-8")
+    return f'<script data-region="{escape_attr(region)}">{script}</script>'
 
 
 def _local_pokemon_section(rows: list[dict], pokemon_slugs: dict[str, str]) -> str:
@@ -1420,28 +1400,6 @@ def _local_pokemon_section(rows: list[dict], pokemon_slugs: dict[str, str]) -> s
     </section>"""
 
 
-def _experiment_page(html: str, surface: str, data: dict, links: str = "") -> str:
-    """A の静的 HTML をそのまま残し、対象面だけに比較用の表示と計測を足す。"""
-    assets = Path(__file__).resolve().parents[1] / "web" / "assets"
-    script = (assets / "prefecture-experiment.js").read_text(encoding="utf-8")
-    script = script.replace("__DETAIL_END__", DETAIL_EXPERIMENT_END.isoformat())
-    css = (assets / "prefectures.css").read_text(encoding="utf-8")
-    head = (
-        '<style>.pref-pending main.page { visibility: hidden; }</style>'
-        f'<style id="pref-photo-style" media="not all">{css}</style>\n'
-        f'<script data-surface="{surface}">{script}</script>\n'
-    )
-    html = html.replace("</head>", head + "</head>", 1)
-    # 計測は共通ローダーの init 後。地図や広告の DOM は作り直さない。
-    if links:
-        html = html.replace("</main>", f'<template id="pref-photo-links">{links}</template></main>', 1)
-    html = html.replace("</main>", f'</main><script>window.PrefTest?.render({json_for_script(data)})</script>', 1)
-    return html.replace(
-        'window.PokefutaAnalytics.bindClickTracking(',
-        'window.PrefTest?.measure(window.PokefutaAnalytics);\n    window.PokefutaAnalytics.bindClickTracking(', 1,
-    )
-
-
 def build_index_page(
     records_by_pref: dict[str, list[dict]],
     photos: dict[str, dict] | None = None,
@@ -1449,7 +1407,6 @@ def build_index_page(
     events: dict[str, list[dict]] | None = None,
     pokemon_slugs: dict[str, str] | None = None,
     oshi: dict[str, dict] | None = None,
-    *, experiment: bool = False,
 ) -> str:
     """Generate /prefectures/index.html — the real destination for every
     "都道府県から探す" link site-wide (top page quicklink/stat tile, shared
@@ -1533,7 +1490,6 @@ def build_index_page(
     }
     recent_cutoff = datetime.now(JST) - timedelta(days=30)
 
-    covers: dict[str, int] = {}
 
     def prefecture_card(name: str) -> str:
         records = records_by_pref.get(name, [])
@@ -1582,13 +1538,6 @@ def build_index_page(
             unphotographed_records,
             key=lambda r: (r.get("city", ""), str(r.get("id", ""))),
         )
-        if experiment and photographed:
-            # 写真は既存ギャラリーから再利用。推しが同数なら撮影データの新しい方。
-            favorites = set(oshi.get(name, {}).get("pokemon", []))
-            covers[slug] = max(
-                range(len(photographed)),
-                key=lambda i: len(favorites.intersection(clean_pokemons(photographed[i][0]))),
-            )
         gallery_items = [
             f'<a class="prefecture-card-photo" href="/manholes/{quote(str(record.get("id", "")))}/" '
             f'aria-label="{escape_attr(_caption(record))}のポケふたの詳細を開く">'
@@ -1870,6 +1819,21 @@ def build_index_page(
   </style>
 </head>
 <body>
+  {_atlas_loader()}
+  {_shared_analytics_script()}
+  <script>
+    function initPrefectureAnalytics() {{
+      window.PokefutaAnalytics.init({{
+        ...window.PrefAtlasTest?.params,
+        page_path: '/prefectures/',
+        site_type: 'map',
+        page_type: 'prefecture_index'
+      }});
+      window.PrefAtlasTest?.measure();
+    }}
+    if (window.PrefAtlasTest?.assignment) window.PrefAtlasTest.assignment.then(initPrefectureAnalytics);
+    else initPrefectureAnalytics();
+  </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
@@ -1896,23 +1860,16 @@ def build_index_page(
     {regions_html}
     <footer><a href="/summary/">全国のポケふた一覧へ戻る</a></footer>
   </main>
-  <script src="/assets/analytics.js?v=20261018a"></script>
   <script>
-    window.PokefutaAnalytics.init({{
-      page_path: '/prefectures/',
-      site_type: 'map',
-      page_type: 'prefecture_index'
-    }});
     window.PokefutaAnalytics.bindClickTracking({{
       event_category: 'prefecture_growth',
       surface: 'prefectures_index'
     }});
   </script>
-  {_atlas_loader()}
 </body>
 </html>
 """
-    return _experiment_page(html, "index", covers) if experiment else html
+    return html
 
 
 def _prefecture_official_url(records: list[dict]) -> str:
@@ -2155,49 +2112,6 @@ def _municipality_link_item(name: str, count: int, path: str | None) -> str:
         if path else f'<strong>{escape(name)}</strong>'
     )
     return f'<li>{label}<span>{count}枚</span></li>'
-
-
-def _list_breakdown(records: list[dict]) -> str:
-    """写真版の市区町村索引。各自治体の先頭カードへ移動する。"""
-    installed = [r for r in records if r.get("installed") is not False]
-    counts: Counter[str] = Counter()
-    anchors = {}
-    for record in sorted(installed, key=_manhole_sort_key):
-        name = coverage_name(record)
-        if not name:
-            continue
-        counts[name] += 1
-        anchors.setdefault(name, "#manhole-" + quote(str(record.get("id", "")).strip(), safe=""))
-    municipalities = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
-    if not municipalities:
-        return ""
-    items = "".join(
-        _municipality_link_item(name, count, anchors[name])
-        for name, count in municipalities
-    )
-    return (
-        '<details id="pref-cities" class="list-breakdown"' + (' open' if len(municipalities) <= 8 else '') + '>'
-        f'<summary>市区町村から探す（{len(municipalities)}）</summary>'
-        f'<ul class="municipality-names">{items}</ul></details>'
-    )
-
-
-def _next_stops(records: list[dict]) -> dict:
-    """実測時間・旅程のない県で、設置済みの地点から直線距離が短い順に候補を出す。"""
-    stops = [
-        r for r in records if r.get("installed") is not False
-        and isinstance(r.get("lat"), (int, float)) and isinstance(r.get("lng"), (int, float))
-    ]
-    if len(stops) < 2:
-        return {}
-    result = {}
-    for start in stops:
-        nearby = sorted(
-            (distance_km(start["lat"], start["lng"], end["lat"], end["lng"]), str(end["id"]))
-            for end in stops if end["id"] != start["id"]
-        )
-        result[str(start["id"])] = [[mid, round(km * 1000)] for km, mid in nearby[:3]]
-    return result
 
 
 def _municipality_guide(
@@ -3069,7 +2983,6 @@ def _map_script(
     campaign_params: str,
     event_prefix: str = "prefecture",
     track_fn: str = "trackPrefectureEvent",
-    *, experiment: bool = False,
 ) -> str:
     """設置マップ（Leaflet）の初期化。地図要素の id は `prefecture-map` で共通。
 
@@ -3077,11 +2990,6 @@ def _map_script(
     """
     # 呼び出し元が凡例用に付けた tile_url はそのまま使い、無ければ同じ規則で付ける
     map_points = with_map_tiles(map_points)
-    direction = (
-        "document.documentElement.dataset.prefVariant === 'b' && !point.is_preinstall"
-        " ? 'https://www.google.com/maps/dir/?api=1&destination=' + point.lat + '%2C' + point.lng : "
-        if experiment else ""
-    )
     return f"""  <script>
     const points = {json_for_script(map_points)};
     const campaignParams = {json_for_script(campaign_params)};
@@ -3109,7 +3017,7 @@ def _map_script(
         const photoState = point.is_preinstall
           ? 'preinstall'
           : (point.photo_url ? 'has_photo' : 'missing');
-        const googleMapsUrl = {direction}'https://www.google.com/maps/search/?api=1&query=' + point.lat + ',' + point.lng;
+        const googleMapsUrl = 'https://www.google.com/maps/search/?api=1&query=' + point.lat + ',' + point.lng;
         // Android で Google マップのピンに出す名前（assets/geo-link.js）。manhole_records.geo_label と同じ形
         const geoName = String(point.name || '').replace('/', ' ');
         const geoLabel = ['ポケふた', point.pokemons.some(function(p) {{ return geoName.indexOf(p) >= 0; }})
@@ -3222,7 +3130,6 @@ def build_page(
     parks: list[dict] | None = None,
     park_total: int = 0,
     design_tag_groups: dict[str, dict] | None = None,
-    *, experiment: bool = False,
 ) -> str:
     """parks: この県のポケモン公園（pokemon_parks.load_parks の県の分）。park_total は全国の数。"""
     photos = photos or {}
@@ -3545,39 +3452,28 @@ def build_page(
 {PAGE_CSS}{rakuten.CARD_CSS if affiliate_card_html else ""}  </style>
 </head>
 <body>
+  {_atlas_loader(prefecture) if installed_count else ""}
+  {_shared_analytics_script()}
+  <script>
+    function initPrefectureAnalytics() {{
+      window.PokefutaAnalytics.init({{
+        ...window.PrefAtlasTest?.params,
+        'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
+        site_type: 'map',
+        page_type: 'prefecture',
+        prefecture: {json_for_script(slug)}
+      }});
+      window.PrefAtlasTest?.measure();
+    }}
+    if (window.PrefAtlasTest?.assignment) window.PrefAtlasTest.assignment.then(initPrefectureAnalytics);
+    else initPrefectureAnalytics();
+  </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
       <a href="/">ポケふた図鑑</a><span>›</span>
       <a href="/prefectures/">都道府県一覧</a><span>›</span>
       <span>{escape(prefecture)}</span>
     </nav>
-    <script data-pref="{escape_attr(prefecture)}">
-      (() => {{
-        const key = 'pokefuta:trip-preview:v1';
-        const anchor = document.currentScript;
-        let frame;
-        function syncPreview() {{
-          let enabled = false;
-          try {{
-            const atlas = {json_for_script(bool(installed_count))} && localStorage.getItem('pokefuta:atlas:v1') === 'on';
-            enabled = !atlas && localStorage.getItem(key) === 'on';
-          }} catch {{}}
-          if (!enabled) {{
-            frame?.remove();
-            frame = null;
-          }} else if (!frame) {{
-            frame = document.createElement('iframe');
-            frame.title = '旅行プランナー（プレビュー）';
-            frame.style.cssText = 'display:block;width:100%;border:0;height:0';
-            frame.src = '/trip/preview/#' + encodeURIComponent(anchor.dataset.pref);
-            anchor.after(frame);
-          }}
-        }}
-        window.addEventListener('pageshow', syncPreview);
-        window.addEventListener('storage', syncPreview);
-        syncPreview();
-      }})();
-    </script>
     <header class="hero prefecture-hero">
       <div class="hero-heading">
         <p class="hero-kicker">都道府県別 ポケふたガイド</p>
@@ -3601,14 +3497,7 @@ def build_page(
 {main_sections_html}
     <footer>{f'<p class="footer-official">{official_cta}</p>' if official_cta else ""}<a href="/summary/">全国のポケふた一覧へ戻る</a></footer>
   </main>
-  <script src="/assets/analytics.js?v=20261018a"></script>
   <script>
-    window.PokefutaAnalytics.init({{
-      'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
-      site_type: 'map',
-      page_type: 'prefecture',
-      prefecture: {json_for_script(slug)}
-    }});
     const prefectureEventDefaults = {{
       event_category: 'prefecture_growth',
       surface: 'prefecture_page',
@@ -3638,17 +3527,10 @@ def build_page(
   </script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-{_map_script(map_points, campaign_params(slug), experiment=experiment and bool(installed_count))}
-{_atlas_loader(prefecture) if installed_count else ""}
+{_map_script(map_points, campaign_params(slug))}
 </body>
 </html>
 """
-    if experiment and installed_count:
-        places = {str(r.get("id", "")): coverage_name(r) for r in installed_records}
-        next_stops = {} if duration_html or trip_links or visit_guide_html else _next_stops(installed_records)
-        return _experiment_page(
-            html, "detail", {"places": places, "nearby": next_stops}, _list_breakdown(installed_records),
-        )
     return html
 
 
@@ -3667,7 +3549,6 @@ def generate_all(
     oshi: dict[str, dict] | None = None,
     parks: list[dict] | None = None,
     design_tag_groups: dict[str, dict] | None = None,
-    *, experiment: str = "off",
 ) -> int:
     photos = photos or {}
     parks_by_pref: dict[str, list[dict]] = {}
@@ -3712,13 +3593,12 @@ def generate_all(
             parks_by_pref.get(prefecture),
             len(parks or []),
             design_tag_groups,
-            experiment=experiment == "detail",
         )
         (out_dir / "index.html").write_text(html, encoding="utf-8")
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.html").write_text(
         build_index_page(
-            records_by_pref, photos, trivia, events, pokemon_slugs, oshi, experiment=experiment == "index",
+            records_by_pref, photos, trivia, events, pokemon_slugs, oshi,
         ), encoding="utf-8"
     )
     (output_dir / "atlas.json").write_text(
@@ -3740,7 +3620,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--design-manholes", type=Path, default=DEFAULT_DESIGN_MANHOLES)
     parser.add_argument("--wanted", type=Path, default=ROOT / "dataset" / "provisional_wanted.json")
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
-    parser.add_argument("--experiment", choices=("off", "index", "detail"), default=active_experiment(datetime.now(JST)))
     return parser.parse_args()
 
 
@@ -3791,7 +3670,6 @@ def main() -> int:
         load_oshi(args.oshi),
         pokemon_parks.load_parks(),
         design_tag_groups,
-        experiment=args.experiment,
     )
     print(
         f"[generate_prefecture_pages] wrote {count} pages to "

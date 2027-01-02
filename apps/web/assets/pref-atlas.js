@@ -1,4 +1,3 @@
-// Loaded only for browsers which have explicitly opted in.
 const el = (tag, cls = '', text = '') => {
   const node = document.createElement(tag);
   node.className = cls;
@@ -31,13 +30,17 @@ function searchBox(label, update) {
 function heading(title, tag) {
   const head = el('div','at-head');
   const line = el('div','at-meta',tag);
-  line.append(link('/assets/pref-preview.html', '表示設定', 'at-settings'));
+  if (window.PrefAtlasTest?.manual) line.append(link('/assets/pref-preview.html', '表示設定', 'at-settings'));
   head.append(line, el('h1','',title));
   return head;
 }
-function rememberQuery(value) {
+function rememberQuery(value, area = '', official = false) {
   const u = new URL(location.href);
-  u.hash = value ? 'find=' + encodeURIComponent(value) : '';
+  const filters = new URLSearchParams();
+  if (value || area || official) filters.set('find', value);
+  if (area) filters.set('area', area);
+  if (official) filters.set('official', '1');
+  u.hash = filters.toString();
   if (u.href !== location.href) history.replaceState(history.state, '', u);
 }
 const initialQuery = () => new URLSearchParams(location.hash.slice(1)).get('find') || '';
@@ -94,7 +97,7 @@ function japan(rows, paths, choose) {
   inset.classList.add('at-cut');
   svg.append(inset);
   const controls = el('div','at-zoom');
-  function zoom(region) {
+  function zoom(region, activeFilter = '全国') {
     const [x,y,w,h] = frames[region];
     const all = region === '全国';
     svg.setAttribute('viewBox',[x,y,w,h].join(' '));
@@ -119,17 +122,15 @@ function japan(rows, paths, choose) {
     }
     inset.setAttribute('d',all ? 'M-964 -556 H-346 L-105 -800 V-935' :
       region === '九州・沖縄' ? 'M-595 267 V377 L-535 411 H-308' : '');
-    for (const b of controls.children) b.setAttribute('aria-pressed',String(b.textContent===region));
+    for (const b of controls.children) b.setAttribute('aria-pressed',String(b.textContent === activeFilter));
   }
-  for (const region of Object.keys(frames)) controls.append(button(region,()=>zoom(region)));
+  for (const region of Object.keys(frames)) controls.append(button(region,()=>choose(region)));
   zoom('全国');
   const wrap = el('div','at-chart');
   wrap.append(controls,svg);
-  return wrap;
+  return {wrap, zoom};
 }
-async function index(main) {
-  const [rows, paths] = await Promise.all(['/prefectures/atlas.json','/assets/pref-atlas-map.json']
-    .map(url=>fetch(url).then(r=>r.json())));
+function index(main, [rows, paths]) {
   if (rows.length !== labels.length || !rows.every(r=>paths[r.prefecture])) return;
   const photos = new Map();
   for (const a of main.querySelectorAll('a.prefecture-card-photo')) {
@@ -164,8 +165,15 @@ async function index(main) {
   const filters = el('div','at-filters');
   const counts = el('div','at-total');
   counts.setAttribute('role','status');
+  const saved = new URLSearchParams(location.hash.slice(1)).get('area');
+  let area = rows.some(r => r.prefecture === saved || r.region === saved) ? saved : '';
+  const exactPref = q => rows.find(r => r.prefecture === q || r.prefecture.replace(/[都府県]$/, '') === q);
+  const isLocation = q => q && rows.some(r => normalize(r.prefecture).includes(q) || normalize(r.region).includes(q));
   const map = japan(rows, paths, name => {
-    setSearch(name);
+    if (isLocation(normalize(input.value))) input.value = '';
+    area = name === '全国' || name === area ? '' : name;
+    render();
+    if (Object.hasOwn(frames, name)) return;
     root.scrollIntoView({block:'start'});
     if (matchMedia('(max-width:800px)').matches) {
       side.classList.remove('is-open');
@@ -179,20 +187,28 @@ async function index(main) {
     if (side.classList.contains('is-open')) root.scrollIntoView({block:'start'});
   },'at-map-toggle');
   mapToggle.setAttribute('aria-expanded','false');
-  const search = searchBox('都道府県・ポケモン名で探す', () => render());
+  const search = searchBox('都道府県・ポケモン名で探す', value => {
+    if (exactPref(normalize(value))) area = '';
+    render();
+  });
   const input = search.querySelector('input');
   input.value = initialQuery();
   const controls = el('div','at-controls');
-  controls.append(search, mapToggle);
-  let official = false;
+  const chip = button('', () => {
+    area = '';
+    render();
+    input.focus();
+  }, 'at-area');
+  controls.append(search, mapToggle, chip);
+  let official = new URLSearchParams(location.hash.slice(1)).get('official') === '1';
   const all = button('すべて 47', () => setSearch(''));
   const stars = button('公式の推しだけ ' + rows.filter(r=>r.oshi).length, () => {
-    official = true;
-    input.value = '';
+    official = !official;
     render();
   });
   function setSearch(value) {
     official = false;
+    area = '';
     input.value = value;
     render();
   }
@@ -209,17 +225,24 @@ async function index(main) {
     row.tile.onpointerenter = row.tile.onfocus = () => spotlight(row);
     row.tile.onpointerleave = row.tile.onblur = () => focus.replaceChildren();
   }
-  side.append(el('h2','','地図から選ぶ'),map);
+  side.append(el('h2','','地図から選ぶ'),map.wrap);
   const clear = button('全47都道府県に戻す', () => setSearch(''),'at-clear');
   side.append(focus,clear,link('https://www.gsi.go.jp/kankyochiri/gm_jpn.html',
     '地球地図日本（国土地理院）を加工・一部離島を省略、沖縄は別枠','at-credit'));
   function render() {
     const q = normalize(input.value);
-    const exact = rows.find(r=>r.prefecture === q || r.prefecture.replace(/[都府県]$/, '') === q);
-    if (q || location.hash.startsWith('#find=')) rememberQuery(input.value.trim());
-    all.setAttribute('aria-pressed',String(!official && !q));
+    const exact = exactPref(q);
+    const selected = rows.find(r => r.prefecture === area) || exact;
+    const region = rows.find(r => normalize(r.region) === q)?.region;
+    map.zoom(selected?.region || area || region || '全国', area || (isLocation(q) ? null : '全国'));
+    chip.hidden = !area;
+    chip.textContent = area + ' ×';
+    chip.setAttribute('aria-label', area + 'の絞り込みを解除');
+    input.placeholder = area ? 'ポケモン名で絞り込む' : '都道府県・ポケモン名で探す';
+    if (area || q || official || location.hash.startsWith('#find=')) rememberQuery(input.value.trim(), area, official);
+    all.setAttribute('aria-pressed',String(!area && !official && !q));
     stars.setAttribute('aria-pressed',String(official));
-    clear.hidden = !q && !official;
+    clear.hidden = !area && !q && !official;
     let count = 0, total = 0, previous = '';
     const fragment = document.createDocumentFragment();
     for (const row of rows) {
@@ -227,8 +250,10 @@ async function index(main) {
       const names = [...new Set([...favorites,...row.pokemon])];
       const byArea = exact ? row === exact : !q || normalize(row.prefecture).includes(q) || normalize(row.region).includes(q);
       const matches = byArea ? (favorites.length ? favorites : names.slice(0,3)) :
-        names.filter(n => normalize(n).includes(q));
-      const show = (byArea || matches.length) && (!official || favorites.length);
+        (official ? favorites : names).filter(n => normalize(n).includes(q));
+      row.tile.setAttribute('aria-pressed', String(selected === row));
+      const inArea = !area || row.prefecture === area || row.region === area;
+      const show = inArea && (byArea || matches.length) && (!official || favorites.length);
       row.tile.classList.toggle('off',!show);
       if (!show) continue;
       count++;
@@ -282,7 +307,7 @@ async function index(main) {
         if (strip.childElementCount) fragment.append(strip);
       }
     }
-    counts.textContent = q ? count + '地域・' + total + '枚' : count + '都道府県';
+    counts.textContent = q || area ? count + '地域・' + total + '枚' : count + '都道府県';
     caption.textContent = q ? '県名で地図へ、下に並ぶ写真でふたの詳細へ。' : '★ は公式の推し。他の県はふたによく登場するポケモン';
     if (!count) fragment.append(el('p','','該当する県がありません。'),button('条件をクリア',()=>setSearch(''),'at-clear'));
     results.replaceChildren(fragment);
@@ -494,8 +519,8 @@ function detail(main, region) {
     }
   }).observe(target);
 }
-export function start(region) {
+export function start(region, data) {
   const main = document.querySelector('main.page');
   if (!main || main.classList.contains('atlas-page')) return;
-  return region ? detail(main,region) : index(main);
+  return region ? detail(main,region) : index(main, data);
 }

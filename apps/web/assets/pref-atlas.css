@@ -138,5 +138,10 @@
 .at-japan .okinawa.off path{color:#cbd8d9}
 .at-japan .okinawa text{fill:#873251;stroke:#fff;stroke-width:.18em}
 .at-japan .okinawa text:hover{text-decoration:underline}
-.at-japan g:focus-visible{outline:none}
+.at-japan g:focus-visible{outline:3px solid #33216e;outline-offset:4px}
 .at-japan g path{stroke-linejoin:round}
+.at-controls{flex-wrap:wrap}
+.at-controls .at-search{flex-basis:60%}
+.at-controls .at-area{flex-basis:100%;padding:7px 12px;text-align:left;border-radius:10px;font-weight:700;background:#e6f4f1;color:#135950}
+.at-area[hidden]{display:none}
+.at-japan g[aria-pressed=true] path{fill:#f7b333;stroke:#753c13;stroke-width:2px}

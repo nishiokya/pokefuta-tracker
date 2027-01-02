@@ -13,33 +13,37 @@ button{width:100%;background:#49388e;color:white;font:inherit;font-weight:bold;b
 <small>ポケふた図鑑　／　プレビュー設定</small>
 <h1>ご当地ポケモンと県別マップ</h1>
 <p role="status">設定にはJavaScriptが必要です。</p>
-<button disabled>新しい表示を試す</button>
+<button disabled data-mode="on">新しい表示を試す</button>
+<button disabled data-mode="off">従来の表示を試す</button>
+<button disabled data-mode="">自動に戻す</button>
 <a href="/prefectures/">47都道府県から探す →</a>
 <a href="/prefectures/niigata/">新潟県の地図を見る →</a>
-<small>このブラウザだけに適用されます。新しい表示では旅行プランナーを一時的に隠します。</small>
-<a href="/trip/preview/">旅行プランナーの設定</a>
+<small>このブラウザだけに適用されます。手動で表示を選んでいる間は比較の対象外です。</small>
 </main>
 <script>
 const key = 'pokefuta:atlas:v1';
-const button = document.querySelector('button');
 const statusText = document.querySelector('[role=status]');
-function sync(toggle) {
+function sync() {
   try {
-    const active = localStorage.getItem(key) === 'on';
-    if (toggle) {
-      if (active) localStorage.removeItem(key);
-      else localStorage.setItem(key, 'on');
+    const mode = localStorage.getItem(key) || '';
+    statusText.textContent = mode === 'on' ? '新しい表示に固定中' : mode === 'off' ? '従来の表示に固定中' : '自動設定中';
+    for (const button of document.querySelectorAll('button')) {
+      button.disabled = button.dataset.mode === mode;
+      button.onclick = () => {
+        try {
+          if (button.dataset.mode) localStorage.setItem(key, button.dataset.mode);
+          else localStorage.removeItem(key);
+          sync();
+        } catch {
+          statusText.textContent = '設定を保存できませんでした。ブラウザの保存設定を確認してください。';
+        }
+      };
     }
-    const on = localStorage.getItem(key) === 'on';
-    button.disabled = false;
-    button.textContent = on ? '従来の表示に戻す' : '新しい表示を試す';
-    statusText.textContent = on ? '新しい表示がオンです。' : '現在は従来の表示です。';
   } catch {
     statusText.textContent = 'ブラウザの保存設定を確認してください。';
   }
 }
-button.onclick = () => sync(true);
-for (const event of ['storage','pageshow']) addEventListener(event, () => sync(false));
-sync(false);
+for (const event of ['storage','pageshow']) addEventListener(event, sync);
+sync();
 </script>
 </html>
