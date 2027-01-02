@@ -313,10 +313,10 @@ class FeaturePageTests(unittest.TestCase):
         self.assertNotIn('href="/features/okinawa-test/"', themes)
 
     def test_index_themes_show_snow_and_plush_and_handle_empty_feeds(self) -> None:
-        tagged = {
+        tagged = {"features": {
             "plush": {"photos": [{"id": "plush-1"}, {"id": "plush-2"}]},
             "snow": {"photos": [{"id": "snow-1"}]},
-        }
+        }}
         for index in (MODULE.build_index_page([], tagged=tagged), MODULE.build_index_page([])):
             for path in ("/gallery/", "/gallery/plush/", "/gallery/snow/"):
                 self.assertIn(f'href="{path}"', index)
@@ -351,6 +351,12 @@ class FeaturePageTests(unittest.TestCase):
         self.assertEqual(index.count(" checked>"), 1)
         self.assertNotIn("/trip/unmeasured/", index)
         self.assertIn("全国7枚の集計", index)
+        # 風景写真は、蓋ごとの並びの先頭、無ければ全国の新しい順から出す
+        tagged = {"by_manhole": {"6": {"landscape": {"photos": [{"id": "place-6"}]}}},
+                  "features": {"landscape": {"photos": [{"manhole_id": 1, "id": "new-1"}]}}}
+        scenic = MODULE.build_index_page([], tagged=tagged, records=records, areas=areas, durations=durations)
+        self.assertIn("/api/photo/place-6?size=small", scenic)
+        self.assertIn("/api/photo/new-1?size=small", scenic)
         # 風景写真が無いときの蓋は、切り抜かない指定のクラスを付ける
         with unittest.mock.patch.object(MODULE.pref, "tile_image_url", return_value="/manhole/image/1_lid.jpeg"):
             with_lids = MODULE.build_index_page([], records=records, areas=areas, durations=durations)
