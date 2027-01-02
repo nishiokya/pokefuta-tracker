@@ -167,7 +167,8 @@ async function index(main) {
     if (matchMedia('(max-width:800px)').matches) {
       side.classList.remove('is-open');
       mapToggle.setAttribute('aria-expanded','false');
-
+      const selected = results.querySelector('.at-place');
+      (selected || mapToggle).focus({preventScroll:true});
     }
   });
   const mapToggle = button('日本地図', () => {
