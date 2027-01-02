@@ -355,6 +355,14 @@ class ImportDesignManholesTests(unittest.TestCase):
             source,
         )
 
+    def test_public_map_shows_linked_photo_in_character_popup(self):
+        """設置場所にひも付いた投稿の写真は、ピンだけでなく吹き出しにも出す。"""
+        source = (ROOT / "apps/web/gmanhole_map.html").read_text(encoding="utf-8")
+        popup = source.split("function buildCharacterPopup(d){", 1)[1].split("function buildCommunityPopup(d){", 1)[0]
+
+        self.assertIn("latestLinkedPhoto(d, 'character')", popup)
+        self.assertIn("photoUrl: photo ?", popup)
+
     def test_pages_deploy_copies_public_dataset(self):
         workflow = (ROOT / ".github/workflows/pages-deploy.yml").read_text(encoding="utf-8")
 
