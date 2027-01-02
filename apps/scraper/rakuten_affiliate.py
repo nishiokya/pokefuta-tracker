@@ -11,6 +11,11 @@ from typing import NamedTuple
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
+if __package__:
+    from .affiliate_config import CONFIG, attributes, settings
+else:
+    from affiliate_config import CONFIG, attributes, settings
+
 AFFILIATE_ID = "59e54b6b.42820fd9.59e54b6c.866c5f88"
 # 楽天アフィリエイトのテキストリンク生成ツールが付ける表示パラメータ。
 LINK_SUFFIX = "&link_type=text&ut=eyJwYWdlIjoidXJsIiwidHlwZSI6InRleHQiLCJjb2wiOjF9"
@@ -20,65 +25,15 @@ CAR_TOP_URL = "https://travel.rakuten.co.jp/cars/"
 
 # 楽天レンタカーの県別ページは /cars/area/<地方>/<県>/。2026-11 にトップの地図から取った。
 # 北海道・沖縄には県別ページが無く、地方ページ（travel.rakuten.co.jp/cars/area/<県>/）だけ。
-CAR_REGIONS = {
-    **dict.fromkeys(("aomori", "iwate", "miyagi", "akita", "yamagata", "fukushima"), "tohoku"),
-    **dict.fromkeys(("ibaraki", "tochigi", "gunma", "saitama", "chiba", "tokyo", "kanagawa"), "kanto"),
-    **dict.fromkeys(
-        ("niigata", "toyama", "ishikawa", "fukui", "yamanashi", "nagano", "gifu", "shizuoka", "aichi"),
-        "chubu",
-    ),
-    **dict.fromkeys(("mie", "shiga", "kyoto", "osaka", "hyogo", "nara", "wakayama"), "kinki"),
-    **dict.fromkeys(
-        ("tottori", "shimane", "okayama", "hiroshima", "yamaguchi", "tokushima", "kagawa", "ehime", "kochi"),
-        "chu-shikoku",
-    ),
-    **dict.fromkeys(
-        ("fukuoka", "saga", "nagasaki", "kumamoto", "oita", "miyazaki", "kagoshima"), "kyushu"
-    ),
-}
+CAR_REGIONS = CONFIG["car_regions"]
 
 # 宿は県より狭い楽天トラベルの地区（/yado/<県>/<地区>.html）へ送る。地区は市町村と1対1ではないので、
 # 宿の地名がその地区のページに出てくることを確かめて手で対応させる（2026-11-24）。
 # 載っていない旅のエリア・市町村は県の宿ページへ。
-TRIP_HOTEL_AREAS = {
-    "higashiosaka": "osaka/toubu",
-    "tokorozawa": "saitama/tokorozawa",
-    "ikaruga": "nara/hokubu",  # 法隆寺周辺の宿はこの地区
-    "yokohama": "kanagawa/yokohama",
-    "machida": "tokyo/nishi",
-    "katori": "chiba/choshi",  # 佐原の宿はこの地区
-    "noto": "ishikawa/noto",
-    "ibusuki": "kagoshima/nansatsu",
-    "shimonoseki": "yamaguchi/shimonoseki",
-    "dazaifu": "fukuoka/fukuoka",
-    "saga": "saga/saga",
-    "toyama": "toyama/toyama",
-    "uji": "kyoto/nannbu",
-    "ojiya": "niigata/kita",  # 小千谷を含む地区が無いので、隣の長岡の地区
-    "ogasawara": "tokyo/Ogasawara",
-    "awaji": "hyogo/awaji",
-    "naruto": "tokushima/tokushima",
-    "utsunomiya": "tochigi/utsunomiya",
-    "koka": "shiga/shigaraki",
-    "kurashiki": "okayama/kurashiki",
-    "toyohashi": "aichi/mikawawan",
-    "kyoto": "kyoto/shi",
-    "kitakyushu": "fukuoka/kitakyusyu",
-}
-# キーは市町村ページのパス（/municipalities/<県>/<市>/）
-MUNICIPALITY_HOTEL_AREAS = {
-    "aichi/toyohashi": "aichi/mikawawan",
-    "fukuoka/dazaifu": "fukuoka/fukuoka",
-    "fukuoka/kitakyushu": "fukuoka/kitakyusyu",
-    "kyoto/kyoto": "kyoto/shi",
-    "kyoto/uji": "kyoto/nannbu",
-    "shiga/koka": "shiga/shigaraki",
-    "tokyo/machida": "tokyo/nishi",
-    "tokyo/ogasawara": "tokyo/Ogasawara",
-}
-# 本土のレンタカーが旅の役に立たないところ（船で渡る島）。レンタカーのボタンを出さない。
-NO_CAR_TRIPS = {"ogasawara"}
-NO_CAR_MUNICIPALITIES = {"tokyo/ogasawara"}
+TRIP_HOTEL_AREAS = CONFIG["trip_hotels"]
+MUNICIPALITY_HOTEL_AREAS = CONFIG["municipality_hotels"]
+NO_CAR_TRIPS = set(CONFIG["no_car_trips"])
+NO_CAR_MUNICIPALITIES = set(CONFIG["no_car_municipalities"])
 
 
 class Experience(NamedTuple):
@@ -89,26 +44,12 @@ class Experience(NamedTuple):
 
 # 設置地点IDで選ぶ。県全体に勧めにくい離島は島のページだけに限定。
 # 楽天トラベル観光体験の日本語商品ページで公開・受付状態を確認して追加する。
-_KANMON = Experience(59648, "北九州・下関の観光パス", "海峡の両岸を巡るなら")
-EXPERIENCES = {
-    "211": Experience(35135, "角川武蔵野ミュージアム", "東所沢で美術館にも立ち寄るなら"),
-    "163": Experience(63488, "京都水族館の入館券", "梅小路京都西駅で途中下車するなら"),
-    "201": _KANMON,
-    "289": _KANMON,
-    "203": Experience(56254, "淡路島のドラゴンクエスト アイランド", "島の北部で遊ぶ時間を取るなら"),
-    "272": Experience(62228, "釣って見つけるぼうけんの国 豊橋店", "雨の日に屋内で釣りを楽しむなら"),
-    "174": Experience(26085, "那覇で琉装体験", "国際通りの散策に合わせて"),
-    "474": Experience(22076, "仙台うみの杜水族館の入場券", "仙台の海沿いを巡るなら"),
-}
-ISLAND_EXPERIENCES = {
-    "153": Experience(54302, "父島の星空観察ツアー", "ふたを巡った日の夜に"),
-}
-
-
 def experience_for(ids: Iterable[str], *, prefecture_page: bool = False) -> Experience | None:
     present = set(map(str, ids))
-    choices = EXPERIENCES if prefecture_page else EXPERIENCES | ISLAND_EXPERIENCES
-    return next((item for key, item in choices.items() if key in present), None)
+    for key, item in CONFIG["experiences"].items():
+        if key in present and item.get("enabled", True) and not (prefecture_page and item["island"]):
+            return Experience(item["product_id"], item["title"], item["context"])
+    return None
 
 
 EXPERIENCE_CSS = """
@@ -183,30 +124,39 @@ def car_url(pref_slug: str) -> str:
     return CAR_TOP_URL
 
 
-def _links(pref_slug: str, prefecture: str, hotel_area: str, place: str, car: bool) -> list[tuple[str, str, str]]:
+def _links(pref_slug: str, prefecture: str, hotel_area: str, place: str, car: bool) -> dict[str, tuple[str, str, str]]:
     """(destination, 楽天のURL, 地名つきのラベル)。宿は地区（hotel_area）があればそこへ、無ければ県、県も無ければ全国。"""
     where = prefecture or "旅先"
     hotel = hotel_url(pref_slug, hotel_area) if pref_slug else HOTEL_JAPAN_URL
     hotel_where = place if hotel_area and place else where
-    links = [
-        ("rakuten_hotel", hotel, f"{hotel_where}の宿を探す"),
-        ("rakuten_rental_car", car_url(pref_slug) if pref_slug else CAR_TOP_URL, f"{where}のレンタカーを探す"),
-    ]
-    return links[: 2 if car else 1]
+    choices = {"hotel": ("rakuten_hotel", hotel, f"{hotel_where}の宿を探す")}
+    if car:
+        choices["car"] = ("rakuten_rental_car", car_url(pref_slug) if pref_slug else CAR_TOP_URL, f"{where}のレンタカーを探す")
+    return choices
 
 
-def _attrs(url: str, event: str, surface: str, destination: str) -> str:
+def _selection(policy, pref_slug, prefecture, hotel_area, place, car, experience):
+    if not policy.get("enabled", True):
+        return [], None
+    choices = _links(pref_slug, prefecture, hotel_area, place, car)
+    links = [choices[key] for key in policy["links"] if key in choices]
+    if "experience" not in policy["links"]:
+        experience = None
+    return links, experience
+
+
+def _attrs(policy: dict, url: str, event: str, surface: str, destination: str) -> str:
     return (
         f'href="{escape(link(url), {chr(34): "&quot;"})}" target="_blank" rel="nofollow sponsored noopener" '
-        f'data-track="{escape(event)}" data-surface="{escape(surface)}" data-destination="{destination}"'
+        f'data-track="{escape(event)}" data-surface="{escape(surface)}" data-destination="{destination}"{attributes(policy, surface, destination)}'
     )
 
 
-def _experience_html(experience: Experience | None, event: str, surface: str) -> str:
+def _experience_html(policy: dict, experience: Experience | None, event: str, surface: str) -> str:
     if not experience:
         return ""
     url = f"https://experiences.travel.rakuten.co.jp/experiences/{experience.product_id}"
-    attrs = _attrs(url, event, surface, "rakuten_experience")
+    attrs = _attrs(policy, url, event, surface, "rakuten_experience")
     return (
         f'<div class="rakuten-experience"><span>{escape(experience.context)}</span>'
         f'<a {attrs}>{escape(experience.title)}</a></div>'
@@ -224,6 +174,7 @@ def block_html(
     place: str = "",
     car: bool = True,
     experience: Experience | None = None,
+    page: str = "ja/trip",
     sp_only: bool = False,
 ) -> str:
     """「広告・楽天トラベル」の枠。県が分かればその県の宿・レンタカー、無ければ全国。
@@ -231,15 +182,21 @@ def block_html(
     hotel_area（楽天の地区）があれば、宿だけはその地区へ送り、ボタンの地名を place にする。
     sp_only: 同じページに PC 用の card_html を置くとき。PC（701px 以上）ではこの枠を隠す（CARD_CSS が要る）。
     """
+    policy = settings(page)
+    links, experience = _selection(policy, pref_slug, prefecture, hotel_area, place, car, experience)
+    if not links and not experience:
+        return ""
+    labels = policy.get("labels", {})
     items = "".join(
-        f"<a {_attrs(url, event, surface, destination)}>{escape(label)}</a>"
-        for destination, url, label in _links(pref_slug, prefecture, hotel_area, place, car)
+        f"<a {_attrs(policy, url, event, surface, destination)}>{escape(labels.get(destination, label))}</a>"
+        for destination, url, label in links
     )
+    lead = policy.get("lead", lead)
     cls = "rakuten-affiliate rakuten-affiliate--sp" if sp_only else "rakuten-affiliate"
     return (
         f'<aside class="{cls}" aria-label="広告">'
         f"<small>広告・楽天トラベル</small><p>{escape(lead)}</p>"
-        f'<div class="rakuten-affiliate-links">{items}</div>{_experience_html(experience, event, surface)}</aside>'
+        f'<div class="rakuten-affiliate-links">{items}</div>{_experience_html(policy, experience, event, surface)}</aside>'
     )
 
 
@@ -263,6 +220,7 @@ def card_html(
     place: str = "",
     car: bool = True,
     experience: Experience | None = None,
+    page: str = "ja/trip",
 ) -> str:
     """PC だけに出す「広告・楽天トラベル」の写真つきカード（CARD_CSS が要る）。写真はそのエリアの蓋（自前の画像）。
     楽天の画像は使わない。リンク先・計測は block_html と同じで、surface だけ分けて GA4 でカードと文字の枠を比べる。"""
@@ -271,13 +229,24 @@ def card_html(
         f'alt="{escape(image_alt, {chr(34): "&quot;"})}" loading="lazy" decoding="async" width="148" height="148"></span>'
         if image_url else '<span class="rakuten-card-photo" aria-hidden="true"></span>'
     )
+    policy = settings(page)
+    links, experience = _selection(policy, pref_slug, prefecture, hotel_area, place, car, experience)
+    if not links and not experience:
+        return ""
+    labels = policy.get("labels", {})
     items = "".join(
-        f"<a {_attrs(url, event, surface, destination)}><b>{escape(label)}</b>"
+        f"<a {_attrs(policy, url, event, surface, destination)}><b>{escape(labels.get(destination, label))}</b>"
         f"<span>{escape(CARD_SUBTEXT[destination])}・楽天トラベル</span></a>"
-        for destination, url, label in _links(pref_slug, prefecture, hotel_area, place, car)
+        for destination, url, label in links
     )
+    if "hotel" not in policy["links"]:
+        heading = f"{place or prefecture}のポケふた旅に"
+    if not {"hotel", "car"}.issubset(policy["links"]):
+        text = "楽天トラベルで旅の計画を立てる"
+    heading = policy.get("heading", heading)
+    text = policy.get("lead", text)
     return (
         '<aside class="rakuten-card" aria-label="広告">'
         f"{photo}<div><small>広告・楽天トラベル</small><p class='rakuten-card-title'>{escape(heading)}</p><p>{escape(text)}</p>"
-        f'<div class="rakuten-card-links">{items}</div>{_experience_html(experience, event, surface)}</div></aside>'
+        f'<div class="rakuten-card-links">{items}</div>{_experience_html(policy, experience, event, surface)}</div></aside>'
     )

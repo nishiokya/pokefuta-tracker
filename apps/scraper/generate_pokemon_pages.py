@@ -213,14 +213,18 @@ HERO_PLUSH_CSS = """
 
 def plush_link_html(display_name: str, query: str, slug_js: str) -> str:
     """「{名前}のぬいぐるみを楽天ブックスで探す」（広告）。楽天ブックスは楽天の直販で、転売・非公式品が混ざりにくい。"""
-    url = rakuten.link(rakuten.books_search_url(query))
+    policy = rakuten.settings("ja/pokemon/" + json.loads(slug_js))
+    if not policy.get("enabled", True):
+        return ""
+    tracking = rakuten.attributes(policy, "pokemon_lp", "rakuten_books")
+    url = rakuten.link(rakuten.books_search_url(policy.get("query", query)))
     return (
         '<aside class="rakuten-affiliate rakuten-affiliate--plush" aria-label="広告">'
         "<small>広告・楽天ブックス</small>"
         f"<p>{escape(display_name)}と一緒にポケふためぐりに</p>"
         '<div class="rakuten-affiliate-links">'
         f'<a href="{escape(url, {chr(34): "&quot;"})}" target="_blank" rel="nofollow sponsored noopener"'
-        f" onclick=\"trackEvent('pokemon_affiliate_click', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, destination: 'rakuten_books'}})\">"
+        f"{tracking} onclick=\"trackEvent('pokemon_affiliate_click', {{surface: 'pokemon_lp', pokemon_slug: {escape(slug_js, {chr(34): '&quot;'})}, destination: 'rakuten_books'}})\">"
         f"{escape(display_name)}のぬいぐるみを探す</a>"
         "</div></aside>"
     )

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import unittest
+from unittest.mock import patch
 
 from apps.scraper import generate_prefecture_pages as PREF
 from apps.scraper import rakuten_affiliate as MODULE
@@ -23,7 +24,9 @@ class RakutenAffiliateTest(unittest.TestCase):
         records = [{"id": "159"}, {"id": "163", "installed": False}]
         self.assertNotIn("rakuten_experience", PREF._affiliate_card_html("京都府", "kyoto", records))
         records[1]["installed"] = True
-        self.assertIn("京都水族館", PREF._affiliate_card_html("京都府", "kyoto", records))
+        self.assertNotIn("京都水族館", PREF._affiliate_card_html("京都府", "kyoto", records))
+        with patch.dict(MODULE.CONFIG["pages"], {"ja/prefectures/kyoto": {"links": ["experience"]}}):
+            self.assertIn("京都水族館", PREF._affiliate_card_html("京都府", "kyoto", records))
 
     def test_car_url_covers_every_prefecture(self) -> None:
         for slug in PREF.PREFECTURE_SLUGS.values():

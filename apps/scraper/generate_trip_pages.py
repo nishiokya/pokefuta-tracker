@@ -566,6 +566,7 @@ def _affiliate_html(area: dict, pref_slug: str) -> str:
     return rakuten.block_html(
         f"{area['name']}のポケふた旅に", event="trip_affiliate_click", surface="trip_area",
         prefecture=area["prefecture"], pref_slug=pref_slug,
+        page="ja/trip/" + area["slug"],
         experience=rakuten.experience_for(area.get("manhole_ids", [])),
         hotel_area=rakuten.TRIP_HOTEL_AREAS.get(area["slug"], ""), place=area["name"],
         car=area["slug"] not in rakuten.NO_CAR_TRIPS, sp_only=True,
@@ -588,6 +589,7 @@ def _affiliate_card_html(area: dict, pref_slug: str, route: list[dict]) -> str:
         event="trip_affiliate_click", surface="trip_area_card",
         prefecture=area["prefecture"], pref_slug=pref_slug,
         image_url=image_url, image_alt=image_alt,
+        page="ja/trip/" + area["slug"],
         experience=rakuten.experience_for(area.get("manhole_ids", [])),
         hotel_area=rakuten.TRIP_HOTEL_AREAS.get(area["slug"], ""), place=area["name"], car=car,
     )

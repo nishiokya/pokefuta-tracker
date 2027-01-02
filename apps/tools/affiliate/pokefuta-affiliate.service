@@ -1,0 +1,10 @@
+[Unit]
+Description=Review Pokefuta affiliate destinations
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/pokefuta-affiliate
+ExecStart=/usr/bin/python3 review.py --output reports
+TimeoutStartSec=45min
+NoNewPrivileges=yes
+PrivateTmp=yes

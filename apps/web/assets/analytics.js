@@ -55,8 +55,44 @@
     delete context.send_page_view;
   }
 
+  function affiliateParams(link) {
+    var data = link.dataset;
+    return {
+      affiliate_experiment: data.affiliateExperiment,
+      affiliate_variant: data.affiliateVariant,
+      surface: data.affiliateSurface,
+      destination: data.affiliate
+    };
+  }
+
+  // 表示領域に半分以上入ったリンクだけを、ページあたり各1回計測する。
+  function observeAffiliates() {
+    if (!enabled || !window.IntersectionObserver) return;
+    var links = document.querySelectorAll('a[data-affiliate]');
+    if (!links.length) return;
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) return;
+        observer.unobserve(entry.target);
+        trackEvent('affiliate_impression', affiliateParams(entry.target));
+      });
+    }, { threshold: 0.5 });
+    links.forEach(function (link) { observer.observe(link); });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', observeAffiliates, { once: true });
+  } else {
+    observeAffiliates();
+  }
+
   function trackEvent(name, params) {
     if (!enabled) return;
+    if (params && /_affiliate_click$/.test(name)) {
+      var link = Array.from(document.querySelectorAll('a[data-affiliate]')).find(function (el) {
+        return el.dataset.affiliate === params.destination && el.dataset.affiliateSurface === params.surface;
+      });
+      if (link) params = Object.assign(affiliateParams(link), params);
+    }
     window.gtag('event', name, Object.assign({}, context, params || {}));
   }
 

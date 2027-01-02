@@ -48,6 +48,8 @@ on:
       - 'apps/scraper/generate_municipality_pages.py' # municipality page generator + ranking
       - 'apps/scraper/visit_durations.py' # measured visit-time text (prefecture + municipality pages)
       - 'dataset/visit_durations.json' # measured visit times, built by apps/tools/build_visit_durations.py
+      - 'dataset/affiliate_links.json'
+      - 'apps/scraper/affiliate_config.py'
       - 'apps/scraper/kkday_affiliate.py' # KKday links on the zh-TW pages
       - 'apps/scraper/generate_trip_pages.py' # /trip/ feature page + per-area trip pages
       - 'apps/scraper/rakuten_affiliate.py' # Rakuten Travel hotel/car links (/trip/ + /municipalities/) and Rakuten Books plush search (Pokemon LP)
@@ -225,6 +227,7 @@ jobs:
             apps.scraper.test_build_visit_durations \
             apps.scraper.test_generate_trip_pages \
             apps.scraper.test_rakuten_affiliate \
+            apps.scraper.test_affiliate_review \
             apps.scraper.test_kkday_affiliate \
             apps.scraper.test_generate_feature_pages \
             apps.scraper.test_prefectures \

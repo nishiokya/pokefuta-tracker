@@ -10,11 +10,14 @@ from __future__ import annotations
 from html import escape
 from urllib.parse import quote
 
+if __package__:
+    from .affiliate_config import CONFIG, settings, attributes
+else:
+    from affiliate_config import CONFIG, settings, attributes
+
 # KKpartners のサイト番号（ポケふた図鑑）。リンクに付く公開の値
 CID = "29581"
 LANGS = ("zh-TW",)
-# トップ（県が決まっていない）の検索語
-TOP_QUERY = "JR PASS"
 
 CSS = """
     .kkday-affiliate { margin: 22px 0; padding: 12px 14px; border: 1px solid #ece4d7; border-radius: 14px;
@@ -35,22 +38,21 @@ def short_pref(name: str) -> str:
     return name[:-1] if name.endswith(("縣", "府", "都")) else name
 
 
-def block_html(lang: str, *, event: str, surface: str, pref: str = "") -> str:
+def block_html(lang: str, *, event: str, surface: str, pref: str = "", page: str = "") -> str:
     """「廣告・KKday」の枠。pref は繁体字の県名（無ければ全国）。対象外の言語では空文字。"""
     if lang not in LANGS:
         return ""
-    if pref:
-        place = short_pref(pref)
-        url = search_url(place)
-        lead = f"前往{place}尋找寶可夢人孔蓋時，可以在KKday預訂交通票券、景點門票與當地行程。"
-        label = f"在KKday查看{place}的行程與票券"
-    else:
-        url = search_url(TOP_QUERY)
-        lead = "規劃日本寶可夢人孔蓋之旅時，可以在KKday預訂JR PASS等鐵路周遊券。"
-        label = "在KKday查看JR PASS"
+    policy = settings(page or ("zh-TW/prefectures" if pref else "zh-TW/top"))
+    if not policy.get("enabled", True):
+        return ""
+    place = short_pref(pref)
+    url = search_url(policy.get("query", CONFIG["kkday_queries"].get(pref, place)))
+    lead = policy["lead"].replace("{place}", place)
+    label = policy["label"].replace("{place}", place)
+    tracking = attributes(policy, surface, "kkday")
     return (
         '<aside class="kkday-affiliate" aria-label="廣告"><small>廣告・KKday</small>'
         f"<p>{escape(lead)}</p>"
         f'<a href="{escape(url)}" target="_blank" rel="nofollow sponsored noopener" '
-        f"onclick=\"trackEvent('{event}',{{surface:'{surface}',destination:'kkday'}})\">{escape(label)}</a></aside>"
+        f"{tracking} onclick=\"trackEvent('{event}',{{surface:'{surface}',destination:'kkday'}})\">{escape(label)}</a></aside>"
     )

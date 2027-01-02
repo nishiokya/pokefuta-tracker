@@ -1,0 +1,39 @@
+import unittest
+from unittest.mock import patch
+
+from apps.scraper import affiliate_config as config, kkday_affiliate as kk, rakuten_affiliate as rt
+from apps.tools.affiliate.review import propose, targets
+
+
+class AffiliateReviewTest(unittest.TestCase):
+    def test_only_two_confirmed_days_create_proposal(self):
+        url = "https://experiences.travel.rakuten.co.jp/experiences/63488"
+        gone = {url: "gone"}
+        for reports in [[gone], [gone, {}], [gone, {url: "http-403"}], [gone, {url: "unknown"}]]:
+            self.assertEqual(config.CONFIG, propose(config.CONFIG, reports))
+        result = propose(config.CONFIG, [gone, {url: "suspended"}])
+        self.assertFalse(result["experiences"]["163"]["enabled"])
+        self.assertIn(url, list(targets(config.CONFIG, {"links": {}})))
+        self.assertNotIn(url, list(targets(result, {"links": {}})))
+        self.assertFalse(any("afl.rakuten" in u or "cid=" in u for u in targets(result, {"links": {}})))
+
+    def test_page_rules_do_not_leak(self):
+        with patch.dict(config.CONFIG["pages"], {
+            "zh-TW/manholes/1": {"variant": "test", "query": "鹿兒島 租車", "label": "租車 & 交通"},
+            "ja/trip/kyoto": {"variant": "walk", "links": ["hotel"], "labels": {"rakuten_hotel": "宿を見る"}},
+        }):
+            def render(mid):
+                return kk.block_html("zh-TW", event="click", surface="manhole_kkday",
+                                     pref="鹿兒島縣", page=f"zh-TW/manholes/{mid}")
+            self.assertIn("租車 &amp; 交通", render(1))
+            self.assertIn('data-affiliate-variant="test"', render(1))
+            self.assertNotIn("租車", render(2))
+            html = rt.block_html("京都", event="click", surface="trip_area", page="ja/trip/kyoto",
+                                 experience=rt.experience_for(["163"]))
+            self.assertIn("宿を見る", html)
+            self.assertNotIn("rakuten_rental_car", html)
+            self.assertNotIn("京都水族館", html)
+
+    def test_all_policies_are_valid(self):
+        for page in config.CONFIG["defaults"] | config.CONFIG["pages"]:
+            config.settings(page)

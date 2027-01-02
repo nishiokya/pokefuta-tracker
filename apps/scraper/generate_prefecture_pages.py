@@ -765,6 +765,7 @@ def _affiliate_card_html(prefecture: str, slug: str, records: list[dict]) -> str
         f"{prefecture}のポケふためぐりに",
         f"{prefecture}のポケふたは{len(installed)}枚。泊まりで回る宿や、ふたの間を移動するレンタカーを楽天トラベルで探せます。",
         event="prefecture_affiliate_click", surface="prefecture_card",
+        page="ja/prefectures/" + slug,
         experience=rakuten.experience_for((r["id"] for r in installed), prefecture_page=True),
         prefecture=prefecture, pref_slug=slug, image_url=image_url, image_alt=image_alt,
     )

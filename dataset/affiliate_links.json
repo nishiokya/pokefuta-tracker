@@ -1,0 +1,247 @@
+{
+  "trip_hotels": {
+    "higashiosaka": "osaka/toubu",
+    "tokorozawa": "saitama/tokorozawa",
+    "ikaruga": "nara/hokubu",
+    "yokohama": "kanagawa/yokohama",
+    "machida": "tokyo/nishi",
+    "katori": "chiba/choshi",
+    "noto": "ishikawa/noto",
+    "ibusuki": "kagoshima/nansatsu",
+    "shimonoseki": "yamaguchi/shimonoseki",
+    "dazaifu": "fukuoka/fukuoka",
+    "saga": "saga/saga",
+    "toyama": "toyama/toyama",
+    "uji": "kyoto/nannbu",
+    "ojiya": "niigata/kita",
+    "ogasawara": "tokyo/Ogasawara",
+    "awaji": "hyogo/awaji",
+    "naruto": "tokushima/tokushima",
+    "utsunomiya": "tochigi/utsunomiya",
+    "koka": "shiga/shigaraki",
+    "kurashiki": "okayama/kurashiki",
+    "toyohashi": "aichi/mikawawan",
+    "kyoto": "kyoto/shi",
+    "kitakyushu": "fukuoka/kitakyusyu"
+  },
+  "municipality_hotels": {
+    "aichi/toyohashi": "aichi/mikawawan",
+    "fukuoka/dazaifu": "fukuoka/fukuoka",
+    "fukuoka/kitakyushu": "fukuoka/kitakyusyu",
+    "kyoto/kyoto": "kyoto/shi",
+    "kyoto/uji": "kyoto/nannbu",
+    "shiga/koka": "shiga/shigaraki",
+    "tokyo/machida": "tokyo/nishi",
+    "tokyo/ogasawara": "tokyo/Ogasawara"
+  },
+  "no_car_trips": [
+    "ogasawara"
+  ],
+  "no_car_municipalities": [
+    "tokyo/ogasawara"
+  ],
+  "experiences": {
+    "211": {
+      "product_id": 35135,
+      "title": "角川武蔵野ミュージアム",
+      "context": "東所沢で美術館にも立ち寄るなら",
+      "island": false
+    },
+    "163": {
+      "product_id": 63488,
+      "title": "京都水族館の入館券",
+      "context": "梅小路京都西駅で途中下車するなら",
+      "island": false
+    },
+    "201": {
+      "product_id": 59648,
+      "title": "北九州・下関の観光パス",
+      "context": "海峡の両岸を巡るなら",
+      "island": false
+    },
+    "289": {
+      "product_id": 59648,
+      "title": "北九州・下関の観光パス",
+      "context": "海峡の両岸を巡るなら",
+      "island": false
+    },
+    "203": {
+      "product_id": 56254,
+      "title": "淡路島のドラゴンクエスト アイランド",
+      "context": "島の北部で遊ぶ時間を取るなら",
+      "island": false
+    },
+    "272": {
+      "product_id": 62228,
+      "title": "釣って見つけるぼうけんの国 豊橋店",
+      "context": "雨の日に屋内で釣りを楽しむなら",
+      "island": false
+    },
+    "174": {
+      "product_id": 26085,
+      "title": "那覇で琉装体験",
+      "context": "国際通りの散策に合わせて",
+      "island": false
+    },
+    "474": {
+      "product_id": 22076,
+      "title": "仙台うみの杜水族館の入場券",
+      "context": "仙台の海沿いを巡るなら",
+      "island": false
+    },
+    "153": {
+      "product_id": 54302,
+      "title": "父島の星空観察ツアー",
+      "context": "ふたを巡った日の夜に",
+      "island": true
+    }
+  },
+  "defaults": {
+    "ja/trip": {
+      "experiment": "travel-01",
+      "variant": "local",
+      "links": [
+        "hotel",
+        "car",
+        "experience"
+      ]
+    },
+    "ja/municipalities": {
+      "experiment": "travel-01",
+      "variant": "local",
+      "links": [
+        "hotel",
+        "car",
+        "experience"
+      ]
+    },
+    "ja/prefectures": {
+      "experiment": "baseline",
+      "variant": "original",
+      "links": [
+        "hotel",
+        "car"
+      ]
+    },
+    "ja/pokemon": {
+      "experiment": "books-01",
+      "variant": "original"
+    },
+    "zh-TW/top": {
+      "experiment": "kkday-01",
+      "variant": "jr-pass",
+      "query": "JR PASS",
+      "label": "在KKday查看JR PASS",
+      "lead": "規劃日本寶可夢人孔蓋之旅時，可以在KKday預訂JR PASS等鐵路周遊券。"
+    },
+    "zh-TW/prefectures": {
+      "experiment": "kkday-01",
+      "variant": "region",
+      "label": "在KKday查看{place}的行程與票券",
+      "lead": "前往{place}尋找寶可夢人孔蓋時，可以在KKday預訂交通票券、景點門票與當地行程。"
+    },
+    "zh-TW/manholes": {
+      "experiment": "kkday-01",
+      "variant": "region",
+      "label": "在KKday查看{place}的行程與票券",
+      "lead": "前往{place}尋找寶可夢人孔蓋時，可以在KKday預訂交通票券、景點門票與當地行程。"
+    }
+  },
+  "pages": {},
+  "kkday_queries": {
+    "北海道": "北海道",
+    "青森縣": "青森",
+    "岩手縣": "岩手",
+    "宮城縣": "宮城",
+    "秋田縣": "秋田",
+    "山形縣": "山形",
+    "福島縣": "福島",
+    "茨城縣": "茨城",
+    "栃木縣": "栃木",
+    "群馬縣": "群馬",
+    "埼玉縣": "埼玉",
+    "千葉縣": "千葉",
+    "東京都": "東京",
+    "神奈川縣": "神奈川",
+    "新潟縣": "新潟",
+    "富山縣": "富山",
+    "石川縣": "石川",
+    "福井縣": "福井",
+    "山梨縣": "山梨",
+    "長野縣": "長野",
+    "岐阜縣": "岐阜",
+    "靜岡縣": "靜岡",
+    "愛知縣": "愛知",
+    "三重縣": "三重",
+    "滋賀縣": "滋賀",
+    "京都府": "京都",
+    "大阪府": "大阪",
+    "兵庫縣": "兵庫",
+    "奈良縣": "奈良",
+    "和歌山縣": "和歌山",
+    "鳥取縣": "鳥取",
+    "島根縣": "島根",
+    "岡山縣": "岡山",
+    "廣島縣": "廣島",
+    "山口縣": "山口",
+    "德島縣": "德島",
+    "香川縣": "香川",
+    "愛媛縣": "愛媛",
+    "高知縣": "高知",
+    "福岡縣": "福岡",
+    "佐賀縣": "佐賀",
+    "長崎縣": "長崎",
+    "熊本縣": "熊本",
+    "大分縣": "大分",
+    "宮崎縣": "宮崎",
+    "鹿兒島縣": "鹿兒島",
+    "沖繩縣": "沖繩"
+  },
+  "car_regions": {
+    "aomori": "tohoku",
+    "iwate": "tohoku",
+    "miyagi": "tohoku",
+    "akita": "tohoku",
+    "yamagata": "tohoku",
+    "fukushima": "tohoku",
+    "ibaraki": "kanto",
+    "tochigi": "kanto",
+    "gunma": "kanto",
+    "saitama": "kanto",
+    "chiba": "kanto",
+    "tokyo": "kanto",
+    "kanagawa": "kanto",
+    "niigata": "chubu",
+    "toyama": "chubu",
+    "ishikawa": "chubu",
+    "fukui": "chubu",
+    "yamanashi": "chubu",
+    "nagano": "chubu",
+    "gifu": "chubu",
+    "shizuoka": "chubu",
+    "aichi": "chubu",
+    "mie": "kinki",
+    "shiga": "kinki",
+    "kyoto": "kinki",
+    "osaka": "kinki",
+    "hyogo": "kinki",
+    "nara": "kinki",
+    "wakayama": "kinki",
+    "tottori": "chu-shikoku",
+    "shimane": "chu-shikoku",
+    "okayama": "chu-shikoku",
+    "hiroshima": "chu-shikoku",
+    "yamaguchi": "chu-shikoku",
+    "tokushima": "chu-shikoku",
+    "kagawa": "chu-shikoku",
+    "ehime": "chu-shikoku",
+    "kochi": "chu-shikoku",
+    "fukuoka": "kyushu",
+    "saga": "kyushu",
+    "nagasaki": "kyushu",
+    "kumamoto": "kyushu",
+    "oita": "kyushu",
+    "miyazaki": "kyushu",
+    "kagoshima": "kyushu"
+  }
+}

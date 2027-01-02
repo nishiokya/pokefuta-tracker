@@ -649,6 +649,7 @@ def build_page(
     affiliate_html = rakuten.block_html(
         f"{m.name}のポケふためぐりに", event="municipality_affiliate_click", surface="municipality",
         prefecture=m.prefecture, pref_slug=pref_slug,
+        page=f"ja/municipalities/{pref_slug}/{m.slug}",
         experience=rakuten.experience_for(r["id"] for r in m.records if r.get("installed") is not False),
         hotel_area=rakuten.MUNICIPALITY_HOTEL_AREAS.get(f"{pref_slug}/{m.slug}", ""), place=m.name,
         car=f"{pref_slug}/{m.slug}" not in rakuten.NO_CAR_MUNICIPALITIES,
