@@ -1,15 +1,36 @@
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from apps.scraper import affiliate_config as config, kkday_affiliate as kk, rakuten_affiliate as rt
-from apps.tools.affiliate.review import propose, targets
+from apps.tools.affiliate.review import check, propose, targets
 
 
 class AffiliateReviewTest(unittest.TestCase):
+    def test_http_error_checks_the_final_product_before_marking_gone(self):
+        url = "https://experiences.travel.rakuten.co.jp/experiences/63488"
+        for code in (404, 410):
+            for final, expected in (
+                (url, "gone"),
+                (url + "/?lang=ja", "gone"),
+                (url + "1", "redirect"),
+                ("https://example.org/experiences/63488", "redirect"),
+            ):
+                with self.subTest(code=code, final=final), patch(
+                    "apps.tools.affiliate.review.urlopen", side_effect=HTTPError(final, code, "", {}, None)
+                ):
+                    self.assertEqual(check(url), expected)
+
+    def test_redirected_blocks_still_stop_host_checks(self):
+        for code in (403, 429):
+            with patch("apps.tools.affiliate.review.urlopen",
+                       side_effect=HTTPError("https://www.kkday.com/blocked", code, "", {}, None)):
+                self.assertEqual(check("https://www.kkday.com/en/product/productlist/Kagawa"), f"http-{code}")
+
     def test_only_two_confirmed_days_create_proposal(self):
         url = "https://experiences.travel.rakuten.co.jp/experiences/63488"
         gone = {url: "gone"}
-        for reports in [[gone], [gone, {}], [gone, {url: "http-403"}], [gone, {url: "unknown"}]]:
+        for reports in [[gone], [gone, {}], [gone, {url: "http-403"}], [gone, {url: "unknown"}], [gone, {url: "redirect"}]]:
             self.assertEqual(config.CONFIG, propose(config.CONFIG, reports))
         result = propose(config.CONFIG, [gone, {url: "suspended"}])
         self.assertFalse(result["experiences"]["163"]["enabled"])

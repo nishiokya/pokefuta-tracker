@@ -1,4 +1,5 @@
 {
+  "_comment": "楽天と英語・繁体字のKKdayの掲載設定。ページ別の変更は pages に手動で追記する。k11の点検案は差分を確認して必要な変更だけをPRにする。手順は apps/tools/affiliate/README.md を参照。",
   "trip_hotels": {
     "higashiosaka": "osaka/toubu",
     "tokorozawa": "saitama/tokorozawa",

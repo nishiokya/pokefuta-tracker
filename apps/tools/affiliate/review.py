@@ -43,14 +43,22 @@ def targets(config, plush):
             yield f"https://www.kkday.com/{lang.lower()}/product/productlist/" + quote(query, safe="")
 
 
+def same_page(requested, final):
+    """末尾の / とクエリだけの違いは同じページとして扱う。"""
+    source, landing = urlsplit(requested), urlsplit(final)
+    return source.netloc == landing.netloc and source.path.rstrip("/") == landing.path.rstrip("/")
+
+
 def check(url):
     try:
         with urlopen(Request(url, headers={"User-Agent": "PokefutaLinkReview/1.0 (+https://pokefuta.com/about)"}), timeout=12) as res:
-            if urlsplit(res.url).path.rstrip("/") != urlsplit(url).path.rstrip("/"):
+            if not same_page(url, res.url):
                 return "redirect"
             body = res.read(2000000).decode("utf-8", "replace")
     except HTTPError as exc:
-        return "gone" if exc.code in (404, 410) else f"http-{exc.code}"
+        if exc.code in (404, 410):
+            return "gone" if same_page(url, exc.geturl()) else "redirect"
+        return f"http-{exc.code}"
     except OSError:
         return "unknown"
     text = re.sub(r"<(script|style)\b.*?</\1>", "", body, flags=re.S | re.I)
