@@ -377,7 +377,12 @@ function detail(main, region) {
     }
     const text = el('div','at-selected');
     const detail = link('/manholes/'+encodeURIComponent(p.id)+'/',p.name+' ›');
-    Object.assign(detail.dataset,{track:'prefecture_manhole_click',contentId:p.id,surface:'atlas_map'});
+    const context = {
+      contentId: p.id,
+      surface: 'atlas_map',
+      photoState: p.is_preinstall ? 'preinstall' : (p.photo_url ? 'has_photo' : 'missing')
+    };
+    Object.assign(detail.dataset,context,{track:'prefecture_manhole_click',destination:p.id});
     text.append(detail,el('small','',p.pokemons.join('・')));
     const visual = link(detail.href,'','at-visual');
     Object.assign(visual.dataset, detail.dataset);
@@ -386,13 +391,13 @@ function detail(main, region) {
     sheet.append(visual,text);
     if (!p.is_preinstall) {
       const route = link('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(p.lat+','+p.lng),'経路案内 ↗','at-route');
-      Object.assign(route.dataset,{track:'prefecture_google_maps_click',contentId:p.id,surface:'atlas_map',destination:'google_maps'});
+      Object.assign(route.dataset,context,{track:'prefecture_google_maps_click',destination:'google_maps'});
       route.target = '_blank';
       route.rel = 'noopener noreferrer';
       sheet.append(route);
       if (p.upload_url) {
         const upload = link(p.upload_url,'写真を投稿','at-upload');
-        Object.assign(upload.dataset,{track:'prefecture_photo_upload_start',contentId:p.id,surface:'atlas_map',destination:'upload'});
+        Object.assign(upload.dataset,context,{track:'prefecture_photo_upload_start',destination:'upload'});
         text.append(upload);
       }
     } else {
