@@ -38,6 +38,13 @@ DEFAULT_FEATURED_PHOTO_OVERRIDES = "dataset/manhole_featured_photos.json"
 # night（夜）・feet（足元）・landscape（風景ごと）は図鑑だけの特集（2026-12-20）
 TAGGED_FEATURES = ("plush", "snow", "night", "feet", "landscape")
 DEFAULT_TAGGED_LIMIT = 300
+# 蓋の詳細の「みんなの写真」の上に出す分類。写真1枚は1つの分類にだけ入れる（枚数の少ない順に先に取る）
+MANHOLE_GROUP_PRIORITY = ("snow", "plush", "landscape")
+# 1つの分類に載せる枚数（詳細ページの1行）
+MANHOLE_GROUP_LIMIT = 4
+# 風景で先に出す写真の条件（ai_tags.lid の枠、写真の高さを 1 とする）。中心が上から7割より下、高さが3割以下
+LANDSCAPE_LID_MIN_CENTER_Y = 0.7
+LANDSCAPE_LID_MAX_HEIGHT = 0.3
 # 特集の項目に残す ai_tags のキー。写真館の photoAiTags（タグの表示）と hasPlushClip・photoBoxZoom（切り抜き）が読むものだけ。
 # model・rep_score などの採点の内部の値は載せない
 TAGGED_AI_TAG_KEYS = (
@@ -497,6 +504,7 @@ def build_tagged_payload(
     generated_at: str,
     limit: int,
     plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
+    representative_ids: frozenset[str] = frozenset(),
 ) -> dict[str, Any]:
     features = {}
     for feature in TAGGED_FEATURES:
@@ -518,7 +526,72 @@ def build_tagged_payload(
             "total": len(ordered_named),
             "photos": [to_named_plush_entry(photo, user_info_by_auth_uid) for photo in ordered_named],
         },
+        "by_manhole": build_manhole_groups(
+            tagged_photos, user_info_by_auth_uid, plush_pokemon_photos, representative_ids,
+        ),
     }
+
+
+def landscape_rank(photo: dict[str, Any]) -> int:
+    """蓋の詳細・旅ページの風景の並び。小さいほど先（同じなら投稿の新しい順）。外さずに後ろへ回すだけ。
+
+    0: 蓋が小さく下のほうに写る（建物や海など周りも写っていて、場所が分かることが多い）
+    1: それ以外（蓋の枠が無い写真も）
+    2: 人が写っている
+    """
+    if _ai_tags(photo).get("person") is True:
+        return 2
+    lid = photo_lid(photo)
+    if lid and (lid[1] + lid[3]) / 2 >= LANDSCAPE_LID_MIN_CENTER_Y and lid[3] - lid[1] <= LANDSCAPE_LID_MAX_HEIGHT:
+        return 0
+    return 1
+
+
+def build_manhole_groups(
+    tagged_photos: dict[str, list[dict[str, Any]]],
+    user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+    plush_pokemon_photos: Optional[list[dict[str, Any]]] = None,
+    representative_ids: frozenset[str] = frozenset(),
+) -> dict[str, dict[str, dict[str, Any]]]:
+    """蓋の詳細に出す分類ごとの写真 {manhole_id: {分類: {"total", "photos"}}}。
+
+    features は全国で limit 枚までなので、古い写真しか無い蓋が抜ける。こちらは蓋ごとに拾う。
+    ぬいぐるみは、切り抜けなくてもポケモン名の付いた写真（plush_pokemon_photos）を含める。
+    代表写真（representative_ids）はページの一番上に出るので、写真にも総数にも入れない。
+    """
+    named = [photo for photo in plush_pokemon_photos or [] if _ai_tags(photo).get("plush") is True]
+    sources = {**tagged_photos, "plush": [*tagged_photos.get("plush", []), *named]}
+    groups: dict[str, dict[str, dict[str, Any]]] = {}
+    seen: set[str] = set(representative_ids)
+    for feature in MANHOLE_GROUP_PRIORITY:
+        ordered = order_tagged(feature, sources.get(feature, []))
+        if feature == "landscape":
+            ordered = sorted(ordered, key=landscape_rank)
+        for photo in ordered:
+            photo_id = str(photo["id"])
+            if photo_id in seen:
+                continue
+            seen.add(photo_id)
+            group = groups.setdefault(str(photo["manhole_id"]), {}).setdefault(feature, {"total": 0, "photos": []})
+            group["total"] += 1
+            if len(group["photos"]) < MANHOLE_GROUP_LIMIT:
+                group["photos"].append(to_manhole_group_entry(photo, user_info_by_auth_uid, feature))
+    return groups
+
+
+def to_manhole_group_entry(
+    photo: dict[str, Any],
+    user_info_by_auth_uid: dict[str, dict[str, Optional[str]]],
+    feature: str,
+) -> dict[str, Any]:
+    """詳細ページが使う項目だけ。切り抜きの枠はぬいぐるみだけが使う。"""
+    entry = to_tagged_entry(photo, user_info_by_auth_uid)
+    tags = entry.pop("ai_tags")
+    for key in ("manhole_id", "plush_score"):
+        entry.pop(key, None)
+    if feature == "plush":
+        entry["ai_tags"] = {key: tags[key] for key in ("lid", "plush_box", "crop") if key in tags}
+    return entry
 
 
 # ポケモンのページは投稿者を表示しないので、名前付きの写真の項目には載せない。
@@ -852,6 +925,7 @@ def build_payloads(
     generated_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
     tagged = build_tagged_payload(
         tagged_photos, user_info_by_auth_uid, generated_at, tagged_limit, plush_pokemon_photos,
+        frozenset(str(entry["photo_id"]) for entry in photos.values()),
     )
     return {
         "generated_at": generated_at,

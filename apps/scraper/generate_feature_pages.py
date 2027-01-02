@@ -18,7 +18,7 @@ try:
     from apps.scraper import generate_prefecture_pages as pref
     from apps.scraper import generate_trip_pages as trip
     from apps.scraper.generate_gallery_pages import (
-        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged,
+        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged_payload,
     )
     from apps.scraper.visit_durations import (
         DEFAULT_DURATIONS, DEFAULT_TRIP_AREAS, entry_range, find_entry, load_durations, load_trip_areas, travel_mode,
@@ -47,7 +47,7 @@ except ModuleNotFoundError as exc:
     import generate_prefecture_pages as pref
     import generate_trip_pages as trip
     from generate_gallery_pages import (
-        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged,
+        DEFAULT_TAGGED, FEATURES as GALLERY_FEATURES, GALLERY_PATH, PHOTO_MEDIA_CSS, feature_photos, load_tagged_payload,
     )
     from visit_durations import (
         DEFAULT_DURATIONS, DEFAULT_TRIP_AREAS, entry_range, find_entry, load_durations, load_trip_areas, travel_mode,
@@ -672,6 +672,7 @@ def build_index_page(
     tagged: dict | None = None, records: list[dict] | None = None,
     areas: list[dict] | None = None, durations: dict | None = None,
 ) -> str:
+    """tagged: tagged-photos.json の中身（gallery.load_tagged_payload）。"""
     title = "ポケふた特集｜ポケふた図鑑"
     description = (
         "1日で回れる街を、歩き・バスや自転車・車から選べるポケふた（ポケモンマンホール）の特集。"
@@ -744,7 +745,7 @@ def build_index_page(
     {_lead_html(lead)}
     {_trips_section(trips, lead, trip.landscape_urls(tagged or {}))}
     {_new_section(new)}
-    {_themes_section([f for f in features if not f.get("prefecture")], tagged or {})}
+    {_themes_section([f for f in features if not f.get("prefecture")], (tagged or {}).get("features") or {})}
     {archive_html}
     <footer><a href="/summary/" {_card_attrs("data_ranking", "summary")}>{total}集計とランキングを見る</a></footer>
   </main>
@@ -782,7 +783,7 @@ def main() -> int:
     args = parser.parse_args()
     features = generate_all(
         load_records(args.manholes), load_photos(args.photos), args.output, args.features,
-        tagged=load_tagged(args.tagged), areas=load_trip_areas(args.areas),
+        tagged=load_tagged_payload(args.tagged), areas=load_trip_areas(args.areas),
         durations=load_durations(args.durations, args.areas),
     )
     print(f"[generate_feature_pages] wrote {len(features)} feature pages + index to {args.output}")

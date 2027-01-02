@@ -69,7 +69,13 @@ AI_TAG_HELP = (
 
 
 def load_tagged(path: Path) -> dict[str, Any]:
-    """tagged-photos.json の features。読めない・success でないときは空（ページは0枚で作る）。"""
+    """tagged-photos.json の features。無ければ空。"""
+    features = load_tagged_payload(path).get("features")
+    return features if isinstance(features, dict) else {}
+
+
+def load_tagged_payload(path: Path) -> dict[str, Any]:
+    """tagged-photos.json の中身。読めない・success でないときは空（ページは0枚で作る）。"""
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -78,8 +84,7 @@ def load_tagged(path: Path) -> dict[str, Any]:
     if not isinstance(payload, dict) or payload.get("success") is not True:
         print(f"[gallery] WARNING: {path} が success でありません。写真0枚で作ります", file=sys.stderr)
         return {}
-    features = payload.get("features")
-    return features if isinstance(features, dict) else {}
+    return payload
 
 
 def feature_photos(features: dict[str, Any], key: str) -> list[dict[str, Any]]:

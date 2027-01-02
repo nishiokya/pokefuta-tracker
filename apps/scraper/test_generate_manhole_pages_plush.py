@@ -1,4 +1,4 @@
-"""マンホール詳細の「ぬいぐるみと一緒に撮った写真」の段。ぬいぐるみの広告（楽天ブックス）は出さない。"""
+"""マンホール詳細の「みんなの写真」の上に出す、風景・ぬいぐるみ・雪の段。ぬいぐるみの広告は出さない。"""
 
 import importlib.util
 import json
@@ -17,75 +17,113 @@ sys.modules["poster_identity"].set_sources({}, {})
 TAGS = {"plush": True, "plush_box": [0.5, 0.5, 0.9, 0.9], "lid": [0.1, 0.1, 0.5, 0.5], "crop": [0.0, 0.0, 0.75, 1.0]}
 
 
-def _photo(pid, manhole_id=23, created="2026-11-01T00:00:00Z", tags=TAGS):
+def _photo(pid, manhole_id=23, created="2026-11-01T00:00:00Z", tags=TAGS, **extra):
     return {"id": pid, "manhole_id": manhole_id, "created_at": created, "shot_at": created,
-            "poster_name": "投稿者A", "poster_public_id": "pub-1", "ai_tags": tags}
+            "poster_name": "投稿者A", "poster_public_id": "pub-1", "ai_tags": tags, **extra}
 
 
-def _manhole(pokemons=("ピカチュウ",)) -> dict:
-    return {"id": "23", "prefecture": "神奈川県", "city": "横浜市", "address": "神奈川県横浜市",
-            "lat": 35.45, "lng": 139.63, "pokemons": list(pokemons), "titles": [], "tags": []}
+def _group(*photos, total=None):
+    return {"total": total, "photos": list(photos)}
 
 
-def _html(photos, pokemons=("ピカチュウ",)) -> str:
+def _html(groups, photo=None) -> str:
     return pages.generate_html(
-        manhole=_manhole(pokemons), photo=None, pokemon_meta={}, nearby=[], same_pref=[], pref_total=0,
-        same_pokemon=[], id_to_image_url={},
-        ja_to_slug={"ピカチュウ": "pikachu", "イーブイ": "eevee", "ヤドン": "slowpoke"},
-        plush_photos=photos,
+        manhole={"id": "23", "prefecture": "神奈川県", "city": "横浜市", "address": "神奈川県横浜市",
+                 "lat": 35.45, "lng": 139.63, "pokemons": ["ピカチュウ"], "titles": [], "tags": []},
+        photo=photo, pokemon_meta={}, nearby=[], same_pref=[], pref_total=0,
+        same_pokemon=[], id_to_image_url={}, ja_to_slug={"ピカチュウ": "pikachu"}, photo_groups=groups,
     )
 
 
-def _section(html: str) -> str:
-    s = html[html.index("<section class='section-card plush-photos'>"):]
-    return s[:s.index("</section>")]
+def _hero(gallery_ids, public_photo_count=None) -> dict:
+    url = f"{pages.BASE_URL}manhole/image/23_latest.jpeg"
+    return {"photo_id": "hero", "url": url, "original_url": url, "public_photo_count": public_photo_count,
+            "gallery_local": [{"photo_id": i, "url": f"{pages.BASE_URL}manhole/image/23_{i}.webp"} for i in gallery_ids]}
 
 
-class PlushSectionTests(unittest.TestCase):
-    def test_no_photos_no_section_and_no_plush_ad(self):
-        html = _html([])
-        self.assertNotIn("plush-photos", html)
-        self.assertNotIn("広告・楽天ブックス", html)
+class PhotoGroupSectionTests(unittest.TestCase):
+    def test_no_photos_no_section(self):
+        for groups in (None, {}, {"snow": _group()}):
+            html = _html(groups)
+            self.assertNotIn("photo-group", html)
 
-    def test_section_has_photos_and_no_plush_ad(self):
-        html = _html([_photo("p1")], pokemons=("ヤドン", "イーブイ", "ピカチュウ"))
-        sec = _section(html)
-        self.assertIn("ぬいぐるみと一緒に撮った写真", sec)
-        self.assertIn("https://pokefuta.com/api/photo/p1?size=small", sec)
-        self.assertLess(sec.index("plush-photo-list"), sec.index("plush-photo-note"))
-        self.assertIn("href='/gallery/plush/'", sec)
-        self.assertNotIn("rakuten-affiliate", sec)
-        for ad in ("広告・楽天ブックス", "のぬいぐるみを探す", 'data-destination="rakuten_books"'):
-            self.assertNotIn(ad, html)
-        for leak in ("投稿者A", "pub-1"):
-            self.assertNotIn(leak, html)
+    def test_order_heading_counts_and_credit(self):
+        html = _html({"snow": _group(_photo("s1"), total=1), "plush": _group(_photo("p1")),
+                      "landscape": _group(_photo("l1"), _photo("l2"), total=9)})
+        self.assertIn("<h2>風景・ぬいぐるみ・雪の写真</h2>", html)
+        order = [html.index(f"data-group='{k}'") for k in ("landscape", "plush", "snow")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("<h3>風景 <small>9枚</small></h3>", html)
+        self.assertIn("<h3>ぬいぐるみ</h3>", html)  # 本当の枚数が分からないときは書かない
+        self.assertIn("photo-group--2", html)
+        self.assertIn("https://pokefuta.com/api/photo/p1?size=small", html)
+        self.assertIn("投稿者A", html)
+        for key in ("landscape", "plush", "snow"):
+            self.assertIn(f"href='/gallery/{key}/'", html)
+        self.assertNotIn("rakuten_books", html)
+
+    def test_absent_group_is_not_mentioned(self):
+        html = _html({"plush": _group(_photo("p1"))})
+        self.assertIn("<h2>ぬいぐるみの写真</h2>", html)
+        self.assertNotIn("/gallery/snow/", html)
+        self.assertNotIn("<h3>ぬいぐるみ", html)  # 見出しは1回だけ
 
     def test_caps_at_limit(self):
-        photos = [_photo(f"p{i}") for i in range(pages.PLUSH_PHOTO_LIMIT + 2)]
-        self.assertEqual(_html(photos).count("<li class='plush-photo-card'>"), pages.PLUSH_PHOTO_LIMIT)
+        photos = [_photo(f"p{i}") for i in range(pages.PHOTO_GROUP_LIMIT + 2)]
+        self.assertEqual(_html({"plush": _group(*photos)}).count("<li class='photo-group-item'>"), pages.PHOTO_GROUP_LIMIT)
+
+    def test_grouped_photos_leave_the_gallery_and_hero_is_not_repeated(self):
+        html = _html(
+            {"landscape": _group(_photo("hero"), _photo("g1"), _photo("x", is_landscape=True), total=3)},
+            _hero(["g1", "g2"], public_photo_count=3),
+        )
+        self.assertNotIn("api/photo/hero", html)
+        self.assertIn("<h2>風景の写真 <small>2枚</small></h2>", html)
+        self.assertNotIn("23_g1.webp", html)
+        self.assertIn("23_g2.webp", html)
+        self.assertLess(html.index("class='section-card photo-groups'"), html.index("<h2>みんなの写真</h2>"))
+        # hero・g1・g2 の3枚は出ている（「周辺の風景」の x は枚数に入らない）ので「全 N 枚」と言わない
+        self.assertIn("すべての写真を見る", html)
+
+    def test_studio_link_stays_when_every_thumbnail_moved_up(self):
+        groups = {"landscape": _group(_photo("g1"))}
+        html = _html(groups, _hero(["g1"], public_photo_count=20))
+        self.assertIn("写真館で全 20 枚を見る", html)
+        self.assertNotIn("<div class='gallery-grid'>", html)
+        # 全部出ているなら空の「みんなの写真」は出さない
+        self.assertNotIn("<h2>みんなの写真</h2>", _html(groups, _hero(["g1"], public_photo_count=2)))
 
 
-class LoadPlushPhotosTests(unittest.TestCase):
-    def test_union_dedup_newest_first(self):
-        payload = {
-            "features": {"plush": {"photos": [_photo("a", created="2026-01-01T00:00:00Z"), _photo("b", manhole_id=5)]}},
-            "plush_pokemon": {"photos": [_photo("a"), _photo("c", created="2026-02-01T00:00:00Z"),
-                                         _photo("x", tags={**TAGS, "plush": False}), {"id": "y"}, "junk"]},
-        }
+class LoadPhotoGroupsTests(unittest.TestCase):
+    def _load(self, text):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "t.json"
-            path.write_text(json.dumps(payload), encoding="utf-8")
-            got = pages.load_manhole_plush_photos(path)
-            self.assertEqual([p["id"] for p in got["23"]], ["c", "a"])
-            self.assertEqual([p["id"] for p in got["5"]], ["b"])
-            path.write_text("{broken", encoding="utf-8")
-            self.assertEqual(pages.load_manhole_plush_photos(path), {})
-        self.assertEqual(pages.load_manhole_plush_photos(Path("/nonexistent.json")), {})
+            path.write_text(text, encoding="utf-8")
+            return pages.load_manhole_photo_groups(path)
 
-    def test_template_puts_section_after_gallery(self):
-        import inspect
-        src = inspect.getsource(pages.generate_html)
-        self.assertLess(src.index("{gallery_html}"), src.index("{plush_html}"))
+    def test_by_manhole(self):
+        got = self._load(json.dumps({"by_manhole": {
+            "23": {"snow": {"total": 7, "photos": [{"id": "s"}, "junk"]}, "plush": "junk"}, "5": None}}))
+        self.assertEqual(got, {"23": {"snow": {"total": 7, "photos": [{"id": "s"}]}}})
+
+    def test_old_file_without_by_manhole(self):
+        got = self._load(json.dumps({
+            "features": {
+                "plush": {"photos": [_photo("a", created="2026-01-01T00:00:00Z"), _photo("b", manhole_id=5)]},
+                "landscape": {"photos": [_photo("a"), _photo("l"), "junk"]},
+            },
+            "plush_pokemon": {"photos": [_photo("a"), _photo("c", created="2026-02-01T00:00:00Z"),
+                                         _photo("x", tags={**TAGS, "plush": False}), {"id": "y"}, "junk"]},
+        }))
+        self.assertEqual({p["id"] for p in got["23"]["plush"]["photos"]}, {"a", "c"})
+        self.assertEqual([p["id"] for p in got["23"]["landscape"]["photos"]], ["l"])
+        self.assertIsNone(got["23"]["plush"]["total"])
+        self.assertEqual(list(got["5"]), ["plush"])
+
+    def test_unreadable(self):
+        self.assertEqual(self._load("{broken"), {})
+        self.assertEqual(self._load("[]"), {})
+        self.assertEqual(pages.load_manhole_photo_groups(Path("/nonexistent.json")), {})
 
 
 if __name__ == "__main__":

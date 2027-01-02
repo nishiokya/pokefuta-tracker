@@ -863,6 +863,10 @@ PAGE_CSS = f"""    * {{
       font-weight: 600;
       color: #1d9bf0;
     }}
+    /* PC は4列（約250px）。元画像は 360px。スマホは下の auto-fill のまま */
+    @media (min-width: 768px) {{
+      .gallery-section .gallery-grid {{ grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }}
+    }}
     .gallery-grid {{
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
