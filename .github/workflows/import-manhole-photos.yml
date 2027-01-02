@@ -49,7 +49,8 @@ concurrency:
 
 jobs:
   # 非公開になった写真を消す処理なので、下の sync（取り込み・PR・デプロイ）の失敗に巻き込まれないよう別のジョブにする。
-  # 定時実行では、まだ何も新しく置かない（掃除と点検だけ）。並行稼働を始めるときに KINDS の既定を変える。
+  # 定時実行で新しく置くのはデザインマンホールだけ（2027-01 から7日間の並行稼働。画面はまだ使わない）。
+  # 訪問写真（photo）は、画面をデザインマンホールに切り替えて問題が無いのを見てから足す。
   public-images:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -81,7 +82,7 @@ jobs:
           # pokefuta-public-images だけを読み書きできる鍵（pages-deploy.yml と同じもの）
           R2_WRITE_PUBLIC_ACCESS_KEY_ID: ${{ secrets.R2_WRITE_PUBLIC_ACCESS_KEY_ID }}
           R2_WRITE_PUBLIC_SECRET_ACCESS_KEY: ${{ secrets.R2_WRITE_PUBLIC_SECRET_ACCESS_KEY }}
-          KINDS: ${{ inputs.public_images || 'none' }}
+          KINDS: ${{ inputs.public_images || 'design' }}
           IDS: ${{ inputs.public_image_ids }}
         run: python3 apps/scraper/sync_public_images.py --kinds "$KINDS" --ids "$IDS"
 
@@ -91,6 +92,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # 既定は「起動を受け付けた時点」のコミット。続けて動かして順番待ちになると、前の回の
+          # 更新より古い土台で作り、自分の PR がぶつかる（2027-01-02）。始まった時点の先頭を取る
+          ref: ${{ github.ref }}
 
       - name: Set up Python
         uses: actions/setup-python@v7
