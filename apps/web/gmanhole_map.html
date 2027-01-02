@@ -43,6 +43,22 @@
     .fr-pokemon { background:linear-gradient(135deg,#ffcc00,#ff6b00); }
     .fr-gundam { background:linear-gradient(135deg,#0044aa,#cc0000); }
     .fr-community { background:linear-gradient(135deg,#7b63a8,#d96b9b); }
+    /* 近いピンのまとめ。中の数字は枚数 */
+    .pin-group { display:flex; align-items:center; justify-content:center; box-sizing:border-box; border:2px solid #fff; border-radius:50%; color:#fff; font-size:14px; font-weight:800; box-shadow:0 0 0 3px rgba(79,64,128,.35), 0 2px 6px rgba(0,0,0,.35); }
+    .pin-group--mixed { background:#4F4080; }
+    .pin-group:focus-visible { outline:3px solid #241f1a; outline-offset:4px; }
+    .pin-list { padding:14px 12px 10px; }
+    .pin-list__title { margin:0 44px 8px 2px; font-size:.95rem; font-weight:800; line-height:1.4; }
+    .pin-list__items { max-height:min(42vh, 300px); overflow-y:auto; overscroll-behavior:contain; }
+    .pin-list__item { display:flex; align-items:center; gap:10px; width:100%; min-height:52px; padding:5px 2px; border:0; border-top:1px solid var(--top-border-light); background:none; color:var(--top-text); font:inherit; text-align:left; cursor:pointer; }
+    .pin-list__item:hover { background:var(--top-purple-pale); }
+    .pin-list__item:focus-visible { outline:3px solid var(--top-purple); outline-offset:-3px; }
+    .pin-list__thumb { position:relative; flex:0 0 auto; width:40px; height:40px; border-radius:50%; overflow:hidden; }
+    .pin-list__thumb img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+    .pin-list__copy { flex:1; min-width:0; }
+    .pin-list__copy strong, .pin-list__copy small { display:block; line-height:1.35; overflow-wrap:anywhere; }
+    .pin-list__copy strong { font-size:.85rem; }
+    .pin-list__copy small { color:var(--top-text-muted); font-size:.72rem; }
     .legend { margin-top:6px; display:flex; gap:8px; flex-wrap:wrap; }
     .legend-item { display:flex; align-items:center; gap:4px; font-size:0.75rem; }
     .legend-swatch { width:18px; height:18px; border-radius:50%; box-shadow:0 0 0 1px #fff,0 1px 3px rgba(0,0,0,.3); }
@@ -855,17 +871,165 @@
       });
     }
 
-    map.on('zoomend moveend', refreshPhotoMarkers);
+    // ===== 近いピンのまとめ =====
+    // 絞り込みに合うピン（marker._shown）を今の縮尺の画面上の距離でまとめ、重なるものは枚数の丸1つにする。
+    // 押すと、拡大すれば分かれる場所は拡大し、最大近くまで拡大しても重なる場所は候補の一覧を出す。
+    const PIN_GROUP_SPLIT_ZOOM = 17;
+    let pinGroups = [];
+    let separatedMarker = null; // 吹き出しを開いている1基。まとめに入れず、単独で出しておく
+    const PIN_GROUP_RADIUS = 40; // まとめの丸（34〜46px）と写真のピン（44px）が重ならない距離
+    function groupByDistance(markers, zoom) {
+      const radius = PIN_GROUP_RADIUS;
+      const cells = new Map(); // radius 四方のマスごとに、まとめの起点を持つ
+      const groups = [];
+      markers.forEach(marker => {
+        const point = map.project(marker.getLatLng(), zoom);
+        const cx = Math.floor(point.x / radius), cy = Math.floor(point.y / radius);
+        let nearest = null, best = radius;
+        for (let x = cx - 1; x <= cx + 1; x++) {
+          for (let y = cy - 1; y <= cy + 1; y++) {
+            (cells.get(`${x},${y}`) || []).forEach(group => {
+              const distance = group.point.distanceTo(point);
+              if (distance < best) { best = distance; nearest = group; }
+            });
+          }
+        }
+        if (nearest) { nearest.markers.push(marker); return; }
+        const group = { point, markers: [marker] };
+        groups.push(group);
+        const key = `${cx},${cy}`;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(group);
+      });
+      return groups.map(group => group.markers);
+    }
+    function layoutPins() {
+      pinGroups.forEach(group => map.removeLayer(group));
+      pinGroups = [];
+      const single = new Set();
+      if (separatedMarker?._shown) single.add(separatedMarker);
+      groupByDistance(allMarkers.filter(m => m._shown && m !== separatedMarker), map.getZoom()).forEach(markers => {
+        if (markers.length === 1) single.add(markers[0]);
+        else pinGroups.push(buildPinGroup(markers));
+      });
+      allMarkers.forEach(m => {
+        if (!single.has(m)) { if (map.hasLayer(m)) map.removeLayer(m); }
+        else if (!map.hasLayer(m)) m.addTo(map);
+      });
+      pinGroups.forEach(group => {
+        group.addTo(map);
+        group.getElement()?.setAttribute('aria-label', group._label);
+      });
+      refreshPhotoMarkers();
+    }
+    function pinKind(d) {
+      return d.franchise === 'character' ? workGroup(d.work || '') : d.franchise;
+    }
+    function pinKindLabel(d) {
+      if (d.franchise === 'character') return d.work || 'キャラ';
+      return { gundam: 'ガンダム', community: 'みんなの投稿' }[d.franchise] || 'ポケふた';
+    }
+    function pinBackground(d) {
+      if (d.franchise === 'character') return { cls: '', style: `background:${markerColor(d)}` };
+      return { cls: { gundam: 'fr-gundam', community: 'fr-community' }[d.franchise] || 'fr-pokemon', style: '' };
+    }
+    function buildPinGroup(markers) {
+      const count = markers.length;
+      const size = count >= 100 ? 46 : count >= 10 ? 40 : 34;
+      const first = markers[0]._data;
+      // 1つの作品だけならその作品の色、混ざっていれば紫にする
+      const same = markers.every(m => pinKind(m._data) === pinKind(first));
+      const { cls, style } = same ? pinBackground(first) : { cls: 'pin-group--mixed', style: '' };
+      const bounds = L.latLngBounds(markers.map(m => m.getLatLng()));
+      const splits = map.getZoom() < PIN_GROUP_SPLIT_ZOOM && groupByDistance(markers, PIN_GROUP_SPLIT_ZOOM).length > 1;
+      // 起点のピンの位置に置く（平均の位置に置くと、隣のまとめに寄って重なる）
+      const group = L.marker(markers[0].getLatLng(), {
+        icon: L.divIcon({
+          className: '',
+          html: `<div class="pin-group ${cls}" style="width:${size}px;height:${size}px;${style}">${count}</div>`,
+          iconSize: [size, size], iconAnchor: [size / 2, size / 2], popupAnchor: [0, -size / 2]
+        })
+      });
+      group._label = `${same ? pinKindLabel(first) + ' ' : ''}${count}枚。押すと${splits ? '拡大' : '候補を表示'}`;
+      const track = action => {
+        if (window.trackEvent) {
+          window.trackEvent('open_pin_group', {surface:'gmanhole_map_pins', 'event_category': 'user_engagement', 'event_label': action, 'value': count});
+        }
+      };
+      if (splits) {
+        const zoomIn = () => {
+          track('zoom');
+          map.fitBounds(bounds, {
+            paddingTopLeft: [40, 40],
+            paddingBottomRight: [40, isOverallPanelToggleable() ? POPUP_BOTTOM_SHEET_PADDING : 40],
+            maxZoom: PIN_GROUP_SPLIT_ZOOM
+          });
+        };
+        group.on('click', zoomIn);
+        group.on('keypress', e => {
+          if (e.originalEvent.key !== 'Enter') return;
+          zoomIn();
+          map.getContainer().focus({ preventScroll: true }); // 押したピンは拡大で消える
+        });
+      } else {
+        group.bindPopup(() => buildPinList(markers), franchisePopupOptions);
+        group.on('popupopen', e => {
+          track('list');
+          const popupEl = e.popup.getElement();
+          popupEl.tabIndex = -1;
+          popupEl.focus({ preventScroll: true }); // 次の Tab で候補へ進む
+        });
+      }
+      return group;
+    }
+    // ほぼ同じ場所にあるピンの候補。選ぶと、その1基の吹き出しを開く
+    function buildPinList(markers) {
+      const el = document.createElement('div');
+      el.className = 'pin-list';
+      el.innerHTML = `<p class="pin-list__title">この場所に${markers.length}枚あります</p>
+        <div class="pin-list__items">${markers.map((m, index) => {
+          const d = m._data;
+          const { cls, style } = pinBackground(d);
+          const photo = markerPhotoUrl(d, d.franchise);
+          const title = (d.character && d.character !== d.work ? d.character : d.title) || d.character || 'デザインマンホール';
+          return `<button type="button" class="pin-list__item" data-index="${index}">
+            <span class="pin-list__thumb ${cls}" style="${style}" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">` : ''}</span>
+            <span class="pin-list__copy"><strong>${esc(title)}</strong><small>${esc([pinKindLabel(d), d.city].filter(Boolean).join('・'))}</small></span>
+          </button>`;
+        }).join('')}</div>`;
+      el.addEventListener('click', e => {
+        const button = e.target.closest('.pin-list__item');
+        if (!button) return;
+        const marker = markers[Number(button.dataset.index)];
+        if (window.trackEvent) {
+          window.trackEvent('select_pin_in_group', {surface:'gmanhole_map_pins', 'event_category': 'user_engagement', manhole_id: marker._data.id});
+        }
+        focusMarker(marker);
+      });
+      return el;
+    }
+    map.on('popupopen', e => {
+      if (allMarkers.includes(e.popup._source)) separatedMarker = e.popup._source;
+    });
+    map.on('popupclose', e => {
+      if (!separatedMarker || e.popup._source !== separatedMarker) return;
+      separatedMarker = null;
+      // 閉じる処理の途中や、続けて別の吹き出しが開くときに並べ直さないよう、少し後にする
+      setTimeout(layoutPins, 0);
+    });
+    map.on('zoomend', layoutPins);
+    map.on('moveend', refreshPhotoMarkers);
 
     function buildMarkers() {
       allMarkers.forEach(m => { if (map.hasLayer(m)) map.removeLayer(m); });
       allMarkers = [];
+      separatedMarker = null;
       gundamData.forEach(d => {
         if (d.lat == null || d.lng == null) return; // skip unless geocoded
         const popup = buildGundamPopup(d);
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('gundam') }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'gundam' };
-        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
+        allMarkers.push(marker); // 地図への出し方は recomputeVisibility と layoutPins が決める
       });
       pokemonData.forEach(d => {
         if (d.lat == null || d.lng == null) return;
@@ -873,25 +1037,24 @@
         // ポケふたは常に最下層（ガンダム/キャラを上に描画）
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('pokefuta'), zIndexOffset: -1000 }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'pokefuta' };
-        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
+        allMarkers.push(marker); // 地図への出し方は recomputeVisibility と layoutPins が決める
       });
       characterData.forEach(d => {
         if (d.lat == null || d.lng == null) return;
         const popup = buildCharacterPopup(d);
         const marker = L.marker([d.lat, d.lng], { icon: characterIcon(d) }).bindPopup(popup, franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'character' };
-        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
+        allMarkers.push(marker); // 地図への出し方は recomputeVisibility と layoutPins が決める
       });
       communityData.filter(d => d.status === 'active' && !d.canonical_ref).forEach(d => {
         if (d.lat == null || d.lng == null) return;
         const marker = L.marker([d.lat, d.lng], { icon: franchiseIcon('community') })
           .bindPopup(buildCommunityPopup(d), franchisePopupOptions);
         marker._data = { ...d, prefecture: normalizePrefecture(d.prefecture), franchise:'community' };
-        allMarkers.push(marker); // 地図に出すかは recomputeVisibility が決める
+        allMarkers.push(marker); // 地図への出し方は recomputeVisibility と layoutPins が決める
       });
       updateWorkCounts();
       recomputeVisibility();
-      refreshPhotoMarkers();
     }
 
     function buildCharacterWorkFilters() {
@@ -1136,20 +1299,17 @@
 
       allMarkers.forEach(m=>{
         const d = m._data;
-        const show = isMarkerVisibleByFilters(d);
+        m._shown = isMarkerVisibleByFilters(d);
 
-        if(show){
-          if(!map.hasLayer(m)) m.addTo(map);
+        if(m._shown){
           visible++;
           if(d.franchise==='gundam') gCount++;
           else if(d.franchise==='character') cCount++;
           else if(d.franchise==='community') communityCount++;
           else pCount++;
-        } else {
-          if(map.hasLayer(m)) map.removeLayer(m);
         }
       });
-      refreshPhotoMarkers();
+      layoutPins();
       updateStats(visible, gCount, pCount, cCount, communityCount);
       buildPrefectureCounts();
       // 現在地検索済みなら、フィルタ変更に合わせて近くのリストも再計算する
@@ -1329,11 +1489,15 @@
         if (!btn) return;
         const marker = allMarkers[Number(btn.dataset.markerIndex)];
         // フィルタで非表示のマーカーを地図に復活させない（リストはフィルタ変更で再計算される）
-        if (!marker || !map.hasLayer(marker)) return;
+        if (!marker?._shown) return;
         focusMarker(marker);
       });
     }
     function focusMarker(marker) {
+      if (separatedMarker !== marker) {
+        separatedMarker = marker; // まとめに入っていても、この1基は単独で出す
+        layoutPins();
+      }
       map.setView(marker.getLatLng(), Math.max(map.getZoom(), 14));
       marker.openPopup();
       collapseBottomSheet();
@@ -1525,7 +1689,7 @@
       document.getElementById('chk-gundam').focus({ preventScroll: true }); // 押したボタンは消える
     });
     document.getElementById('apply-works').addEventListener('click', () => {
-      const shown = allMarkers.filter(marker => map.hasLayer(marker));
+      const shown = allMarkers.filter(marker => marker._shown);
       if (window.trackEvent) {
         window.trackEvent('apply_work_filter', {surface:'gmanhole_map_sheet',
           'event_category': 'user_engagement', 'value': shown.length});
