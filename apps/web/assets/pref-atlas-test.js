@@ -10,20 +10,48 @@
       now >= Date.parse('2027-01-04T00:00:00+09:00') &&
       now < Date.parse('2027-02-01T00:00:00+09:00');
   }
+  const deadline = performance.now() + 1500;
+  const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
+  const valid = value => value === 'a' || value === 'b';
+  let assignment;
   try {
     manual = localStorage.getItem(manualKey);
     if (!manual && eligible()) {
-      variant = localStorage.getItem(key);
-      if (variant !== 'a' && variant !== 'b') {
-        variant = Math.random() < 0.5 ? 'a' : 'b';
-        localStorage.setItem(key, variant);
+      const saved = localStorage.getItem(key);
+      if (valid(saved)) {
+        variant = saved;
+      } else if (navigator.locks) {
+        // Serialize only first use. Re-read under the lock before drawing a variant.
+        const controller = new AbortController();
+        const hold = document.createElement('style');
+        hold.textContent = 'main.page { visibility:hidden }';
+        const lock = navigator.locks.request(key, { signal:controller.signal }, () => {
+          if (!eligible() || localStorage.getItem(manualKey)) return;
+          const current = localStorage.getItem(key);
+          if (valid(current)) return current;
+          const chosen = Math.random() < 0.5 ? 'a' : 'b';
+          localStorage.setItem(key, chosen);
+          return chosen;
+        });
+        document.head.append(hold);
+        let timer;
+        const timeout = new Promise(resolve => {
+          timer = setTimeout(() => { resolve(); controller.abort(); }, 150);
+        });
+        assignment = Promise.race([lock, timeout]).then(value => {
+          variant = value;
+        }, () => {}).finally(() => {
+          clearTimeout(timer);
+          hold.remove();
+        });
       }
     }
   } catch { return; }
+  const initiallyEligible = eligible();
   function refresh() {
     try {
       if (manual !== localStorage.getItem(manualKey) ||
-          (!manual && Boolean(variant) !== eligible())) location.reload();
+          (!manual && initiallyEligible !== eligible())) location.reload();
     } catch {}
   }
   addEventListener('storage', event => {
@@ -35,7 +63,10 @@
   const surface = region ? 'pref_detail' : 'pref_index';
   window.PrefAtlasTest = {
     manual,
-    params: variant ? { pref_experiment: experiment, pref_variant: variant } : {},
+    assignment,
+    get params() {
+      return variant ? { pref_experiment: experiment, pref_variant: variant } : {};
+    },
     measure() {
       if (variant) window.PokefutaAnalytics.trackEvent('pref_exposure', { surface });
       if (manual === 'on' || variant === 'b') startAtlas();
@@ -45,16 +76,13 @@
   function startAtlas() {
     const hasAnchor = () => location.hash && !location.hash.startsWith('#find=');
     if (hasAnchor()) {
-      if (variant) document.addEventListener('DOMContentLoaded', () => {
-        window.PokefutaAnalytics?.trackEvent('pref_atlas_fallback', { surface });
-      }, { once:true });
+      if (variant) window.PokefutaAnalytics.trackEvent('pref_atlas_fallback', { surface });
       return;
     }
 
     // Avoid showing the static main and then shifting its contents under the reader.
     // Keep navigation visible and cap the wait, even if parsing stalls.
-    const limit = 1500;
-    const deadline = performance.now() + limit;
+    const limit = Math.max(0, deadline - performance.now());
     const pending = document.createElement('style');
     pending.textContent = `
       main.page > :not(.breadcrumb) { visibility:hidden !important }
@@ -74,7 +102,6 @@
         });
       }
     });
-    const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
     const css = document.createElement('link');
     css.rel = 'stylesheet';
     css.href = '/assets/pref-atlas.css?v=2';

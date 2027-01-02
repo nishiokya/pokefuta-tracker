@@ -1822,13 +1822,17 @@ def build_index_page(
   {_atlas_loader()}
   {_shared_analytics_script()}
   <script>
-    window.PokefutaAnalytics.init({{
-      ...window.PrefAtlasTest?.params,
-      page_path: '/prefectures/',
-      site_type: 'map',
-      page_type: 'prefecture_index'
-    }});
-    window.PrefAtlasTest?.measure();
+    function initPrefectureAnalytics() {{
+      window.PokefutaAnalytics.init({{
+        ...window.PrefAtlasTest?.params,
+        page_path: '/prefectures/',
+        site_type: 'map',
+        page_type: 'prefecture_index'
+      }});
+      window.PrefAtlasTest?.measure();
+    }}
+    if (window.PrefAtlasTest?.assignment) window.PrefAtlasTest.assignment.then(initPrefectureAnalytics);
+    else initPrefectureAnalytics();
   </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
@@ -3451,14 +3455,18 @@ def build_page(
   {_atlas_loader(prefecture) if installed_count else ""}
   {_shared_analytics_script()}
   <script>
-    window.PokefutaAnalytics.init({{
-      ...window.PrefAtlasTest?.params,
-      'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
-      site_type: 'map',
-      page_type: 'prefecture',
-      prefecture: {json_for_script(slug)}
-    }});
-    window.PrefAtlasTest?.measure();
+    function initPrefectureAnalytics() {{
+      window.PokefutaAnalytics.init({{
+        ...window.PrefAtlasTest?.params,
+        'page_path': '/prefectures/' + {json_for_script(slug)} + '/',
+        site_type: 'map',
+        page_type: 'prefecture',
+        prefecture: {json_for_script(slug)}
+      }});
+      window.PrefAtlasTest?.measure();
+    }}
+    if (window.PrefAtlasTest?.assignment) window.PrefAtlasTest.assignment.then(initPrefectureAnalytics);
+    else initPrefectureAnalytics();
   </script>
   <main class="page">
     <nav class="breadcrumb" aria-label="パンくず">
