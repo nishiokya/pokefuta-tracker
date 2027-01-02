@@ -286,7 +286,9 @@
   "4cb2c574-13f6-43e0-96e3-7df4a9c3b7a3": {
     "tags": [
       "evangelion"
-    ]
+    ],
+    "canonical_ref": "character:ogaki-evangelion-castle-park",
+    "review_status": "matched"
   },
   "e799c278-d43f-4c7c-919c-5d0d3ad0d6bd": {
     "tags": [
@@ -342,7 +344,8 @@
     "tags": [
       "evangelion"
     ],
-    "review_status": "reviewed_distinct"
+    "review_status": "matched",
+    "canonical_ref": "character:tokorozawa-evangelion-led"
   },
   "d6640e87-41cd-44d8-87e8-0f8d1ca48fe9": {
     "tags": [
@@ -483,7 +486,8 @@
   "74c66cc4-1994-4d65-bc0b-8972e5275ed4": {
     "tags": [
       "gundam"
-    ]
+    ],
+    "review_status": "reviewed_distinct"
   },
   "706f9e9c-569f-45ba-95fe-8f47c1af708e": {
     "tags": [
@@ -1275,7 +1279,9 @@
   "8561ce47-e89d-470b-9c49-5a259d0466fa": {
     "tags": [
       "evangelion"
-    ]
+    ],
+    "canonical_ref": "character:ogaki-evangelion-castle-park",
+    "review_status": "matched"
   },
   "6d47f225-1e07-4357-b3ba-fccdb6821d84": {
     "tags": [
@@ -1562,7 +1568,9 @@
   "391a1191-84d3-4feb-adb0-f002ea3f7fdd": {
     "tags": [
       "evangelion"
-    ]
+    ],
+    "canonical_ref": "character:ogaki-evangelion-castle-park",
+    "review_status": "matched"
   },
   "6d8d1924-6a27-4e17-85ae-117bb514dfdc": {
     "canonical_ref": "gundam:23",
