@@ -7,6 +7,24 @@ from apps.scraper import rakuten_affiliate as MODULE
 
 
 class RakutenAffiliateTest(unittest.TestCase):
+    def test_experience_is_local_and_not_repeated(self) -> None:
+        self.assertIsNone(MODULE.experience_for(["153"], prefecture_page=True))
+        self.assertIsNone(MODULE.experience_for([]))
+        self.assertEqual(MODULE.experience_for(["201"]), MODULE.experience_for(["289"]))
+        html = MODULE.block_html(
+            "父島", event="municipality_affiliate_click", surface="municipality",
+            car=False, experience=MODULE.experience_for(["153", "154"]),
+        )
+        self.assertIn("父島の星空観察ツアー", html)
+        self.assertNotIn("rakuten_rental_car", html)
+        self.assertEqual(2, html.count('data-track="municipality_affiliate_click"'))
+
+    def test_prefecture_excludes_uninstalled_locations(self) -> None:
+        records = [{"id": "159"}, {"id": "163", "installed": False}]
+        self.assertNotIn("rakuten_experience", PREF._affiliate_card_html("京都府", "kyoto", records))
+        records[1]["installed"] = True
+        self.assertIn("京都水族館", PREF._affiliate_card_html("京都府", "kyoto", records))
+
     def test_car_url_covers_every_prefecture(self) -> None:
         for slug in PREF.PREFECTURE_SLUGS.values():
             self.assertNotEqual(MODULE.CAR_TOP_URL, MODULE.car_url(slug), slug)

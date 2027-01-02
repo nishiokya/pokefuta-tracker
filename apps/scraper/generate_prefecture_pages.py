@@ -765,6 +765,7 @@ def _affiliate_card_html(prefecture: str, slug: str, records: list[dict]) -> str
         f"{prefecture}のポケふためぐりに",
         f"{prefecture}のポケふたは{len(installed)}枚。泊まりで回る宿や、ふたの間を移動するレンタカーを楽天トラベルで探せます。",
         event="prefecture_affiliate_click", surface="prefecture_card",
+        experience=rakuten.experience_for((r["id"] for r in installed), prefecture_page=True),
         prefecture=prefecture, pref_slug=slug, image_url=image_url, image_alt=image_alt,
     )
 
@@ -3449,7 +3450,7 @@ def build_page(
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <script type="application/ld+json">{json_for_script(json_ld)}</script>
   <style>
-{PAGE_CSS}{rakuten.CARD_CSS if affiliate_card_html else ""}  </style>
+{PAGE_CSS}{rakuten.CARD_CSS + rakuten.EXPERIENCE_CSS if affiliate_card_html else ""}  </style>
 </head>
 <body>
   {_atlas_loader(prefecture) if installed_count else ""}

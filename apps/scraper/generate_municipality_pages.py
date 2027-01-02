@@ -527,7 +527,7 @@ def _head(
   <link rel="icon" href="/assets/pokefuta-marker.svg" type="image/svg+xml">
 {leaflet_css}  <script type="application/ld+json">{_json_for_script(json_ld)}</script>
   <style>
-{pref.PAGE_CSS}{EXTRA_CSS}{extra_css}{rakuten.CSS}{pref.CARD_CSS}  </style>
+{pref.PAGE_CSS}{EXTRA_CSS}{extra_css}{rakuten.CSS}{rakuten.EXPERIENCE_CSS}{pref.CARD_CSS}  </style>
 </head>
 """
 
@@ -649,6 +649,7 @@ def build_page(
     affiliate_html = rakuten.block_html(
         f"{m.name}のポケふためぐりに", event="municipality_affiliate_click", surface="municipality",
         prefecture=m.prefecture, pref_slug=pref_slug,
+        experience=rakuten.experience_for(r["id"] for r in m.records if r.get("installed") is not False),
         hotel_area=rakuten.MUNICIPALITY_HOTEL_AREAS.get(f"{pref_slug}/{m.slug}", ""), place=m.name,
         car=f"{pref_slug}/{m.slug}" not in rakuten.NO_CAR_MUNICIPALITIES,
     )

@@ -1,4 +1,4 @@
-"""楽天トラベル（宿・レンタカー）と楽天ブックス（ポケモンのぬいぐるみ）のアフィリエイトリンク。
+"""楽天トラベル（宿・レンタカー・観光体験）と楽天ブックス（ポケモンのぬいぐるみ）のアフィリエイトリンク。
 
 楽天トラベルは /trip/ と /municipalities/（PC だけ写真つきのカード card_html を /trip/ と県ページにも）、楽天ブックスはポケモンのページ（日本語、アクセスの多いものだけ。
 dataset/pokemon_plush_links.json）で使う。リンク形式・ID は /trip/ 一覧の既存リンク（#904）と同じ。
@@ -6,6 +6,8 @@ dataset/pokemon_plush_links.json）で使う。リンク形式・ID は /trip/ �
 
 from __future__ import annotations
 
+from collections.abc import Iterable
+from typing import NamedTuple
 from urllib.parse import quote
 from xml.sax.saxutils import escape
 
@@ -77,6 +79,43 @@ MUNICIPALITY_HOTEL_AREAS = {
 # 本土のレンタカーが旅の役に立たないところ（船で渡る島）。レンタカーのボタンを出さない。
 NO_CAR_TRIPS = {"ogasawara"}
 NO_CAR_MUNICIPALITIES = {"tokyo/ogasawara"}
+
+
+class Experience(NamedTuple):
+    product_id: int
+    title: str
+    context: str
+
+
+# 設置地点IDで選ぶ。県全体に勧めにくい離島は島のページだけに限定。
+# 楽天トラベル観光体験の日本語商品ページで公開・受付状態を確認して追加する。
+_KANMON = Experience(59648, "北九州・下関の観光パス", "海峡の両岸を巡るなら")
+EXPERIENCES = {
+    "211": Experience(35135, "角川武蔵野ミュージアム", "東所沢で美術館にも立ち寄るなら"),
+    "163": Experience(63488, "京都水族館の入館券", "梅小路京都西駅で途中下車するなら"),
+    "201": _KANMON,
+    "289": _KANMON,
+    "203": Experience(56254, "淡路島のドラゴンクエスト アイランド", "島の北部で遊ぶ時間を取るなら"),
+    "272": Experience(62228, "釣って見つけるぼうけんの国 豊橋店", "雨の日に屋内で釣りを楽しむなら"),
+    "174": Experience(26085, "那覇で琉装体験", "国際通りの散策に合わせて"),
+    "474": Experience(22076, "仙台うみの杜水族館の入場券", "仙台の海沿いを巡るなら"),
+}
+ISLAND_EXPERIENCES = {
+    "153": Experience(54302, "父島の星空観察ツアー", "ふたを巡った日の夜に"),
+}
+
+
+def experience_for(ids: Iterable[str], *, prefecture_page: bool = False) -> Experience | None:
+    present = set(map(str, ids))
+    choices = EXPERIENCES if prefecture_page else EXPERIENCES | ISLAND_EXPERIENCES
+    return next((item for key, item in choices.items() if key in present), None)
+
+
+EXPERIENCE_CSS = """
+    .rakuten-experience { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline;
+      margin-top: 10px; color: #57483c; font-size: .86rem; }
+    .rakuten-experience a { color: #a30000; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+"""
 
 CSS = """
     .rakuten-affiliate { margin: 22px 0; padding: 12px 14px; border: 1px solid #ece4d7; border-radius: 14px;
@@ -163,6 +202,17 @@ def _attrs(url: str, event: str, surface: str, destination: str) -> str:
     )
 
 
+def _experience_html(experience: Experience | None, event: str, surface: str) -> str:
+    if not experience:
+        return ""
+    url = f"https://experiences.travel.rakuten.co.jp/experiences/{experience.product_id}"
+    attrs = _attrs(url, event, surface, "rakuten_experience")
+    return (
+        f'<div class="rakuten-experience"><span>{escape(experience.context)}</span>'
+        f'<a {attrs}>{escape(experience.title)}</a></div>'
+    )
+
+
 def block_html(
     lead: str,
     *,
@@ -173,6 +223,7 @@ def block_html(
     hotel_area: str = "",
     place: str = "",
     car: bool = True,
+    experience: Experience | None = None,
     sp_only: bool = False,
 ) -> str:
     """「広告・楽天トラベル」の枠。県が分かればその県の宿・レンタカー、無ければ全国。
@@ -188,7 +239,7 @@ def block_html(
     return (
         f'<aside class="{cls}" aria-label="広告">'
         f"<small>広告・楽天トラベル</small><p>{escape(lead)}</p>"
-        f'<div class="rakuten-affiliate-links">{items}</div></aside>'
+        f'<div class="rakuten-affiliate-links">{items}</div>{_experience_html(experience, event, surface)}</aside>'
     )
 
 
@@ -211,6 +262,7 @@ def card_html(
     hotel_area: str = "",
     place: str = "",
     car: bool = True,
+    experience: Experience | None = None,
 ) -> str:
     """PC だけに出す「広告・楽天トラベル」の写真つきカード（CARD_CSS が要る）。写真はそのエリアの蓋（自前の画像）。
     楽天の画像は使わない。リンク先・計測は block_html と同じで、surface だけ分けて GA4 でカードと文字の枠を比べる。"""
@@ -227,5 +279,5 @@ def card_html(
     return (
         '<aside class="rakuten-card" aria-label="広告">'
         f"{photo}<div><small>広告・楽天トラベル</small><p class='rakuten-card-title'>{escape(heading)}</p><p>{escape(text)}</p>"
-        f'<div class="rakuten-card-links">{items}</div></div></aside>'
+        f'<div class="rakuten-card-links">{items}</div>{_experience_html(experience, event, surface)}</div></aside>'
     )
