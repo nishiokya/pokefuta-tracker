@@ -34,9 +34,13 @@ function heading(title, tag) {
   head.append(line, el('h1','',title));
   return head;
 }
-function rememberQuery(value, area = '') {
+function rememberQuery(value, area = '', official = false) {
   const u = new URL(location.href);
-  u.hash = value || area ? 'find=' + encodeURIComponent(value) + (area ? '&area=' + encodeURIComponent(area) : '') : '';
+  const filters = new URLSearchParams();
+  if (value || area || official) filters.set('find', value);
+  if (area) filters.set('area', area);
+  if (official) filters.set('official', '1');
+  u.hash = filters.toString();
   if (u.href !== location.href) history.replaceState(history.state, '', u);
 }
 const initialQuery = () => new URLSearchParams(location.hash.slice(1)).get('find') || '';
@@ -93,7 +97,7 @@ function japan(rows, paths, choose) {
   inset.classList.add('at-cut');
   svg.append(inset);
   const controls = el('div','at-zoom');
-  function zoom(region) {
+  function zoom(region, activeFilter = '全国') {
     const [x,y,w,h] = frames[region];
     const all = region === '全国';
     svg.setAttribute('viewBox',[x,y,w,h].join(' '));
@@ -118,7 +122,7 @@ function japan(rows, paths, choose) {
     }
     inset.setAttribute('d',all ? 'M-964 -556 H-346 L-105 -800 V-935' :
       region === '九州・沖縄' ? 'M-595 267 V377 L-535 411 H-308' : '');
-    for (const b of controls.children) b.setAttribute('aria-pressed',String(b.textContent===region));
+    for (const b of controls.children) b.setAttribute('aria-pressed',String(b.textContent === activeFilter));
   }
   for (const region of Object.keys(frames)) controls.append(button(region,()=>choose(region)));
   zoom('全国');
@@ -196,7 +200,7 @@ function index(main, [rows, paths]) {
     input.focus();
   }, 'at-area');
   controls.append(search, mapToggle, chip);
-  let official = false;
+  let official = new URLSearchParams(location.hash.slice(1)).get('official') === '1';
   const all = button('すべて 47', () => setSearch(''));
   const stars = button('公式の推しだけ ' + rows.filter(r=>r.oshi).length, () => {
     official = !official;
@@ -230,12 +234,12 @@ function index(main, [rows, paths]) {
     const exact = exactPref(q);
     const selected = rows.find(r => r.prefecture === area) || exact;
     const region = rows.find(r => normalize(r.region) === q)?.region;
-    map.zoom(selected?.region || area || region || '全国');
+    map.zoom(selected?.region || area || region || '全国', area || (isLocation(q) ? null : '全国'));
     chip.hidden = !area;
     chip.textContent = area + ' ×';
     chip.setAttribute('aria-label', area + 'の絞り込みを解除');
     input.placeholder = area ? 'ポケモン名で絞り込む' : '都道府県・ポケモン名で探す';
-    if (area || q || location.hash.startsWith('#find=')) rememberQuery(input.value.trim(), area);
+    if (area || q || official || location.hash.startsWith('#find=')) rememberQuery(input.value.trim(), area, official);
     all.setAttribute('aria-pressed',String(!area && !official && !q));
     stars.setAttribute('aria-pressed',String(official));
     clear.hidden = !area && !q && !official;
