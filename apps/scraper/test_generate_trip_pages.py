@@ -270,6 +270,16 @@ class AreaTest(unittest.TestCase):
         self.assertIn("trip_manhole_click", html)
         self.assertNotIn("prefecture_manhole_click", html)
 
+    def test_experience_matches_route_on_mobile_and_desktop(self) -> None:
+        area = next(a for a in MODULE.load_trip_areas() if a["slug"] == "kyoto")
+        for html in (MODULE._affiliate_html(area, "kyoto"), MODULE._affiliate_card_html(area, "kyoto", [])):
+            self.assertEqual(1, html.count('data-destination="rakuten_experience"'))
+            self.assertIn("京都水族館の入館券", html)
+            self.assertIn("experiences.travel.rakuten.co.jp%2Fexperiences%2F63488", html)
+            self.assertEqual(3, html.count('rel="nofollow sponsored noopener"'))
+        other = dict(area, manhole_ids=["159", "160"])
+        self.assertNotIn("rakuten_experience", MODULE._affiliate_html(other, "kyoto"))
+
     def test_island_trip_card_has_no_rental_car(self) -> None:
         html = MODULE._affiliate_card_html(
             {"slug": "ogasawara", "name": "小笠原（父島）", "prefecture": "東京都"}, "tokyo", [])

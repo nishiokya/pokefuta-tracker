@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 try:
     from apps.scraper import generate_top_page as ja
+    from apps.scraper import kkday_affiliate as kkday
     from apps.scraper.photo_caption import JST, format_photo_date
     from apps.scraper.prefectures import PREFECTURE_ORDER, PREFECTURE_PAGE_LANGS, PREFECTURE_SLUGS
     from apps.scraper.top_page_i18n_text import FORM_PREFIX, NAME_KEYS, TEXT, join_places, month_label
@@ -38,6 +39,7 @@ except ModuleNotFoundError as exc:
     if exc.name != "apps":
         raise
     import generate_top_page as ja
+    import kkday_affiliate as kkday
     from photo_caption import JST, format_photo_date
     from prefectures import PREFECTURE_ORDER, PREFECTURE_PAGE_LANGS, PREFECTURE_SLUGS
     from top_page_i18n_text import FORM_PREFIX, NAME_KEYS, TEXT, join_places, month_label
@@ -474,6 +476,12 @@ def render_events(data: ja.TopData, en: Locale) -> str:
     )
 
 
+def render_kkday(data: ja.TopData, en: Locale) -> str:
+    """KKday（広告）。英語・繁体字のトップの一番下にだけ出す。"""
+    block = kkday.block_html(en.lang, event="top_affiliate_click", surface="top_kkday")
+    return f'<section class="home-section"><style>{kkday.CSS}</style>{block}</section>' if block else ""
+
+
 def render_pref(data: ja.TopData, en: Locale) -> str:
     counts = data.listed_counts
     regions = []
@@ -553,6 +561,7 @@ RENDERERS = {
     "newrelease": render_newrelease,
     "photos": render_photos,
     "events": render_events,
+    "kkday": render_kkday,
     "pref": render_pref,
     "themes": render_themes,
     "pokemon": render_pokemon,
