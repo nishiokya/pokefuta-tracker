@@ -138,8 +138,11 @@ async function index(main) {
   }
   function cover(row, match) {
     const ids = Object.keys(row.lids).filter(id => photos.has(id));
-    const chosen = ids.find(id => row.lids[id].includes(match)) || ids[0];
-    if (!chosen) return el('span','at-no-photo',row.planned ? '予定' : '—');
+    const chosen = ids.find(id => !match || row.lids[id].includes(match));
+    if (!chosen) {
+      const listed = Object.values(row.lids).some(names => names.includes(match));
+      return el('span','at-no-photo',row.planned ? '予定' : listed ? '写真募集中' : '—');
+    }
     const img = photos.get(chosen).cloneNode(false);
     img.removeAttribute('data-zukan-image');
     img.sizes = '88px';
