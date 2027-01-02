@@ -819,10 +819,14 @@
       pokefuta: '#3c9a58', gundam: '#286fb5', character: '#b45ba4', community: '#dc8839'
     };
 
-    function markerPhotoUrl(d, franchise) {
-      const linked = communityByCanonicalRef.get(franchise + ':' + d.id) || [];
-      const photo = linked.filter(item => safeHttpUrl(item.photo_url))
+    // その設置場所にひも付いた投稿のうち、写真があるいちばん新しいもの（ピンと吹き出しで同じ写真を使う）
+    function latestLinkedPhoto(d, franchise) {
+      return (communityByCanonicalRef.get(franchise + ':' + d.id) || [])
+        .filter(item => safeHttpUrl(item.photo_url))
         .sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))[0];
+    }
+    function markerPhotoUrl(d, franchise) {
+      const photo = latestLinkedPhoto(d, franchise);
       if (photo) return safeHttpUrl(photo.photo_url);
       if (franchise === 'community') return safeHttpUrl(d.photo_url);
       // 外部サイトの原寸ガンダム画像はアイコンには読み込まない。
@@ -1270,6 +1274,12 @@
 
     function buildCharacterPopup(d){
       const sourceUrl = safeHttpUrl(d.source_url);
+      const submissions = communityByCanonicalRef.get(`character:${d.id}`) || [];
+      const photo = latestLinkedPhoto(d, 'character');
+      const badges = [
+        d.work ? `<span class="travel-popup-badge">${esc(d.work)}</span>` : '',
+        submissions.length ? `<span class="travel-popup-badge">みんなの投稿 ${submissions.length}件</span>` : ''
+      ].filter(Boolean).join('');
       const approximate = isApproximateLocation(d);
       const approxNote = approximate
         ? `<p class="travel-popup-approx">⚠ ピンは${approximateSourceText(d)}おおよその位置です。${d.landmark ? `現地では「${esc(d.landmark)}」を目印に探してください。` : ''}</p>`
@@ -1279,12 +1289,12 @@
         // キャラ名が作品名と同じ（品川のシナモロール単独デザインなど）だと見出しが全部同じになるので、デザイン名を出す
         title: (d.character && d.character !== d.work ? d.character : d.title) || d.character || 'キャラクターマンホール',
         building: d.landmark || d.address || '',
-        badgeHtml: (d.work ? `<div class="travel-popup-badges"><span class="travel-popup-badge">${esc(d.work)}</span></div>` : '') + approxNote,
+        badgeHtml: (badges ? `<div class="travel-popup-badges">${badges}</div>` : '') + approxNote,
         mapsLabel: approximate ? '付近まで経路案内' : undefined,
         chipsHtml: '',
         chipsLabel: '',
-        photoUrl: '',
-        photoLink: '',
+        photoUrl: photo ? safeHttpUrl(photo.photo_url) : '',
+        photoLink: photo ? safeHttpUrl(photo.source_url) : '',
         detailUrl: sourceUrl,
         detailLabel: '出典を見る'
       });
