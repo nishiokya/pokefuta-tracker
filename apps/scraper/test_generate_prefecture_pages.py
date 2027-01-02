@@ -1479,6 +1479,42 @@ class RecordDateTest(unittest.TestCase):
         self.assertFalse(result >= cutoff)  # does not raise
 
 
+class AtlasPreviewTest(unittest.TestCase):
+    def test_47_boundaries_match_search_and_untitled_prefectures(self):
+        shapes = json.loads((MODULE.ROOT / "apps/web/assets/pref-atlas-map.json").read_text())
+        rows = MODULE._atlas_rows({}, {}, {})
+        self.assertEqual([r["prefecture"] for r in rows], MODULE.PREFECTURE_ORDER)
+        self.assertEqual(set(shapes), set(MODULE.PREFECTURE_ORDER))
+        self.assertTrue(all(path.startswith("M") and path.endswith("Z") for path in shapes.values()))
+        self.assertTrue(all(not r["lids"] for r in rows))
+
+    def test_search_includes_pokemon_omitted_from_short_table(self):
+        names = [f"ポケモン{i}" for i in range(9)]
+        rows = MODULE._atlas_rows(
+            {"東京都": [{"id": i, "pokemons": [name]} for i, name in enumerate(names, 1)]},
+            {}, {names[-1]: "last"},
+        )
+        row = next(r for r in rows if r["prefecture"] == "東京都")
+        self.assertEqual(row["lids"]["9"], [names[-1]])
+        self.assertEqual(row["links"][names[-1]], "last")
+        self.assertFalse(row["oshi"])
+
+    def test_assets_are_opt_in_and_separate_from_previous_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            MODULE.generate_all([{"id":"1", "prefecture":"東京都", "city":"町田市", "installed":True}],
+                                {}, {}, out, experiment="off")
+            self.assertEqual(47, len(json.loads((out / "atlas.json").read_text())))
+            self.assertIn("const atlas = false", (out / "yamanashi/index.html").read_text())
+            self.assertIn("const atlas = true", (out / "tokyo/index.html").read_text())
+            for path in (out, out / "tokyo"):
+                html = (path / "index.html").read_text()
+                self.assertIn("pokefuta:atlas:v1", html)
+                self.assertLess(html.index("if (!initial) return;"), html.index("import('/assets/pref-atlas.js')"))
+                self.assertNotIn('src="/assets/pref-atlas.js"', html)
+                self.assertNotIn("window.PrefTest", html)
+
+
 class PrefectureExperimentTest(unittest.TestCase):
     def test_preview_is_separate_from_random_assignment(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>都道府県ページのプレビュー｜ポケふた図鑑</title>
+<style>
+body{font:16px/1.8 system-ui,sans-serif;margin:10vh auto;padding:16px;max-width:520px;background:#faf6ee;color:#202d43}
+main{background:white;padding:24px;border-radius:24px}h1{font-size:1.4rem}button,a{display:block;padding:12px;text-align:center;border-radius:12px;margin:12px 0;color:#49388e;background:#f2effe;font-weight:bold}
+button{width:100%;background:#49388e;color:white;font:inherit;font-weight:bold;border:none;cursor:pointer}
+</style>
+<main>
+<small>ポケふた図鑑　／　プレビュー設定</small>
+<h1>ご当地ポケモンと県別マップ</h1>
+<p role="status">設定にはJavaScriptが必要です。</p>
+<button disabled>新しい表示を試す</button>
+<a href="/prefectures/">47都道府県から探す →</a>
+<a href="/prefectures/niigata/">新潟県の地図を見る →</a>
+<small>このブラウザだけに適用されます。新しい表示では旅行プランナーを一時的に隠します。</small>
+<a href="/trip/preview/">旅行プランナーの設定</a>
+</main>
+<script>
+const key = 'pokefuta:atlas:v1';
+const button = document.querySelector('button');
+const statusText = document.querySelector('[role=status]');
+function sync(toggle) {
+  try {
+    const active = localStorage.getItem(key) === 'on';
+    if (toggle) {
+      if (active) localStorage.removeItem(key);
+      else localStorage.setItem(key, 'on');
+    }
+    const on = localStorage.getItem(key) === 'on';
+    button.disabled = false;
+    button.textContent = on ? '従来の表示に戻す' : '新しい表示を試す';
+    statusText.textContent = on ? '新しい表示がオンです。' : '現在は従来の表示です。';
+  } catch {
+    statusText.textContent = 'ブラウザの保存設定を確認してください。';
+  }
+}
+button.onclick = () => sync(true);
+for (const event of ['storage','pageshow']) addEventListener(event, () => sync(false));
+sync(false);
+</script>
+</html>

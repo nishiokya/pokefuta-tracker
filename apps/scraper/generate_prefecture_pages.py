@@ -1329,6 +1329,47 @@ def local_pokemon_rows(
     return rows
 
 
+def _atlas_rows(records_by_pref, oshi, pokemon_slugs):
+    """Preview-only search data. Photos stay in the existing HTML gallery."""
+    rows = local_pokemon_rows(records_by_pref, oshi or {})
+    regions = {name: region for region, names in REGIONS for name in names}
+    for row in rows:
+        name = row["prefecture"]
+        row["region"] = regions[name]
+        row["lids"] = {
+            str(r["id"]): clean_pokemons(r) for r in records_by_pref.get(name, []) if r.get("id")
+        }
+        names = row["pokemon"] + (row["oshi"] or {}).get("pokemon", [])
+        row["links"] = {p: pokemon_slugs.get(p) or pokemon_slugs.get(normalize_katakana(p))
+                        for p in names}
+    return rows
+
+
+def _atlas_loader(prefecture=""):
+    # Don't fetch the preview assets or dataset on ordinary visits.
+    return f"""<script data-region="{escape_attr(prefecture)}">
+    (() => {{
+      const key = 'pokefuta:atlas:v1';
+      const enabled = () => {{
+        try {{ return localStorage.getItem(key) === 'on'; }} catch {{ return false; }}
+      }};
+      const initial = enabled();
+      function refresh() {{ if (initial !== enabled()) location.reload(); }}
+      window.addEventListener('storage', refresh);
+      window.addEventListener('pageshow', refresh);
+      if (!initial) return;
+      const region = document.currentScript.dataset.region;
+      const css = document.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = '/assets/pref-atlas.css';
+      css.onload = () => import('/assets/pref-atlas.js')
+        .then(m => m.start(region))
+        .catch(error => console.warn('県ページのプレビューを読み込めませんでした', error));
+      document.head.append(css);
+    }})();
+    </script>"""
+
+
 def _local_pokemon_section(rows: list[dict], pokemon_slugs: dict[str, str]) -> str:
     body = []
     for row in rows:
@@ -1867,6 +1908,7 @@ def build_index_page(
       surface: 'prefectures_index'
     }});
   </script>
+  {_atlas_loader()}
 </body>
 </html>
 """
@@ -3055,6 +3097,7 @@ def _map_script(
         attribution: '&copy; OpenStreetMap contributors'
       }}).addTo(map);
       const bounds = [];
+      const pins = new Map();
       points.forEach(function(point) {{
         const latlng = [point.lat, point.lng];
         bounds.push(latlng);
@@ -3128,6 +3171,7 @@ def _map_script(
               popupAnchor: [0, -30]
             }})
         }}).addTo(map).bindPopup(popupHtml, {{ maxWidth: 300 }});
+        pins.set(point.id, marker);
         marker.on('click', function() {{
           {track_fn}('{event_prefix}_map_pin_click', {{
             surface: '{event_prefix}_map',
@@ -3136,6 +3180,7 @@ def _map_script(
           }});
         }});
       }});
+      mapElement.prefectureView = {{ map, points, pins }};
       if (bounds.length === 1) map.setView(bounds[0], 13);
       else map.fitBounds(bounds, {{ padding: [28, 28], maxZoom: 13 }});
       let mapInteractionSent = false;
@@ -3513,7 +3558,10 @@ def build_page(
         let frame;
         function syncPreview() {{
           let enabled = false;
-          try {{ enabled = localStorage.getItem(key) === 'on'; }} catch {{}}
+          try {{
+            const atlas = {json_for_script(bool(installed_count))} && localStorage.getItem('pokefuta:atlas:v1') === 'on';
+            enabled = !atlas && localStorage.getItem(key) === 'on';
+          }} catch {{}}
           if (!enabled) {{
             frame?.remove();
             frame = null;
@@ -3591,6 +3639,7 @@ def build_page(
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 {_map_script(map_points, campaign_params(slug), experiment=experiment and bool(installed_count))}
+{_atlas_loader(prefecture) if installed_count else ""}
 </body>
 </html>
 """
@@ -3671,6 +3720,9 @@ def generate_all(
         build_index_page(
             records_by_pref, photos, trivia, events, pokemon_slugs, oshi, experiment=experiment == "index",
         ), encoding="utf-8"
+    )
+    (output_dir / "atlas.json").write_text(
+        json_for_script(_atlas_rows(records_by_pref, oshi, pokemon_slugs)), encoding="utf-8",
     )
     return len(PREFECTURES)
 
