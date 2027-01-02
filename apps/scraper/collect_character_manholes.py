@@ -66,6 +66,7 @@ MARKER_STYLES: Dict[str, Dict[str, str]] = {
     "初音ミク": {"marker_label": "ミ", "marker_color": "#0891b2"},
     "ブラック・ジャック": {"marker_label": "ブ", "marker_color": "#1f2937"},
     "ケロロ軍曹": {"marker_label": "ケ", "marker_color": "#16a34a"},
+    "新世紀エヴァンゲリオン": {"marker_label": "エ", "marker_color": "#581c87"},
 }
 
 # --- 作品ごとのソース設定 -------------------------------------------------
@@ -187,6 +188,12 @@ WORKS: List[Dict[str, Any]] = [
         # 座標は、写真館に投稿がある6枚は写真の位置情報、市役所ロビーの1枚は住所を国土地理院の住所検索で座標化。
         "source_type": "ndjson",
         "path": "dataset/tsukuba_yowapeda_manholes.ndjson",
+    },
+    {
+        # エヴァンゲリオンの蓋。大垣市・大垣公園の1枚（大垣市のページと記者発表資料の地図で確認）と、
+        # 所沢市・東所沢の広告用LEDマンホール1枚。座標は2枚ともポケふた写真館に投稿された写真の位置情報。
+        "source_type": "ndjson",
+        "path": "dataset/evangelion_manholes.ndjson",
     },
 ]
 

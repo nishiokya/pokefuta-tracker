@@ -116,8 +116,10 @@
     "label": "エヴァンゲリオン",
     "name": "エヴァンゲリオン",
     "category": "anime",
-    "kind": "open",
-    "experimental": true
+    "kind": "catalog",
+    "works": [
+      "新世紀エヴァンゲリオン"
+    ]
   },
   {
     "slug": "sports",
