@@ -3558,7 +3558,10 @@ def build_page(
         let frame;
         function syncPreview() {{
           let enabled = false;
-          try {{ enabled = localStorage.getItem(key) === 'on' && localStorage.getItem('pokefuta:atlas:v1') !== 'on'; }} catch {{}}
+          try {{
+            const atlas = {json_for_script(bool(installed_count))} && localStorage.getItem('pokefuta:atlas:v1') === 'on';
+            enabled = !atlas && localStorage.getItem(key) === 'on';
+          }} catch {{}}
           if (!enabled) {{
             frame?.remove();
             frame = null;

@@ -348,12 +348,19 @@ function detail(main, region) {
   }
   // Show the map before the browser follows the fragment, even on repeat clicks.
   for (const anchor of main.querySelectorAll('a[href="#prefecture-map"]')) {
-    anchor.addEventListener('click', () => {
+    anchor.addEventListener('click', event => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       if (empty.isConnected) {
         input.value = '';
         filter();
       }
       view(false);
+      // Keep the current #find= fragment on a jump within the filtered map.
+      if (location.hash.startsWith('#find=')) {
+        event.preventDefault();
+        target.scrollIntoView({block:'center'});
+        target.focus({preventScroll:true});
+      }
     });
   }
   function close() {
@@ -403,7 +410,10 @@ function detail(main, region) {
     } else {
       sheet.append(el('small','','設置予定'));
     }
-    const dismiss = button('×',close,'at-close');
+    const dismiss = button('×', () => {
+      close();
+      (pins.get(p.id).getElement() || target).focus({preventScroll:true});
+    },'at-close');
     dismiss.setAttribute('aria-label','選択を解除');
     sheet.append(dismiss);
     sheet.hidden = false;

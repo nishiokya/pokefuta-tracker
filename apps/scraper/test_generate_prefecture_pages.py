@@ -1505,6 +1505,8 @@ class AtlasPreviewTest(unittest.TestCase):
             MODULE.generate_all([{"id":"1", "prefecture":"東京都", "city":"町田市", "installed":True}],
                                 {}, {}, out, experiment="off")
             self.assertEqual(47, len(json.loads((out / "atlas.json").read_text())))
+            self.assertIn("const atlas = false", (out / "yamanashi/index.html").read_text())
+            self.assertIn("const atlas = true", (out / "tokyo/index.html").read_text())
             for path in (out, out / "tokyo"):
                 html = (path / "index.html").read_text()
                 self.assertIn("pokefuta:atlas:v1", html)
