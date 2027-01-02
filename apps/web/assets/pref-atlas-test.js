@@ -11,7 +11,12 @@
       now < Date.parse('2027-02-01T00:00:00+09:00');
   }
   const deadline = performance.now() + 1500;
-  const ready = new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
+  // The parser runs the inline Leaflet setup before interactive. Unrelated
+  // deferred scripts (e.g. session-badge.js) need not block the experiment.
+  const ready = new Promise(resolve => {
+    if (document.readyState !== 'loading') resolve();
+    else document.addEventListener('readystatechange', resolve, { once:true });
+  });
   const valid = value => value === 'a' || value === 'b';
   let assignment;
   try {
